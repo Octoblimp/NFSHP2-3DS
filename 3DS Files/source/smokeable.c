@@ -789,6 +789,48 @@ static void smokeable_air_drag(RigidBody *rb)
 #define SMOKEABLE_DRAG_HASH_A 0x98c6023cu
 #define SMOKEABLE_DRAG_HASH_B 0x8ac70e76u
 
+uint32_t SmokeablesPutBack;
+
+static int32_t finite_lanes(const bVector4 *v)
+{
+    return isfinite(v->x) && isfinite(v->y) && isfinite(v->z);
+}
+
+// Not in the image: the EE has no NaN or infinity. A body whose state holds
+// one would pass it to every car it touches, so it is stopped where the
+// move began, or where it was last drawn if that is no better.
+static void put_back_if_not_finite(Smokeable *s)
+{
+    RigidBody          *rb = rigid_body(s);
+    const RigidBodyState *st = &rb->State;
+    bVector4            x, zero = { 0.0f, 0.0f, 0.0f, 0.0f };
+    bMatrix4            r;
+
+    if (finite_lanes(&st->X) && finite_lanes(&st->R.v0)
+        && finite_lanes(&st->R.v1) && finite_lanes(&st->R.v2)
+        && finite_lanes(&st->P) && finite_lanes(&st->L))
+        return;
+    SmokeablesPutBack++;
+    r = s->Dynamic.BackupRotation;
+    x.x = s->Dynamic.BackupPosition.x;
+    x.y = s->Dynamic.BackupPosition.y;
+    x.z = s->Dynamic.BackupPosition.z;
+    if (!finite_lanes(&x) || !finite_lanes(&r.v0) || !finite_lanes(&r.v1)
+        || !finite_lanes(&r.v2)) {
+        r = s->TheWorldObject.Matrix;
+        x = r.v3;
+    }
+    x.w = 1.0f;
+    r.v3 = zero;
+    r.v3.w = 1.0f;
+    rb->State.X = x;
+    rb->State.R = r;
+    rb->State.P = zero;
+    rb->State.L = zero;
+    rb->State.MotionDampingFactor = 0.0f;
+    rigidbody_compute_auxiliaries(rb);
+}
+
 void smokeable_move(CollisionBody *b, float dt)
 {
     Smokeable *s = (Smokeable *)(void *)b;
@@ -817,6 +859,7 @@ void smokeable_move(CollisionBody *b, float dt)
             rb = rigid_body(s);
             eOrthonormalizeMatrix(&rb->State.R, &rb->State.R);
         }
+        put_back_if_not_finite(s);
         smokeable_consider_sleeping(s);
         smokeable_position_changed(s);
         if (smokeable_touching_car(s))

@@ -2084,14 +2084,21 @@ before, it never reached the main menu.
 * **`mc-autoload-plays-on`**: nothing the boot reaches has a movie open
   when `BootAutoload` starts.
 
+Two pieces of the language screens on the host:
+
+* **The French logo art.** `hookSwapLogoArt` trades `LOADING` with
+  `LOADING_FR` and `NFS_LOGO_ALPHA` with `NFS_LOGO_ALPHA_FR` in the
+  renderer's lookups (`uirender_swap_textures`), so both screens' logos
+  follow the language.
+* **`Language Options`**, the Options menu's copy, slides on over the
+  Options screen (`tSlideOnScreen`, `0x001ee918`; the constructor is
+  `0x001f1d70`). `Language Options Pre FE`, the boot's, is the base class:
+  its Tick does nothing, so on the PS2 too it appears at once.
+
 Not yet on the host:
 
 * **Speech.** `hookLoadSpeech` and `hookUnloadSpeech` only log, since the
   speech banks are not ported.
-* **The French logo art.** `hookSwapLogoArt` only logs. `LOADING_FR` and
-  `NFS_LOGO_ALPHA_FR` are not swapped in.
-* **`Language Options`**, the Options menu's copy, gets the class without
-  its `tSlideOnScreen` (`0x001ee918`).
 * **`OverwriteFred`'s six calls** into the frontend. The loaded `Fred` is
   copied, and nothing reads it yet.
 

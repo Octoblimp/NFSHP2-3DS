@@ -64,15 +64,15 @@ static const uint8_t kSchedule[2][6][6] = {
 static const uint32_t kScheduleFrames[2] = { 4, 6 };
 
 // The cube's faces, as the PICA picks and reads them (OpenGL's rule): the
-// axis each looks along, and its camera's up, the opposite of the way its
-// texels' t runs, in the mirrored map's space; see eenvmap.h.
+// axis each looks along, and its camera's up, the way its texels' t runs,
+// in the map's space; see eenvmap.h.
 static const float kCubeAxis[6][3] = {
     { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 },
     { 0, 0, -1 },
 };
 static const float kCubeUp[6][3] = {
-    { 0, 1, 0 }, { 0, 1, 0 }, { 0, 0, -1 }, { 0, 0, 1 }, { 0, 1, 0 },
-    { 0, 1, 0 },
+    { 0, -1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 }, { 0, -1, 0 },
+    { 0, -1, 0 },
 };
 
 // gp-32468, the views' far plane, and the field of view whose H is 32, so
@@ -246,27 +246,27 @@ static void rotation_only(bMatrix4 *m)
     m->v3.w = 1.0f;
 }
 
-// A direction in the mirrored map's space back in the world's: z negated
-// (D with the mirror's x) through hack_man_matrix's columns.
+// A direction in the map's space back in the world's: x and z negated (D)
+// through hack_man_matrix's columns.
 static void map_to_world(bVector3 *w, const float a[3])
 {
     const bMatrix4 *h = &hack_man_matrix;
 
-    w->x   = a[0] * h->v0.x + a[1] * h->v0.y - a[2] * h->v0.z;
-    w->y   = a[0] * h->v1.x + a[1] * h->v1.y - a[2] * h->v1.z;
-    w->z   = a[0] * h->v2.x + a[1] * h->v2.y - a[2] * h->v2.z;
+    w->x   = -a[0] * h->v0.x + a[1] * h->v0.y - a[2] * h->v0.z;
+    w->y   = -a[0] * h->v1.x + a[1] * h->v1.y - a[2] * h->v1.z;
+    w->z   = -a[0] * h->v2.x + a[1] * h->v2.y - a[2] * h->v2.z;
     w->pad = 0.0f;
 }
 
 // The cube face a world direction is nearest: the largest of its three in
-// the mirrored map's space, and its sign.
+// the map's space, and its sign.
 static int32_t cube_face_of(const bVector3 *w)
 {
     const bMatrix4 *h = &hack_man_matrix;
     float           r[3];
     int             k = 0, c;
 
-    r[0] = w->x * h->v0.x + w->y * h->v1.x + w->z * h->v2.x;
+    r[0] = -(w->x * h->v0.x + w->y * h->v1.x + w->z * h->v2.x);
     r[1] = w->x * h->v0.y + w->y * h->v1.y + w->z * h->v2.y;
     r[2] = -(w->x * h->v0.z + w->y * h->v1.z + w->z * h->v2.z);
     for (c = 1; c < 3; c++) {
@@ -303,6 +303,11 @@ void eenvmap_update_cameras(const bVector3 *pos, const bVector3 *target)
     set = !(gTrackFlowGameFlow != NULL
             && gTrackFlowGameFlow->current == BGF_IN_FRONTEND);
     mode = (uint32_t)(eGetCurrentViewMode() - 1) < 2u ? 0 : 1;
+    // The port's own: in a race always a face a frame, by retail's schedule
+    // for its other view modes, where retail draws three (TASKS 46). Each
+    // face is then up to six frames old.
+    if (set)
+        mode = 1;
     active = kSchedule[mode][eFrameCounter % kScheduleFrames[mode]];
 
     // Retail's loop does each face whole, the look-at, hack_man_matrix at

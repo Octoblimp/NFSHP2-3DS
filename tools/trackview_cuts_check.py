@@ -210,6 +210,7 @@ def sort_program(src, hdr):
         "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n",
         define(hdr, "TRACKVIEW_MAX_DEFERRED"),
         "typedef union { float m[16]; } C3D_Mtx;\n",
+        "typedef struct GeoRenderVertex GeoRenderVertex;\n",
         block(hdr, "typedef struct {\n    C3D_Mtx     modelView;",
               "} TrackDeferred;"),
         "typedef struct {\n"

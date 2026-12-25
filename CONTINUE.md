@@ -3222,9 +3222,8 @@ and so replaced every boot.
    - `bootflow_check` runs all of it on the retail image. There are five
      new scenarios and 57 mutations: 56 are caught, and
      `back-names-screen` is equivalent.
-   - Owed: the speech banks, the French logo art on the host
-     (`hookSwapLogoArt` only logs), and `Language Options`'
-     `tSlideOnScreen` (`0x001ee918`).
+   - The French logo art and `Language Options`' `tSlideOnScreen`
+     (`0x001ee918`) were owed here; both are in since 1.0.6.
 
    **The frontend's third slice is closed: `BootAutoload` and
    `ConsiderStartDemoMode` in full.** `docs/formats/boot-flow.md`, "The

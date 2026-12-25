@@ -131,6 +131,9 @@ typedef struct {
     bool     evicted;           // let go of for room: uploaded again when
                                 // next asked for (trackview.c's cache)
     uint32_t retryAt;           // found no room: tried again from this clock
+    void*    vram;              // `own`'s copy in VRAM, which `tex` draws
+                                // from while it has one, or NULL
+    uint32_t vramWant;          // the place's list it was last on
 } TrackTex;
 
 // A flipbook frame's pixels, uploaded for `owner` the first time it
@@ -362,9 +365,20 @@ typedef struct {
     int  preparedSkipped;
     uint32_t preparedSkippedKB; // their chains at level 0
     bool prepared;
-    bool vramOk;                // the prepare's uploads may go to VRAM,
-    int  vramTextures;          // and these did,
-    uint32_t vramKB;            // in this much of it
+    // VRAM's textures, by place (trackview_swap_vram).
+    bVector3* vramPoint;        // points along the route,
+    uint16_t* vramList;         // the textures each is best drawn from,
+    int      vramPoints;        // VRAM_LIST a point, the first the best
+    int      vramAt;            // the point the lists were last asked at,
+    bool     vramDone;          // and all of its textures seen to
+    uint32_t vramSerial;        // counts the places
+    int      vramRankMs;        // the prepare's time for the lists
+    int      vramIn, vramOut;   // textures copied in and let go of,
+    int      vramNoRoom;        // and those of a list that did not fit
+    uint32_t vramInKB;
+    uint32_t vramTidied;        // the place they last all went in afresh,
+    int      vramTidies;        // and how often they have
+    uint64_t vramTicks, vramWorst;  // and the time it took, and a frame's
     // The names of what was uploaded after it, for the race's line to log
     // and empty: "" when nothing was.
     char lateNames[256];
@@ -416,6 +430,13 @@ bool trackview_attach(TrackView* v, uint8_t* data, size_t len);
 // bake or upload mid-race was a hitch: 237 ms for one car (2026-10-08).
 void trackview_prepare(TrackView* v);
 
+typedef struct {
+    int      used, vram;            // textures the last frame drew with,
+    uint32_t usedKB, vramKB;        // and those of them in VRAM
+} TrackTexUse;
+
+void trackview_texture_use(const TrackView* v, TrackTexUse* u);
+
 // The frontend's view, which has no track: every solid it draws is an
 // other one (the car select's platform, out of FRONTB.BUN, and the
 // frontend's cars), found as a model draws it. Nothing is read or
@@ -438,6 +459,11 @@ void trackview_free_later(TrackView* v);
 // and a changed solid that did not bake editable is let go, to bake
 // again as it is now when it next draws.
 void trackview_frame_begun(TrackView* v);
+
+// VRAM holds what the view from `eye` draws the most: the textures it has
+// no more use for let go of and the next ones copied in, some a frame.
+// Call it before C3D_FrameBegin. It waits for the GPU when it has work.
+void trackview_swap_vram(TrackView* v, const bVector3* eye);
 
 // CarDamage's walk changed `solid`'s strips (estripdata.h's
 // gESolidVerticesChangedFn): an other solid baked from it is dirty. An

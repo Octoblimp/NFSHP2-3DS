@@ -3318,9 +3318,43 @@ phases.
           - Set aside on 2026-10-18 at the user's word, the sort its last
             cut, for TASKS 60 (the damage effects). The items below wait
             for the device.
-        - [ ] A device log with "CoreSample 1" and "DebugLog 1", through
-          the slow stretch: the `samples, models:` lines say which parts
-          of a model to cut next.
+        - [x] A device log with "CoreSample 1" and "DebugLog 1" (2026-10-21,
+          read 2026-12-24): of the slow seconds bound by one side, 111 are
+          the CPU's and 16 the GPU's. The largest part of a model that is
+          not the draw call is `set_model`, 2.7 ms a slow frame.
+        - [x] The model's matrices for the VFP (2026-12-24, `draw-cuts.md`):
+          the matrix product, the model's uniforms, the frustum planes and
+          the box test, bit for bit what they were
+          (`matrix_cuts_check.py`).
+        - [x] The particles' CPU time (2026-12-24, `draw-cuts.md`): the
+          packet loop, the turns, the vertices, the ring and the step, bit for bit
+          what they were (`particle_cuts_check.py`).
+        - [x] One reflection face a frame (2026-12-24, `draw-cuts.md`):
+          the user made it permanent in races, with no setting (it was
+          "EnvOneFace 1"). Timed on a player's New 2DS XL, track 11:
+          about 1 FPS at the slow places (18.1 to 19.3).
+        - [x] The tachometer's dial (2026-12-24, a player's report): never
+          drawn since 8m. HUDTEX.BIN's pictures now reach the renderer
+          (`hud-tach.md`). Seen on Azahar, not yet on a 3DS.
+        - [x] Scenery hidden behind scenery (2026-12-24): built, tried on
+          a 3DS, no FPS gained on track 11 (27.0 against 27.1), so taken
+          out again at the user's word (`draw-cuts.md`).
+        - [x] The scenery's textures in VRAM (2026-12-24, `draw-cuts.md`,
+          its last section): the fire's stretch is bound by the GPU, and
+          its road, ground and trees were read from the slow heap. On the
+          user's 3DS the fire went from 17.1 to 22.4 FPS, the road before
+          it from 14.6 to 19.0.
+        - [x] Change VRAM's textures by place (`draw-cuts.md`, its last
+          section): on the 3DS +1 FPS on the road before the fire, and
+          nothing at the fire or over the race. What is left of the
+          fire's GPU time is not the textures' memory.
+        - [x] Cars through guardrails, cops and smoke bombs in a second
+          race (2026-12-24, `collision-body.md`, "A NaN in the list"): a
+          post spun into a NaN and cut the collision list in two. Fixed;
+          0 of 200,000 on the host model. On the user's 3DS it caught one
+          (loop 3093), and the list stayed in order to the race's end.
+        - [ ] A device log of that build, "CoreSample 1" and "DebugLog 1",
+          for what it saves. It is not timed yet.
         - The desert on the device (2026-10-19, TASKS 79c's log: track
           21, build 371b48a, `GPULog 0`). Two stretches under 30, both
           laps alike:
@@ -4118,6 +4152,32 @@ phases.
           box stays open: the user's call of 2026-10-20 stands (ship
           with the blink as a possible known issue), and the two runs
           above are the way in if it comes back.
+        - [x] 2026-12-24: back, twice and briefly, in the user's race on
+          the build with GlassFix 2. Tried now, "RoadFix 1" (on by
+          default; 0 is as before): the rear glass lost a draw's first
+          triangles on the 3DS, and a silent draw of them first cured it
+          in 22 frames of 22. The asphalt's triangles are 7 to 12 m, so a
+          run of a few of them lost the same way is the whole of what
+          shows. `draw_run` draws the first 24 indices of each opaque run
+          across the view's edge twice; the second leaves what the first
+          did, to the bit. The race log's "scenery runs drawn twice" line
+          counts them. Not proven to be the same fault: Azahar has never
+          shown the blink, so it waits on the user's 3DS. If it still
+          blinks, pause on it with the GDB stub on, and switch RoadFix,
+          GpuSends and ClusterCull there, as was done for the glass.
+          The user's next race, on the 18:00 build: "No road glitches, no
+          audio glitches".
+        - [x] The same session crashed loading a second race (Ancient
+          Ruins): bodies of the race before were still on
+          CollisionBodyList after their pool was freed
+          (`docs/formats/collision-body.md`). Fixed. On the user's 3DS
+          the same evening, build 18:28: Coastal Parklands, then Ancient
+          Ruins, in one session, both raced with no crash. The log has no
+          leftover body in either race, so the clean-up itself had
+          nothing to do that time.
+        - [x] The road on Ancient Ruins (track 31), the user on that
+          build: "ANCIENT RUINS ROAD GLITCH IS FIXED!!!", 415 s of it.
+          RoadFix 1 stays the default.
 
 65. [x] **The FPS dip in the same race.** Reported with TASKS 64:
         "there was a minor FPS slowdown too at one point, locate that
@@ -5616,9 +5676,10 @@ ahead of step 6's second slice, which waits on `wip/carrenderinfo`.
       and catches 56 of 57 mutations. The remaining one is equivalent.
   - [x] The speech banks. `hookLoadSpeech` loads them
         (`sedwedge_load_localized_speech_files`), with step 14's sound.
-  - [ ] The French `LOADING` and `NFS_LOGO_ALPHA` art on the host
-        (`hookSwapLogoArt` only logs).
-  - [ ] `Language Options`' `tSlideOnScreen` (`0x001ee918`).
+  - [x] The French `LOADING` and `NFS_LOGO_ALPHA` art on the host
+        (`uirender_swap_textures`, 1.0.6).
+  - [x] `Language Options`' `tSlideOnScreen` (`0x001ee918`), 1.0.6. The
+        boot's language screen has none on the PS2 either.
 - [x] **`BootAutoload` and `ConsiderStartDemoMode` in full.** Retail's
       `BootAutoLoader` and the classes under it (`memcard.c`) check and
       load `settings.db` from `sdmc:/NFSHP2/SAVES`. The popups they speak

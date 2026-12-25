@@ -61,8 +61,21 @@ rate. Then:
 2. The worker thread does the reading, so the game's frame never waits on
    the card. Its priority is one above the game's thread, as the jukebox's
    worker's is. It wakes when a stream starts, and every 10 ms.
-3. It keeps eight waves queued on the channel. Each wave holds 128 frames:
-   3584 samples, 149 ms at 24 kHz. Each read off the card is 2 KB.
+3. It keeps 24 waves queued on the channel, 3.6 s (eight until 2026-12-24).
+   Each wave holds 128 frames: 3584 samples, 149 ms at 24 kHz. Each read off
+   the card is 8 KB, the four waves a sentence waits for. A
+   sentence's sound starts once four are decoded, or the chain has no
+   more, and one that runs dry waits for four again: from its first wave
+   alone, a read held up past 149 ms cut the speech (2026-12-24). The race
+   log's "speech stream" line counts the times one ran dry, and gives the
+   worst read, where in the file it went from and to, and the worst wait.
+   The user's race of 2026-12-24 had no dry sentence but a read of 2.6 s and
+   a wait of 1.9 s before a sentence, on a second at 30 FPS. The likely
+   cause, not measured: a seek backward follows the file's clusters from its
+   start, and the file is 300 MB. So the file is open eight times, each
+   where its last part ended, and `bss_pick` reads a part with the nearest
+   one at or before it. The next log's "from" and "to" tell whether the
+   slow reads are the long seeks.
 4. Each part opens its file. A part in the same file as the one before
    keeps the file open, which is the speech's case. The worker seeks to
    the part's offset and reads up to its size: to the file's end when the

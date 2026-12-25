@@ -42,6 +42,8 @@
 #include "sun.h"
 #include "sundraw.h"
 #include "texpack.h"
+#include "configitems.h"
+#include "scenerycull.h"
 #include "texturepack.h"
 #include "trackflow.h"
 #include "trackroute.h"
@@ -353,21 +355,35 @@ static void add_ticks(TrackView* v, uint64_t* total, uint64_t t0)
     }
 }
 
-// The prepare's uploads go to VRAM while it has room, and the rest to the
-// linear heap. VRAM is the faster for the GPU to read, and the linear heap
-// is what the race runs short of (Session 52). citro3d copies into VRAM
-// with the GPU's transfer engine, which a frame queues for its end
-// (texpack_upload_chain_vram), and the prepare runs between frames.
-static bool vram_room(const TrackView* v, size_t bytes)
-{
-    return v->vramOk && vramSpaceFree() >= bytes + VRAM_RESERVE;
-}
-
 static bool in_vram(const C3D_Tex* tex)
 {
     uintptr_t a = (uintptr_t)tex->data;
 
     return a >= OS_VRAM_VADDR && a < OS_VRAM_VADDR + OS_VRAM_SIZE;
+}
+
+// What the last frame's draws read: how many textures and their KB, and
+// how much of that is in VRAM.
+void trackview_texture_use(const TrackView* v, TrackTexUse* u)
+{
+    int i;
+
+    memset(u, 0, sizeof *u);
+    for (i = 0; i < v->numTextures; i++) {
+        const TrackTex* t = &v->texture[i];
+        uint32_t        bytes;
+
+        if (!t->valid || t->stamp != v->frameStamp) {
+            continue;
+        }
+        bytes = C3D_TexCalcTotalSize(t->tex.size, t->tex.maxLevel);
+        u->used++;
+        u->usedKB += bytes >> 10;
+        if (in_vram(&t->tex)) {
+            u->vram++;
+            u->vramKB += bytes >> 10;
+        }
+    }
 }
 
 static bool upload_now(TrackView* v, const TrackTex* t, C3D_Tex* out,
@@ -406,19 +422,13 @@ static bool upload_now(TrackView* v, const TrackTex* t, C3D_Tex* out,
     uint32_t      w, h;
     uint8_t       tilable = t->info->TilableUV;
     TexPackFormat f;
-    size_t        bytes;
 
     if (!texture_source(t->info, &tp, &e)
         || !texpack_level(&e, t->level, &w, &h, NULL, NULL)) {
         return false;
     }
     f     = fmt >= 0 ? (TexPackFormat)fmt : texpack_format(&tp, &e, t->level);
-    bytes = texpack_chain_bytes(&e, t->level, f);
-    if (vram_room(v, bytes)
-        && texpack_upload_chain_vram(&tp, &e, t->level, f, out)) {
-        v->vramTextures++;
-        v->vramKB += (uint32_t)(bytes >> 10);
-    } else if (!texpack_upload_chain_as(&tp, &e, t->level, f, out)) {
+    if (!texpack_upload_chain_as(&tp, &e, t->level, f, out)) {
         if (!single || !texpack_upload(&tp, &e, t->level, out)) {
             return false;
         }
@@ -481,12 +491,27 @@ static bool evictable(const TrackView* v, const TrackTex* t)
     return t->valid && t->lastUse + CACHE_KEEP_FRAMES <= v->cacheClock;
 }
 
+// `t` drawn from the linear heap again, and its copy in VRAM let go of.
+// The GPU must be done with it.
+static void leave_vram(TrackTex* t)
+{
+    if (t->vram == NULL) {
+        return;
+    }
+    if (t->tex.data == t->vram) {
+        t->tex.data = t->own.data;
+    }
+    vramFree(t->vram);
+    t->vram = NULL;
+}
+
 // `t`'s pixels let go of: its own chain and its flipbook frames', and the
 // solids' slots that draw it.
 static void evict(TrackView* v, TrackTex* t)
 {
     int i, k;
 
+    leave_vram(t);
     C3D_TexDelete(&t->own);
     for (i = 0; i < v->numFrames;) {
         if (v->frame[i].owner == t) {
@@ -516,7 +541,7 @@ static void evict(TrackView* v, TrackTex* t)
 }
 
 // The texture in the linear heap drawn longest ago let go of. False when
-// none may go. One in VRAM gives the linear heap nothing back.
+// none may go.
 static bool evict_lru(TrackView* v)
 {
     TrackTex* lru = NULL;
@@ -525,7 +550,7 @@ static bool evict_lru(TrackView* v)
     for (i = 0; i < v->numTextures; i++) {
         TrackTex* t = &v->texture[i];
 
-        if (evictable(v, t) && !in_vram(&t->own)
+        if (evictable(v, t)
             && (!lru || t->lastUse < lru->lastUse)) {
             lru = t;
         }
@@ -613,7 +638,7 @@ static TrackTex* load_texture(TrackView* v, const TextureInfo* info)
         }
         fmt   = (int)texpack_format(&tp, &e, level);
         bytes = texpack_chain_bytes(&e, level, (TexPackFormat)fmt);
-        if (linearSpaceFree() >= bytes + TEX_RESERVE || vram_room(v, bytes)
+        if (linearSpaceFree() >= bytes + TEX_RESERVE
             || (level == 0 && make_room(v, bytes))) {
             break;
         }
@@ -794,6 +819,9 @@ static void follow_flipbooks(TrackView* v)
         t->palette = palette;
         if (image == t->ownImage && palette == t->ownPalette) {
             t->tex = t->own;
+            if (t->vram != NULL) {
+                t->tex.data = t->vram;
+            }
             continue;
         }
         for (k = 0; k < v->numFrames && !f; k++) {
@@ -1254,6 +1282,13 @@ static float sprite_depth(uint32_t z)
 // words: RGBAQ at 2 (R in the low byte, Q 1 at 3), and corner i's S and T
 // at 4 + 4i and 5 + 4i, its XYZ2 at 6 + 4i (x the low 16 bits and y the
 // high, both 12.4 on the GS's screen) and its Z at 7 + 4i.
+typedef uint32_t __attribute__((may_alias)) u32_word;
+
+_Static_assert(sizeof(GeoRenderVertex) == 28
+               && offsetof(GeoRenderVertex, st) == 12
+               && offsetof(GeoRenderVertex, colour) == 20,
+               "attach_direct_data writes a vertex as words");
+
 static void attach_direct_data(void* texture, float z, void* data,
                                uint16_t qwc)
 {
@@ -1263,7 +1298,9 @@ static void attach_direct_data(void* texture, float z, void* data,
     TrackTex*       t;
     TrackDeferred*  d;
     SpriteSet*      set;
-    float           offX, offY;
+    GeoRenderVertex* q;
+    const u32_word* sp;
+    float           k, aspX, aspY;
     uint32_t        n, i;
     int             c;
 
@@ -1287,32 +1324,52 @@ static void attach_direct_data(void* texture, float z, void* data,
         return;
     }
 
-    offX = GS_CENTRE - (float)(rt->ScissorW >> 1);
-    offY = GS_CENTRE - (float)(rt->ScissorH >> 1);
+    // target_to_screen's terms, the same for every corner: a divide each
+    // on the VFP, which takes one at a time (TASKS 46). It takes a place on
+    // the target, which is the GS's less the target's corner, and puts it
+    // about the target's middle, which is GS_CENTRE: the sums are of
+    // sixteenths and exact, so that is one subtraction.
+    k          = 400.0f / (float)rt->ScissorW;
+    aspX       = rt->AspectRatioX;
+    aspY       = rt->AspectRatioY;
     set        = &s_spriteSets[s_numSpriteSets];
     set->tex   = t;
     set->first = (uint16_t)(s_numSprites * 4);
     set->count = (uint16_t)n;
-    for (i = 0; i < n; i++) {
-        const uint32_t*  sp = w + 4 + i * 20;
-        GeoRenderVertex* q  = &s_spriteCorners[(s_numSprites + (int)i) * 4];
+    q          = &s_spriteCorners[s_numSprites * 4];
+    sp         = (const u32_word*)w + 4;
+    for (i = 0; i < n; i++, sp += 20) {
+        const uint32_t rgba = sp[2];
+        uint32_t       z    = sp[7];
+        float          at   = sprite_depth(z);
 
-        memset(q, 0, 4 * sizeof *q);
-        for (c = 0; c < 4; c++) {
-            uint32_t xyz = sp[6 + 4 * c];
-            float    x   = (float)(xyz & 0xffffu) * 0.0625f - offX;
-            float    y   = (float)(xyz >> 16) * 0.0625f - offY;
+        for (c = 0; c < 4; c++, q++) {
+            u32_word* o   = (u32_word*)q;
+            uint32_t  xyz = sp[6 + 4 * c];
+            float     x   = (float)(int32_t)(xyz & 0xffffu) * 0.0625f;
+            float     y   = (float)(int32_t)(xyz >> 16) * 0.0625f;
 
-            target_to_screen(x, y, rt->ScissorW, rt->ScissorH,
-                             rt->AspectRatioX, rt->AspectRatioY,
-                             &q[c].pos[0], &q[c].pos[1]);
-            q[c].pos[2] = sprite_depth(sp[7 + 4 * c]);
-            memcpy(&q[c].st[0], &sp[4 + 4 * c], sizeof(float));
-            memcpy(&q[c].st[1], &sp[5 + 4 * c], sizeof(float));
-            q[c].colour[0] = (uint8_t)sp[2];
-            q[c].colour[1] = (uint8_t)(sp[2] >> 8);
-            q[c].colour[2] = (uint8_t)(sp[2] >> 16);
-            q[c].colour[3] = (uint8_t)(sp[2] >> 24);
+            x = (x - GS_CENTRE) * k;
+            y = (y - GS_CENTRE) * k;
+            // Dividing by 1, as every view but the mirror's does, is x.
+            if (aspX != 1.0f) {
+                x = x / aspX;
+            }
+            if (aspY != 1.0f) {
+                y = y / aspY;
+            }
+            if (sp[7 + 4 * c] != z) {
+                z  = sp[7 + 4 * c];
+                at = sprite_depth(z);
+            }
+            q->pos[0] = 200.0f + x;
+            q->pos[1] = 120.0f + y;
+            q->pos[2] = at;
+            // S and T, the colour's bytes from R up, and no normal.
+            o[3] = sp[4 + 4 * c];
+            o[4] = sp[5 + 4 * c];
+            o[5] = rgba;
+            o[6] = 0;
         }
     }
     s_numSprites += (int)n;
@@ -1466,7 +1523,7 @@ static void lighting_for(GeoLighting* L, const eLightContext* lc,
     L->powParams[3] = d->CBVMix;
 
     // EnvMapMatrix's columns: a reflection times it, x and z negated, is
-    // in the map's space, which geolit mirrors in x to read the cube.
+    // in the map's space.
     for (c = 0; c < 3; c++) {
         float sign = c == 1 ? 1.0f : -1.0f;
 
@@ -1900,6 +1957,400 @@ static int prepare_cmp(const void* a, const void* b)
     return x < y ? -1 : x > y;
 }
 
+// Which of the scenery's textures VRAM holds, by place. It has room for
+// under 4 MB of a track's 30, and the GPU reads the linear heap slower.
+// A texture is worth how much of the view it covers, for its size: from a
+// point of the route every VRAM_STEP metres, looking along it, each strip
+// within VRAM_FAR covers about A / (A + 4 d^2), A its area and d how far
+// its middle is. What is behind is only in the mirror. One over VRAM_BIG
+// comes after all the others: a mountain's megabyte, seen far off between
+// the trees, would take the place of a dozen road's.
+//
+// All of them stay in the linear heap, and VRAM's are copies: one let go
+// of has nothing to copy back.
+#define VRAM_BIG    (256u * 1024u)
+#define VRAM_STEP   25.0f
+#define VRAM_FAR    250.0f
+#define VRAM_BEHIND 0.1f
+#define VRAM_POINTS 512
+#define VRAM_LIST   128             // textures a point's list has room for
+#define VRAM_NONE   0xffffu
+#define VRAM_FRAME  (256u * 1024u)  // copied in one frame, and one past it
+#define VRAM_HOLES  (768u * 1024u)  // free past the reserve but in pieces:
+#define VRAM_TIDY   20u             // all go in afresh, places apart at least
+
+typedef struct {
+    uint16_t t;
+    bool     big;
+    float    worth;
+} VramTex;
+
+static int vram_cmp(const void* a, const void* b)
+{
+    const VramTex* x = (const VramTex*)a;
+    const VramTex* y = (const VramTex*)b;
+
+    if (x->big != y->big) {
+        return x->big ? 1 : -1;
+    }
+    return x->worth > y->worth ? -1 : x->worth < y->worth;
+}
+
+// The points of the racing routes `pts` takes, about VRAM_STEP metres
+// apart, or further when they are too long for that, and the way each goes
+// there. A lap is some of them, one after another, and the ways round.
+static int vram_points(bVector3* pts, bVector2* dir)
+{
+    const TrackRouteManager* m = &TheTrackRouteManager;
+    float                    len = 0.0f, step, next;
+    int                      i, k, n = 0;
+
+    for (k = 0; k < m->NumRacing; k++) {
+        for (i = 0; i < m->Racing[k]->NumPoints; i++) {
+            len += troute_get_point(m->Racing[k], i)->Length;
+        }
+    }
+    // Each route starts with a point of its own.
+    step = len / (float)(VRAM_POINTS > m->NumRacing
+                             ? VRAM_POINTS - m->NumRacing : 1);
+    if (!(step > VRAM_STEP)) {
+        step = VRAM_STEP;
+    }
+    for (k = 0; k < m->NumRacing; k++) {
+        len  = 0.0f;
+        next = 0.0f;
+        for (i = 0; i < m->Racing[k]->NumPoints && n < VRAM_POINTS; i++) {
+            const TrackRoutePoint* p = troute_get_point(m->Racing[k], i);
+
+            if (len >= next) {
+                pts[n].x = p->Position.x;
+                pts[n].y = p->Position.y;
+                pts[n].z = p->Elevation + EYE_HEIGHT;
+                dir[n]   = p->Direction;
+                n++;
+                next = len + step;
+            }
+            len += p->Length;
+        }
+    }
+    return n;
+}
+
+// The points a strip may count at, kept from one strip to the next: most
+// are by the one before, and a track has points far from both.
+typedef struct {
+    float   x, y;
+    int     num;                // -1 before the first
+    int16_t point[VRAM_POINTS];
+} VramNear;
+
+#define VRAM_NEAR 50.0f
+
+static void vram_near(VramNear* near, const bVector3* pts, int numPts,
+                      float x, float y)
+{
+    float dx = x - near->x, dy = y - near->y;
+    float r  = VRAM_FAR + VRAM_NEAR;
+    int   k;
+
+    if (near->num >= 0 && dx * dx + dy * dy < VRAM_NEAR * VRAM_NEAR) {
+        return;
+    }
+    near->x   = x;
+    near->y   = y;
+    near->num = 0;
+    for (k = 0; k < numPts; k++) {
+        dx = x - pts[k].x;
+        dy = y - pts[k].y;
+        if (dx * dx + dy * dy < r * r) {
+            near->point[near->num++] = (int16_t)k;
+        }
+    }
+}
+
+// The area of the batch's triangles.
+static float batch_area(const GeoMesh* mesh, const GeoBatch* b)
+{
+    float sum = 0.0f;
+    int   i;
+
+    for (i = b->first; i + 2 < b->first + b->count; i += 3) {
+        const float* p = mesh->vbo[mesh->ibo[i]].pos;
+        const float* q = mesh->vbo[mesh->ibo[i + 1]].pos;
+        const float* s = mesh->vbo[mesh->ibo[i + 2]].pos;
+        float ax = q[0] - p[0], ay = q[1] - p[1], az = q[2] - p[2];
+        float bx = s[0] - p[0], by = s[1] - p[1], bz = s[2] - p[2];
+        float x = ay * bz - az * by;
+        float y = az * bx - ax * bz;
+        float z = ax * by - ay * bx;
+
+        sum += 0.5f * sqrtf(x * x + y * y + z * z);
+    }
+    return sum;
+}
+
+// An object's strips onto their textures' worth at each point: `s` drawn as solid `i`,
+// whose batches have the areas `area`.
+static void object_worth(TrackView* v, const SceneryInstance* s, int i,
+                         const float* area, const bVector3* pts,
+                         const bVector2* dir, int numPts,
+                         VramNear* near, float* worth)
+{
+    const TrackSolid* r = &v->info[i];
+    const float       q = 1.0f / 16384.0f;
+    int               b, k, at;
+
+    for (b = 0; b < r->mesh.numBatches; b++) {
+        const GeoBatch* gb = &r->mesh.batch[b];
+        const float*    c  = r->centre[b];
+        const TrackTex* t;
+        float           x, y, z, back;
+        int             n;
+
+        if (gb->texture < 0 || gb->texture >= v->solid[i].numTextures
+            || (t = r->tex[gb->texture]) == NULL || !t->valid) {
+            continue;
+        }
+        x = c[0];
+        y = c[1];
+        z = c[2];
+        if (!(s->ExcludeFlags & SCENERY_DRAW_IN_PLACE)) {
+            const int16_t* m = s->Rotation;
+
+            x = (c[0] * m[0] + c[1] * m[3] + c[2] * m[6]) * q + s->Position[0];
+            y = (c[0] * m[1] + c[1] * m[4] + c[2] * m[7]) * q + s->Position[1];
+            z = (c[0] * m[2] + c[1] * m[5] + c[2] * m[8]) * q + s->Position[2];
+        }
+        // A strip under the eye is wider than its middle is far.
+        n    = (int)(t - v->texture);
+        back = -0.5f * sqrtf(area[b]);
+        vram_near(near, pts, numPts, x, y);
+        for (at = 0; at < near->num; at++) {
+            k = near->point[at];
+
+            float dx = x - pts[k].x, dy = y - pts[k].y, dz = z - pts[k].z;
+            float d2 = dx * dx + dy * dy + dz * dz;
+
+            if (d2 < VRAM_FAR * VRAM_FAR) {
+                float w = area[b] / (area[b] + 4.0f * d2 + 1.0f);
+
+                if (dx * dir[k].x + dy * dir[k].y < back) {
+                    w *= VRAM_BEHIND;
+                }
+                worth[k * TRACKVIEW_MAX_TEXTURES + n] += w;
+            }
+        }
+    }
+}
+
+// Each point's list, the best first, as many as VRAM holds.
+static void rank_for_vram(TrackView* v)
+{
+    bVector3* pts   = (bVector3*)malloc(VRAM_POINTS * sizeof *pts);
+    bVector2* dir   = (bVector2*)malloc(VRAM_POINTS * sizeof *dir);
+    VramTex*  list  = (VramTex*)malloc(TRACKVIEW_MAX_TEXTURES * sizeof *list);
+    float*    worth = NULL;
+    uint16_t* out   = NULL;
+    VramNear  near;
+    uint32_t  room  = vramSpaceFree();
+    uint64_t  t0    = svcGetSystemTick();
+    int       numPts = 0, i, k, b;
+
+    near.num = -1;
+    room = room > VRAM_RESERVE ? room - VRAM_RESERVE : 0;
+    if (pts != NULL && dir != NULL && list != NULL) {
+        numPts = vram_points(pts, dir);
+    }
+    if (numPts > 0) {
+        worth = (float*)calloc((size_t)numPts * TRACKVIEW_MAX_TEXTURES,
+                               sizeof *worth);
+        out   = (uint16_t*)malloc((size_t)numPts * VRAM_LIST * sizeof *out);
+    }
+    if (worth == NULL || out == NULL) {
+        numPts = 0;
+    }
+    for (k = 0; numPts > 0 && k < SCENERY_MAX_SECTIONS; k++) {
+        const ScenerySectionHeader* h = ScenerySectionHeaderTable[k];
+
+        if (h == NULL) {
+            continue;
+        }
+        for (i = 0; i < h->NumSceneryInfo; i++) {
+            const SceneryInfo* info = &h->pSceneryInfo[i];
+            eModel*            m    = info->pModel[0];
+            float              area[GEO_MAX_BATCHES];
+            int                solid;
+
+            // The nearest LOD: what is far covers little.
+            solid = m != NULL ? model_solid(v, m) : -1;
+            if (solid < 0 || v->info[solid].centre == NULL
+                || v->info[solid].tex == NULL
+                || v->info[solid].mesh.numBatches > GEO_MAX_BATCHES) {
+                continue;
+            }
+            for (b = 0; b < v->info[solid].mesh.numBatches; b++) {
+                area[b] = batch_area(&v->info[solid].mesh,
+                                     &v->info[solid].mesh.batch[b]);
+            }
+            for (b = 0; b < h->NumSceneryInstances; b++) {
+                const SceneryInstance* s = &h->pSceneryInstance[b];
+
+                if (s->SceneryInfoNumber == i) {
+                    object_worth(v, s, solid, area, pts, dir, numPts,
+                                 &near, worth);
+                }
+            }
+        }
+    }
+    for (k = 0; k < numPts; k++) {
+        // The next point's too, so what is ahead is there in time. (After
+        // a route's last it is another's first, which is worth little.)
+        const float* w    = &worth[k * TRACKVIEW_MAX_TEXTURES];
+        const float* x    = &worth[(k + 1 < numPts ? k + 1 : k)
+                                   * TRACKVIEW_MAX_TEXTURES];
+        uint16_t*    to   = &out[k * VRAM_LIST];
+        uint32_t     left = room;
+        int          n = 0, m = 0;
+
+        for (i = 0; i < v->numTextures; i++) {
+            const TrackTex* t = &v->texture[i];
+            uint32_t        bytes;
+
+            if (w[i] + x[i] <= 0.0f || !t->valid) {
+                continue;
+            }
+            bytes         = C3D_TexCalcTotalSize(t->own.size, t->own.maxLevel);
+            list[n].t     = (uint16_t)i;
+            list[n].big   = bytes > VRAM_BIG;
+            list[n].worth = (w[i] + x[i]) / (float)bytes;
+            n++;
+        }
+        if (n > 1) {
+            qsort(list, (size_t)n, sizeof *list, vram_cmp);
+        }
+        for (i = 0; i < n && m < VRAM_LIST; i++) {
+            const TrackTex* t = &v->texture[list[i].t];
+            uint32_t bytes = C3D_TexCalcTotalSize(t->own.size,
+                                                  t->own.maxLevel);
+
+            if (bytes <= left) {
+                left   -= bytes;
+                to[m++] = list[i].t;
+            }
+        }
+        while (m < VRAM_LIST) {
+            to[m++] = VRAM_NONE;
+        }
+    }
+    free(worth);
+    free(list);
+    free(dir);
+    if (numPts > 0) {
+        v->vramPoint  = pts;
+        v->vramList   = out;
+        v->vramPoints = numPts;
+        v->vramAt     = -1;
+    } else {
+        free(pts);
+        free(out);
+    }
+    v->vramRankMs = (int)((svcGetSystemTick() - t0) / CPU_TICKS_PER_MSEC);
+}
+
+void trackview_swap_vram(TrackView* v, const bVector3* eye)
+{
+    const uint16_t* list;
+    uint64_t        t0;
+    uint32_t        copied = 0;
+    float           best = 0.0f;
+    int             at = -1, i;
+    bool            fresh = false;
+
+    if (!v->prepared || v->vramPoints <= 0) {
+        return;
+    }
+    for (i = 0; i < v->vramPoints; i++) {
+        float dx = eye->x - v->vramPoint[i].x;
+        float dy = eye->y - v->vramPoint[i].y;
+        float dz = eye->z - v->vramPoint[i].z;
+        float d2 = dx * dx + dy * dy + dz * dz;
+
+        if (at < 0 || d2 < best) {
+            at   = i;
+            best = d2;
+        }
+    }
+    if (at == v->vramAt && v->vramDone) {
+        return;
+    }
+    list = &v->vramList[at * VRAM_LIST];
+    if (at != v->vramAt) {
+        v->vramAt = at;
+        v->vramSerial++;
+        for (i = 0; i < VRAM_LIST && list[i] != VRAM_NONE; i++) {
+            v->texture[list[i]].vramWant = v->vramSerial;
+        }
+        fresh = true;
+    }
+    v->vramDone = true;
+    // The wait is C3D_FrameBegin's, which would be next.
+    texpack_gpu_idle();
+    t0 = svcGetSystemTick();
+    // What the list does not have goes first, all of it: let go of one at
+    // a time, as room was needed, it left VRAM in smaller pieces.
+    for (i = 0; fresh && i < v->numTextures; i++) {
+        TrackTex* t = &v->texture[i];
+
+        if (t->vram != NULL && t->vramWant != v->vramSerial) {
+            leave_vram(t);
+            v->vramOut++;
+        }
+    }
+    for (i = 0; i < VRAM_LIST && list[i] != VRAM_NONE; i++) {
+        TrackTex* t = &v->texture[list[i]];
+        uint32_t  bytes;
+
+        if (!t->valid || t->vram != NULL) {
+            continue;
+        }
+        if (copied >= VRAM_FRAME) {
+            v->vramDone = false;
+            break;
+        }
+        bytes = C3D_TexCalcTotalSize(t->own.size, t->own.maxLevel);
+        if (vramSpaceFree() >= bytes + VRAM_RESERVE) {
+            t->vram = texpack_copy_to_vram(&t->own);
+        }
+        if (t->vram == NULL) {
+            v->vramNoRoom++;
+            if (vramSpaceFree() >= VRAM_RESERVE + VRAM_HOLES
+                && v->vramSerial - v->vramTidied >= VRAM_TIDY) {
+                int k;
+
+                for (k = 0; k < v->numTextures; k++) {
+                    leave_vram(&v->texture[k]);
+                }
+                v->vramTidied = v->vramSerial;
+                v->vramTidies++;
+                v->vramDone = false;
+                break;
+            }
+            continue;
+        }
+        if (t->tex.data == t->own.data) {
+            t->tex.data = t->vram;
+        }
+        copied += bytes;
+        v->vramIn++;
+        v->vramInKB += bytes >> 10;
+    }
+    t0 = svcGetSystemTick() - t0;
+    v->vramTicks += t0;
+    if (t0 > v->vramWorst) {
+        v->vramWorst = t0;
+    }
+}
+
 void trackview_prepare(TrackView* v)
 {
     bNode*      n;
@@ -1909,8 +2360,6 @@ void trackview_prepare(TrackView* v)
     // Each model as eModel::Render's first draw of it makes it: the solid
     // baked, the replacement table applied, the textures up. Every LOD of
     // every car, its tires, mirrors, plates and dash, and its damage's.
-    // Their textures are the first into VRAM: the ones drawn the most.
-    v->vramOk = true;
     for (n = ModelList.next; n != &ModelList; n = n->next) {
         eModel*                m  = (eModel*)(void*)n;
         const eVertexAnimator* va = m->Solid ? (const eVertexAnimator*)
@@ -1965,8 +2414,7 @@ void trackview_prepare(TrackView* v)
 
         if (v->numTextures >= TRACKVIEW_MAX_TEXTURES - PREPARE_SLOTS
             || (linearSpaceFree()
-                    < cand[k].bytes + TEX_RESERVE + PREPARE_RESERVE
-                && !vram_room(v, cand[k].bytes))) {
+                    < cand[k].bytes + TEX_RESERVE + PREPARE_RESERVE)) {
             v->preparedSkipped++;
             v->preparedSkippedKB += cand[k].bytes >> 10;
             continue;
@@ -1977,7 +2425,7 @@ void trackview_prepare(TrackView* v)
         }
     }
     free(cand);
-    v->vramOk       = false;
+    rank_for_vram(v);
     v->prepared     = true;
     v->lateNames[0] = '\0';
 }
@@ -2616,6 +3064,7 @@ void trackview_free(TrackView* v)
     if (v->texture) {
         for (i = 0; i < v->numTextures; i++) {
             if (v->texture[i].valid) {
+                leave_vram(&v->texture[i]);
                 C3D_TexDelete(&v->texture[i].own);
             }
         }
@@ -2623,6 +3072,8 @@ void trackview_free(TrackView* v)
     for (i = 0; i < v->numFrames; i++) {
         C3D_TexDelete(&v->frame[i].tex);
     }
+    free(v->vramPoint);
+    free(v->vramList);
     drop_bundle(v);
     memset(v, 0, sizeof *v);
 }
@@ -3548,8 +3999,8 @@ static void begin_view(TrackView* v)
 // map, it is where the GS puts it: s and t across target 14's 256 pixels,
 // cut to a whole pixel as the strip's XYZ2 is, and moved half a pixel, as
 // the PICA takes a pixel's colour at its centre where the GS takes it at
-// its corner. The texel is the cube's, by the grid's direction mirrored as
-// the cube is (see eenvmap.h); a back grid's is face 2's at its u and v,
+// its corner. The texel is the cube's, by the grid's direction (see
+// eenvmap.h); a back grid's is face 2's at its u and v,
 // whose direction create_ref_sample_table's face 2 gives.
 static GeoFoldVertex fold_vertex(const EnvMapRefSample* e, int g)
 {
@@ -3562,11 +4013,11 @@ static GeoFoldVertex fold_vertex(const EnvMapRefSample* e, int g)
     o.pos[0] = (px + 0.5f) / 128.0f - 1.0f;
     o.pos[1] = 1.0f - (py + 0.5f) / 128.0f;
     if (g < 6) {
-        o.dir[0] = -e->x;
+        o.dir[0] = e->x;
         o.dir[1] = e->y;
         o.dir[2] = e->z;
     } else {
-        o.dir[0] = -(1.0f - 2.0f * e->u);
+        o.dir[0] = 1.0f - 2.0f * e->u;
         o.dir[1] = 2.0f * e->v - 1.0f;
         o.dir[2] = -1.0f;
     }
@@ -4384,6 +4835,7 @@ void trackview_draw(TrackView* v)
     // eModel::Render for each model draws only through georender, so it
     // is one run (georender_run_begin).
     hangwatch_mark("the models begun");
+    georender_set_twice(true);
     georender_run_begin();
     scenery_stuff_scenery(&v->cull, view);
     georender_run_end();
@@ -4426,6 +4878,7 @@ void trackview_draw(TrackView* v)
     georender_run_begin();
     draw_deferred(v, false);
     georender_run_end();
+    georender_set_twice(false);
     hangwatch_gpu_stage("the sun and the scenery's list");
     FRAMEPROF_STAMP(FRAMEPROF_SCENERY);
 

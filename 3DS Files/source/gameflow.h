@@ -380,6 +380,9 @@ typedef struct {
     int      selected;      // +0: SelectedLanguage
     uint32_t flailer;       // +4: the Flailer screen, ACTIVATE's ItemHash
     int      fromOptions;   // +8: 0 before the frontend, 1 from Options
+    // LanguageOptionsScreen's (0x001f1d70), from Options only.
+    int           sliding;  // the port's: `slide` is set up
+    BSlideOnScreen slide;   // +16: tSlideOnScreen
 } BLanguageScreen;
 
 // NewMainMenu, retail's (0x00216460): 636 bytes. `active` stands for
@@ -695,8 +698,7 @@ void bgf_set_autosave_completion_callback(BGameFlow* gf, void (*cb)(void));
 // Languages, hidden. A language chosen, by SELECT or by BACK on its item,
 // is set and the screen moves back. "Language Options", the same screen
 // entered from Options, is LanguageOptionsScreen (0x001f1d70), which adds a
-// slide-on animation; the port gives it the base class until that is
-// ported.
+// slide-on animation. The boot's has none.
 void bgf_language_screen_callback(BGameFlow* gf, BScreenMessage msg,
                                   BScreenCallbackData* data);
 

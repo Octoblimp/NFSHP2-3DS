@@ -32,6 +32,7 @@ CollisionBodyWitnessNode CollisionBodyWitnessList;
 CollisionBody  **pCollisionBodyTable;
 NumberAllocator *pCollisionBodyNumberAllocator;
 float            MaxCollisionBodyWidthX;
+uint32_t         CollisionBodyBadBoxes;
 uint8_t         *pWitnessExistanceBitField;
 
 BSlotPool *TrackPolygonCollisionBodySlotPool;
@@ -262,6 +263,19 @@ void close_collision_body(void)
     pWitnessExistanceBitField = NULL;
 }
 
+int32_t collisionbody_drop_left(void)
+{
+    int32_t left = CollisionBodyList.next != BODY_END
+                   || CollisionBodyWitnessList.next != WITNESS_END;
+
+    CollisionBodyList.next = BODY_END;
+    CollisionBodyList.prev = BODY_END;
+    CollisionBodyWitnessList.next = WITNESS_END;
+    CollisionBodyWitnessList.prev = WITNESS_END;
+    MaxCollisionBodyWidthX = 0.0f;
+    return left;
+}
+
 // --------------------------------------------------------- CollisionBody
 
 CollisionBody *collisionbody_init(CollisionBody *b, int32_t id, int32_t type)
@@ -378,6 +392,14 @@ void collisionbody_set_bbox_min_max(CollisionBody *b, const bVector2 *min,
 {
     float x, y, old;
 
+    // The port's: the EE has no NaN or infinity. One in the list compares
+    // false with everything, so no body could be sorted past it, and those
+    // on one side of it went through those on the other. The box stays.
+    if (!isfinite(min->x) || !isfinite(min->y) || !isfinite(max->x)
+        || !isfinite(max->y)) {
+        CollisionBodyBadBoxes++;
+        return;
+    }
     collisionbody_update_max_width(b, max->x - min->x);
     y = min->y;
     x = min->x;
@@ -735,6 +757,23 @@ void trackpolygoncollisionbody_destroy(TrackPolygonCollisionBody *t,
     staticcollisionbody_destroy(&t->Static, 0);
     if (flags & 1)
         trackpolygoncollisionbody_delete(t);
+}
+
+int32_t trackpolygoncollisionbody_destroy_all(void)
+{
+    CollisionBody *b = CollisionBodyList.next;
+    int32_t n = 0;
+
+    while (b != BODY_END) {
+        CollisionBody *next = b->Link.next;
+
+        if (b->Type == TRACK_POLYGON_COLLISION_BODY) {
+            body_virtual_destroy(b, 3);
+            n++;
+        }
+        b = next;
+    }
+    return n;
 }
 
 void *trackpolygoncollisionbody_new(void)

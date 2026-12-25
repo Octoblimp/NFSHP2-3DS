@@ -44,6 +44,7 @@ position and fog, run as far as it can be here, equal the solid's.
     python tools/geosolid_check.py --mutate
 """
 import argparse
+import copy
 import math
 import os
 import random
@@ -61,7 +62,8 @@ import hostbuild
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "3DS Files" / "source"
 PICASSO = Path("C:/devkitPro/tools/bin/picasso.exe")
-SHADERS = [SRC / "geosolid.v.pica", SRC / "geolit.v.pica"]
+SHADERS = [SRC / "geosolid.v.pica", SRC / "geolit.v.pica",
+           SRC / "geoflat.v.pica"]
 REFERENCE = ROOT / "tools" / "src" / "geosolid_ref.v.pica"
 UNIF_C = SRC / "geosolidunif.c"
 HARNESS = ROOT / "tools" / "src" / "geosolid_test.c"
@@ -274,9 +276,13 @@ def outputs(dvle, o, count):
     res = {}
     for typ, reg, mask in dvle.outs:
         a = res.setdefault(typ, np.full((o.shape[1], 4), np.nan, np.float32))
+        # As libctru's output map does it: the property's components go to
+        # the mask's, in their order (geoflat's fog is in z and w).
+        k = 0
         for i in range(4):
             if mask >> i & 1:
-                a[:, i] = o[reg][:, i]
+                a[:, k] = o[reg][:, i]
+                k += 1
     return res
 
 
@@ -491,10 +497,9 @@ def new_uniforms(dvle, s, h):
     u = np.zeros((96, 4), np.float32)
     put_unif(u, dvle, "mvp", h["mvp"])
     put_unif(u, dvle, "fogModel", h["fogModel"])
-    if "lightModel" in dvle.unifs:
-        put_unif(u, dvle, "lightModel", h["lightModel"])
-        put_unif(u, dvle, "lightClr", h["lightClr"])
-        put_unif(u, dvle, "ambientClr", h["ambientClr"])
+    for name in ("lightModel", "lightClr", "ambientClr"):
+        if name in dvle.unifs:
+            put_unif(u, dvle, name, h[name])
     put_unif(u, dvle, "uvScale", [s.uv[0], s.uv[1], 0, 1])
     return u
 
@@ -745,6 +750,44 @@ def check(new_shbin, ref_shbin, exe, quiet=False):
                 and np.array_equal(a[OUT_TEX1][:, 0], b[OUT_TEX1][:, 0])):
             faults.append("%s: the lit pass's position or fog differs from "
                           "the solid's" % s.name)
+
+    # geoflat with no light: every output geosolid's to the bit, in float32
+    # and on the PICA's floats, from the same registers.
+    flat = dvles_n[2]
+    for name in ("mvp", "fogModel", "ambientClr", "uvScale"):
+        a, b = solid.unifs.get(name), flat.unifs.get(name)
+        if a is None or a != b:
+            faults.append("%s: solid %s, flat %s" % (name, a, b))
+    dark = []
+    for s in scenes:
+        d = copy.copy(s)
+        d.lightClr = [0.0, 0.0, 0.0]
+        dark.append(d)
+    same = 0
+    for s, h in zip(dark, helper_outputs(exe, dark)):
+        v = make_vertices(s, np.random.default_rng(8))
+        for fp24 in (False, True):
+            on, cn = run(code_n, ops_n, solid, v, new_uniforms(solid, s, h),
+                         fp24=fp24)
+            of, cf = run(code_n, ops_n, flat, v, new_uniforms(flat, s, h),
+                         fp24=fp24)
+            a, b = outputs(solid, on, cn), outputs(flat, of, cf)
+            for typ in (OUT_POSITION, OUT_COLOR, OUT_TEX0, OUT_TEX1):
+                m = ~np.isnan(b[typ]).all(0) if typ in b else []
+                want = 2 if typ in (OUT_TEX0, OUT_TEX1) else 4
+                if (sum(m) != want
+                        or not np.array_equal(a[typ][:, m], b[typ][:, m])):
+                    faults.append("%s: geoflat's output %d differs from "
+                                  "geosolid's" % (s.name, typ))
+                else:
+                    same += 1
+            for _, reg, _ in flat.outs:
+                if (cf[reg] != 1).any():
+                    faults.append("%s: geoflat's o%d written %s times"
+                                  % (s.name, reg, cf[reg]))
+    say("  geoflat: %d instructions, %d outputs of %d geosolid's to the bit "
+        "with no light" % (straight_length(code_n, flat.main), same,
+                           len(dark) * 8))
     return faults
 
 
@@ -752,16 +795,16 @@ def check(new_shbin, ref_shbin, exe, quiet=False):
 
 MUTATIONS = [
     ("mvp-no-w-column", UNIF_C,
-     "out->mvp[i][j] = j == 3 ? s + projection[i][3] : s;",
-     "out->mvp[i][j] = s;"),
+     "        w += s;\n", "        w += i < 4 ? 0.0f : s;\n"),
     ("mvp-transposed", UNIF_C,
-     "float s = projection[i][0] * modelView[0][j]",
-     "float s = projection[i][0] * modelView[j][0]"),
+     "y = p * ay;\n        z = p * az;\n        w = p * aw;",
+     "y = p * bx;\n        z = p * cx;\n        w = p * aw;"),
     ("fog-no-w", UNIF_C,
-     "out->fog[j] = j == 3 ? s + fogRow[3] : s;", "out->fog[j] = s;"),
-    ("light-no-127", UNIF_C, " * (1.0f / 127.0f);", ";"),
+     "        w += s;\n", "        w += i < 4 ? s : 0.0f;\n"),
+    ("light-no-127", UNIF_C, "k  = 1.0f / 127.0f;", "k  = 1.0f;"),
     ("light-transposed", UNIF_C,
-     "(lightVec[0] * modelView[0][j]", "(lightVec[0] * modelView[j][0]"),
+     "y = p * ay;\n        z = p * az;\n        x +=",
+     "y = p * bx;\n        z = p * cx;\n        x +="),
     ("ambient-alpha-1", UNIF_C, "ambientClr[3] = k;", "ambientClr[3] = 1.0f;"),
     ("colour-w-1", UNIF_C, "lightClr[3]   = 0.0f;", "lightClr[3]   = 1.0f;"),
     ("colour-no-255", UNIF_C, "lightClr[0]   = r * k;", "lightClr[0]   = r;"),
@@ -776,6 +819,16 @@ MUTATIONS = [
      "mov outfog.yzw, zeros"),
     ("lit-own-matrix", SHADERS[1], "dp4 outpos.x, mvp[0], r0",
      "dp4 outpos.x, mvp[1], r0"),
+    ("flat-t-unflipped", SHADERS[2], "consts, -r7.xyzz", "consts, r7.xyzz"),
+    ("flat-fog-t", SHADERS[2], "consts, -r7.xyzz", "consts.xyzz, -r7.xyzz"),
+    ("flat-fog-row", SHADERS[2], "dp4 outpack.z,  fogModel",
+     "dp4 outpack.z,  mvp[2]"),
+    ("flat-w-row", SHADERS[2], "dp4 outpos.w, mvp[3], r0",
+     "dp4 outpos.w, mvp[2], r0"),
+    ("flat-no-ambient", SHADERS[2], "mul outclr, ambientClr, inclr",
+     "mov outclr, inclr"),
+    ("flat-no-uv-scale", SHADERS[2], "mul r7, uvScale, intex",
+     "mul r7, consts.yyxx, intex"),
 ]
 
 

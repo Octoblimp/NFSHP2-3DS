@@ -248,6 +248,12 @@ bool georender_draw_mirror_quad(const GeoRenderVertex v[4],
 // off for the sky. It starts on.
 void georender_set_zwrite(bool on);
 
+// From here on, or no more, "RoadFix"'s second draw (configitems.h) of the
+// first triangles of each opaque run across the view's edge; and the runs
+// and indices drawn so since it was last put on.
+void georender_set_twice(bool on);
+void georender_twice_stats(uint32_t* runs, uint32_t* indices);
+
 // ------------------------------------------------------------------ the fog
 
 // The fog's fraction of the colour kept, by the view's depth u = (far - d)

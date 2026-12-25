@@ -78,7 +78,10 @@ uint32_t jbs_decode(JBSDecoder* d, const uint8_t* pair, int16_t* out,
 #include "gamedata.h"
 #include "threadguard.h"
 
-#define JBS_WAVES        8
+// A pair of blocks is one 64 KB read for 1.8 s of the tune, and the card can
+// take over half a second for it while textures and speech are read
+// (2026-12-24): the ring outlasts that. Eight waves were 0.9 s.
+#define JBS_WAVES        24                  // 2.7 s
 #define JBS_WAVE_FRAMES  128                 // 3584 samples, 112 ms
 #define JBS_PREBUFFER    4                   // waves queued to be "buffered"
 
@@ -168,19 +171,21 @@ static bool next_pair(JBStream* s)
     return true;
 }
 
-// Under the lock: the finished waves back, the free ones filled in order,
-// and the events that follow.
-static void pump(JBStream* s)
+// Under the lock: the finished waves back, the next free one filled, and
+// the events that follow. Whether there is another to fill: one at a time,
+// so the tune is announced once its first few are in, and a stop or a load
+// waits for one wave at most.
+static bool pump(JBStream* s)
 {
     if (!s->loaded) {
-        return;
+        return false;
     }
     while (s->count && s->waves[s->head].wave.status == NDSP_WBUF_DONE) {
         s->samplesPlayed += s->waves[s->head].wave.nsamples;
         s->head = (s->head + 1) % JBS_WAVES;
         s->count--;
     }
-    while (s->count < JBS_WAVES && !s->dec.ended) {
+    if (s->count < JBS_WAVES && !s->dec.ended) {
         JBSWave* w = &s->waves[(s->head + s->count) % JBS_WAVES];
         uint32_t n = 0;
         while (n < JBS_WAVE_FRAMES * JBS_SAMPLES && !s->dec.ended) {
@@ -202,16 +207,15 @@ static void pump(JBStream* s)
                             JBS_WAVE_FRAMES - n / JBS_SAMPLES);
             s->decodeTicks += bGetTicker() - t0;
         }
-        if (!n) {
-            break;
+        if (n) {
+            DSP_FlushDataCache(w->pcm, n * 4);
+            memset(&w->wave, 0, sizeof w->wave);
+            w->wave.data_vaddr = w->pcm;
+            w->wave.nsamples = n;
+            ndspChnWaveBufAdd(JBS_CHANNEL, &w->wave);
+            s->samplesQueued += n;
+            s->count++;
         }
-        DSP_FlushDataCache(w->pcm, n * 4);
-        memset(&w->wave, 0, sizeof w->wave);
-        w->wave.data_vaddr = w->pcm;
-        w->wave.nsamples = n;
-        ndspChnWaveBufAdd(JBS_CHANNEL, &w->wave);
-        s->samplesQueued += n;
-        s->count++;
     }
     if (!s->announced && (s->count >= JBS_PREBUFFER || s->dec.ended)) {
         s->announced = true;
@@ -221,20 +225,30 @@ static void pump(JBStream* s)
         s->endSent = true;
         post(s, EV_PLAY_END);
     }
+    return s->count < JBS_WAVES && !s->dec.ended;
 }
 
 static void worker_main(void* arg)
 {
     JBStream* s = (JBStream*)arg;
     for (;;) {
+        bool more;
+
         LightEvent_WaitTimeout(&s->wake, threadguard_wait_ns());
-        LightLock_Lock(&s->lock);
-        if (s->quit) {
+        do {
+            LightLock_Lock(&s->lock);
+            if (s->quit) {
+                LightLock_Unlock(&s->lock);
+                return;
+            }
+            more = pump(s);
             LightLock_Unlock(&s->lock);
-            return;
-        }
-        pump(s);
-        LightLock_Unlock(&s->lock);
+            if (more) {
+                // Below this thread's priority, so it needs the gap: the
+                // game's, waiting to stop or start something.
+                svcSleepThread(50000);
+            }
+        } while (more);
     }
 }
 
@@ -526,11 +540,11 @@ void jbstream_stats(JBStreamStats* out)
     if (!s->created) {
         return;
     }
-    LightLock_Lock(&s->lock);
+    // Without the lock, which the worker holds over a read: counters for
+    // the log, each a word.
     out->pairsRead = s->pairsRead;
     out->samplesQueued = s->samplesQueued;
     out->samplesPlayed = s->samplesPlayed;
-    LightLock_Unlock(&s->lock);
     out->mix = s->mixSet;
 }
 

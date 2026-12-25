@@ -22,12 +22,12 @@
 // its axis by a multiple of 90 degrees so the face's texels run the way
 // the cube's do.
 //
-// The PICA reads a face's s and t by OpenGL's rule, but a target puts the
-// top of its view at t = 0, where OpenGL's is at 1, so a face drawn the
-// way the rule wants is a mirror image. No camera draws one, so the map
-// is mirrored instead: the pass reads it at (-r.x, r.y, r.z), and in that
-// space each face's camera looks along the face's axis with its up the
-// opposite of the way t runs.
+// The PICA reads a face's s and t by OpenGL's rule, and a target puts the
+// top of its view at t = 1, as OpenGL's does: a texture's first row in
+// memory is t = 1, a cube's face as much as any other's. So each face's
+// camera looks along the face's axis with its up the way t runs. Until
+// 2026-12-24 the top was taken for t = 0, and every face was folded
+// upside down, with a hard edge of sky against trees at each seam.
 
 #include <stdint.h>
 

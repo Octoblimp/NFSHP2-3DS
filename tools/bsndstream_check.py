@@ -545,6 +545,41 @@ def decode_check(exe, tmp):
     return bad
 
 
+def pick_model(pos, offset):
+    """bss_pick's rule: the nearest open file at or before the offset, a
+    closed one, or the one least far past another."""
+    behind = [i for i, p in enumerate(pos) if 0 <= p <= offset]
+    if behind:
+        return min(behind, key=lambda i: (offset - pos[i], i))
+    if -1 in pos:
+        return pos.index(-1)
+
+    def gap(i):
+        g = [pos[i] - p for k, p in enumerate(pos) if k != i and p <= pos[i]]
+        return min(g) if g else 0xFFFFFFFF
+    return min(range(len(pos)), key=lambda i: (gap(i), i))
+
+
+def pick_check(exe):
+    """bss_pick over random files and offsets. Returns the ones that
+    differ."""
+    rng = random.Random(0xf11e)
+    cases = []
+    for _ in range(3000):
+        top = rng.choice((8, 100, 303441517))
+        pos = [-1 if rng.random() < 0.15 else rng.randrange(top)
+               for _ in range(8)]
+        cases.append((pos, rng.randrange(top)))
+    text = "".join("%d %d %s\n" % (len(p), o, " ".join(map(str, p)))
+                   for p, o in cases)
+    r = subprocess.run([str(exe), "--pick"], input=text, text=True,
+                       capture_output=True, timeout=HARNESS_TIMEOUT)
+    got = r.stdout.split()
+    if r.returncode != 0 or len(got) != len(cases):
+        return len(cases)
+    return sum(int(g) != pick_model(p, o) for g, (p, o) in zip(got, cases))
+
+
 # ============================================================= mutations
 
 MUTATIONS_HEADER = "# " + "=" * 61 + " mutations" + NL
@@ -671,6 +706,13 @@ MUTATIONS = [
        "        d->hist[0] = h1;\n        d->hist[1] = h1;", BSS),
     _m("dec-filter", "{ 0, 0 }, { 60, 0 }, { 115, -52 }, { 98, -55 }, { 122, -60 },",
        "{ 0, 0 }, { 60, 0 }, { 115, -52 }, { 98, -55 }, { 122, -61 },", BSS),
+    # The file a part is read with.
+    _m("pick-at", "pos[i] <= offset", "pos[i] < offset", BSS),
+    _m("pick-nearest", "pos[i] > pos[best])", "pos[i] < pos[best])", BSS),
+    _m("pick-closed", "if (pos[i] == BSS_CLOSED) {\n            best = i;",
+       "if (pos[i] == 0) {\n            best = i;", BSS),
+    _m("pick-gap", "pos[i] - pos[k] < gap)", "pos[i] - pos[k] > gap)", BSS),
+    _m("pick-least", "if (gap < least)", "if (gap <= least)", BSS),
 ]
 
 EQUIVALENT = {
@@ -691,7 +733,7 @@ def run_all(scp, tmp_limit):
         rc = mutpar.run_exe([exe, scp], out, tmp_limit)
         if rc == 0:
             with tempfile.TemporaryDirectory() as d:
-                if decode_check(exe, d):
+                if decode_check(exe, d) or pick_check(exe):
                     with open(out, "a") as fh:
                         fh.write("decoder differs" + NL)
         return rc
@@ -716,7 +758,8 @@ def mutate_pass(only=None, jobs=None):
         run_harness(exe, scp, out)
         took = time.monotonic() - t0
         got = out.read_text(encoding="latin-1").splitlines()
-        if diff(base, got, quiet=True) or decode_check(exe, tmp):
+        if diff(base, got, quiet=True) or decode_check(exe, tmp) \
+                or pick_check(exe):
             print("base already differs -- fix that before mutating")
             return 1
         print("base: %d lines, 0 differ" % len(got), flush=True)
@@ -753,6 +796,7 @@ def main():
         harness = out.read_text(encoding="latin-1").splitlines()
         nin = len(frame_inputs())
         bad = decode_check(exe, tmp)
+        pick = pick_check(exe)
 
     if args.dump:
         d = Path(args.dump)
@@ -763,10 +807,11 @@ def main():
                                              encoding="latin-1")
 
     n = diff(got, harness)
-    print("%d ops, %d lines, %d differ; decoder: %d inputs, %d differ%s" % (
-        len(lines), len(harness), n, nin, bad,
+    print("%d ops, %d lines, %d differ; decoder: %d inputs, %d differ; "
+          "file picks: %d of 3000 differ%s" % (
+        len(lines), len(harness), n, nin, bad, pick,
         "" if DAT.exists() else " (no ENGLISHDAT.PCK: made-up frames only)"))
-    sys.exit(1 if n or rc or bad else 0)
+    sys.exit(1 if n or rc or bad or pick else 0)
 
 
 if __name__ == "__main__":

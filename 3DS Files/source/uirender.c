@@ -215,6 +215,17 @@ static void retouch_replay_bar(void* ctx, uint8_t* rgba, uint32_t w,
     (void)replaybar_retouch(rgba, w, h, buttons3ds_bin, buttons3ds_bin_size);
 }
 
+// The name whose art a lookup of `hash` finds (uirender_swap_textures).
+static uint32_t swapped_name(const UIRenderer* r, uint32_t hash)
+{
+    for (int i = 0; i < UIR_MAX_SWAPS; i++) {
+        if (!r->swapped[i][0]) continue;
+        if (r->swapped[i][0] == hash) return r->swapped[i][1];
+        if (r->swapped[i][1] == hash) return r->swapped[i][0];
+    }
+    return hash;
+}
+
 // Decodes and uploads on first use. A miss is cached as an invalid entry so a
 // screen full of one missing hash does not rescan every bundle every frame.
 // The replay bar's texture is retouched on the way (retouch_replay_bar).
@@ -237,12 +248,13 @@ static int find_texture(UIRenderer* r, uint32_t hash)
     memset(slot, 0, sizeof(*slot));
     slot->hash = hash;
 
+    const uint32_t packed = swapped_name(r, hash);
     for (int i = 0; i < r->numBundles; i++) {
         const UIBundle* b = &r->bundles[i];
         TexPack tp;
         for (uint32_t n = 0; texpack_open_nth(&tp, b->data, 0, b->len, n); n++) {
             TexInfo ti;
-            if (!texpack_find(&tp, hash, &ti)) continue;
+            if (!texpack_find(&tp, packed, &ti)) continue;
             if (!texpack_upload_retouched(&tp, &ti, 0, &slot->tex,
                                           hash == REPLAYBAR_TEX_HASH
                                               ? retouch_replay_bar : NULL,
@@ -506,6 +518,30 @@ void uirender_override_texture(UIRenderer* r, uint32_t hash, C3D_Tex* tex,
     r->textures[idx].overrideW    = w;
     r->textures[idx].overrideH    = h;
     r->textures[idx].overrideFill = tex && fill;
+}
+
+void uirender_swap_textures(UIRenderer* r, uint32_t a, uint32_t b)
+{
+    int at = -1;
+
+    for (int i = 0; i < UIR_MAX_SWAPS; i++) {
+        if (r->swapped[i][0] == a && r->swapped[i][1] == b) { at = i; break; }
+        if (at < 0 && !r->swapped[i][0]) at = i;
+    }
+    if (at < 0) return;
+    if (r->swapped[at][0]) {
+        r->swapped[at][0] = r->swapped[at][1] = 0;
+    } else {
+        r->swapped[at][0] = a;
+        r->swapped[at][1] = b;
+    }
+    // What is loaded already trades names; the rest loads by the pair.
+    for (int i = 0; i < r->numTextures; i++) {
+        UITexture* t = &r->textures[i];
+        if (t->unused) continue;
+        if (t->hash == a) t->hash = b;
+        else if (t->hash == b) t->hash = a;
+    }
 }
 
 void uirender_forget_texture(UIRenderer* r, uint32_t hash)

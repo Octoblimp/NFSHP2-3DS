@@ -32,8 +32,20 @@
 // negative threshold there is spelled `<= -2147483649.0`, which selects the
 // same set of float32 values as `< -2147483648.0f` does here: the next
 // float32 below -2^31 is -2147483904, and nothing lies between them.
+//
+// On the handheld the instruction is the whole of it: 0 for a NaN, and the
+// ends by the sign. Written out it was three float compares, each of which
+// stalls the VFP for its flags (TASKS 46).
 static inline int32_t ee_trunc_w(float x)
 {
+#if defined(__arm__) && defined(__ARM_FP)
+    if (!__builtin_constant_p(x)) {
+        int32_t r;
+
+        __asm__("vcvt.s32.f32 %0, %1" : "=t"(r) : "t"(x));
+        return r;
+    }
+#endif
     if (x != x)                     // no NaN reaches the EE FPU; defined anyway
         return 0;
     if (x >= 2147483648.0f)

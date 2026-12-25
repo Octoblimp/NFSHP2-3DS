@@ -658,7 +658,9 @@ void contact_collision_impulse(Contact *c)
         k = fabsf(vn) / MinimumContactImpulseSpeed;
         if (1.0f < k)
             k = 1.0f;
-        j = num / denom;
+        // Zero for a body whose spin has run away (emath.c's vu_normalize):
+        // an infinity here made NaNs of both bodies.
+        j = ee_div(num, denom);
         jmin = k * MinimumContactImpulseFactor / mmax;
         if (j < jmin)
             j = jmin;

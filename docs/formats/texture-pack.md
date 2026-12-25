@@ -877,8 +877,9 @@ port calls them `RenameTextureInfo` and `SwapTextureInfoNames`.
    (`0xcc249df2`).
 5. It flips its flag.
 
-The next lookup of the English name finds the French texture. That call
-site is still to be ported, as part of the frontend.
+The next lookup of the English name finds the French texture. The port
+does the same in the renderer's lookups: `uirender_swap_textures`, called
+from `hookSwapLogoArt` in `main.c`.
 
 ### Checking it
 

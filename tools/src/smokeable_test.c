@@ -669,6 +669,11 @@ void rigidbody_apply_force(RigidBody *rb, const bVector4 *f,
     printf("\n");
 }
 
+void rigidbody_compute_auxiliaries(RigidBody *rb)
+{
+    printf("  rbaux %s\n", sym(rb));
+}
+
 void rigidbody_apply_impulse(RigidBody *rb, const bVector4 *j,
                              const bVector4 *at)
 {

@@ -34,6 +34,15 @@ void bss_decoder_reset(BssDecoder* d);
 uint32_t bss_decode(BssDecoder* d, const uint8_t* in, uint32_t frames,
                     int16_t* out);
 
+// Which of `n` open files to read a part at `offset` with. A seek forward
+// follows the file's clusters from where the file is, and one backward from
+// the file's start, so in a 300 MB file the nearest file at or before the
+// offset is the least walk. `pos` is where each is, BSS_CLOSED for one not
+// open. With none at or before it: one not open, or, with all open, the one
+// least far past another, whose place that other can fill.
+#define BSS_CLOSED  UINT32_MAX
+unsigned bss_pick(const uint32_t* pos, unsigned n, uint32_t offset);
+
 #ifdef __3DS__
 
 // Makes the worker and its buffers. False when either cannot be had, in
@@ -58,9 +67,15 @@ bool bsndstream_playing(unsigned ch);
 // Whether the stream is on `ch` at all, playing or not.
 bool bsndstream_owns(unsigned ch);
 
-// For the log: parts opened, bytes read and samples queued since init.
+// For the log, since init: parts opened, bytes read and samples decoded;
+// sentences begun, and the times one ran dry before its end; and the
+// longest read, and wait for a sentence's sound to begin or go on, in ticks,
+// with where in the file that read went from and to.
 typedef struct {
     uint32_t parts, bytes, samples;
+    uint32_t plays, gaps;
+    uint32_t worstRead, worstWait;
+    uint32_t worstFrom, worstTo;
 } BssStats;
 void bsndstream_stats(BssStats* out);
 

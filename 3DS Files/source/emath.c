@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "bmath.h"
+#include "eefpu.h"
 
 bMatrix4 eMathIdentityMatrix;
 bMatrix4 eMathZeroMatrix;
@@ -147,12 +148,61 @@ float eSin(float x)
 #define E_BAM_TO_RAD   0x1.921fb6p-14f   /* 0x38c90fdb */
 #define E_ROT_HALF_PI  0x1.921fb8p+0f    /* 0x3fc90fdc */
 
+// eSin(theta) and eSin(theta + pi/2) in one, their sums side by side for
+// the VFP (TASKS 46). eSin's compares are made on the angle instead: theta
+// steps by a turn over 65536, so each of its limits is an angle. At the
+// limit itself pi - x is x, so either side of the fold is the same number.
+// tools/particle_cuts_check.py holds all 65536 angles to eSin.
+void eSinCosBam(uint32_t bam, float *s, float *c)
+{
+    uint32_t b = (bam &= 0xffffu) + 16384u;
+    float x = (float)(int)bam * E_BAM_TO_RAD;
+    float y = x + E_ROT_HALF_PI;
+    float x2, y2, xn, yn, r, q;
+    int xneg = 0, yneg = 0;
+
+    if (bam >= 32768u) {
+        bam -= 32768u;
+        x = x - E_PI;
+        xneg = 1;
+    }
+    if (bam > 16384u) x = E_PI - x;
+    if (b > 65536u) {
+        b -= 65536u;
+        y = y - E_TWO_PI;
+    }
+    if (b >= 32768u) {
+        b -= 32768u;
+        y = y - E_PI;
+        yneg = 1;
+    }
+    if (b > 16384u) y = E_PI - y;
+
+    x2 = x * x;
+    y2 = y * y;
+    xn = x * x2;
+    yn = y * y2;
+    r = x + xn * E_SIN_C3;
+    q = y + yn * E_SIN_C3;
+    xn = xn * x2;
+    yn = yn * y2;
+    r = r + xn * E_SIN_C5;
+    q = q + yn * E_SIN_C5;
+    xn = xn * x2;
+    yn = yn * y2;
+    r = r + xn * E_SIN_C7;
+    q = q + yn * E_SIN_C7;
+    xn = xn * x2;
+    yn = yn * y2;
+    r = r + xn * E_SIN_C9;
+    q = q + yn * E_SIN_C9;
+    *s = xneg ? -r : r;
+    *c = yneg ? -q : q;
+}
+
 static void rot_sin_cos(uint16_t bam, float *s, float *c)
 {
-    float theta = (float)(int)bam * E_BAM_TO_RAD;
-
-    *c = eSin(theta + E_ROT_HALF_PI);
-    *s = eSin(theta);
+    eSinCosBam(bam, s, c);
 }
 
 // 0x0011c048.
@@ -252,6 +302,11 @@ static void vu_cross(bVector3 *d, const bVector3 *a, const bVector3 *b)
 // makes, for the same reason. The fourth lane is scaled on the VU too and is
 // not reproduced: nothing downstream reads it, and for a bVector3 argument
 // it is the uninitialised pad that bvector.h warns about.
+// A zero length divides the EE's way, FLT_MAX, so the vector stays zero.
+// eOrthonormalizeMatrix gets there in a race: a light body spinning past
+// some 100 rad/s squares its spin every step, until the rows saturate and
+// their cross product is zero. An infinity here made the body a NaN, which
+// cut CollisionBodyList in two (docs/formats/collision-body.md).
 static void vu_normalize(bVector3 *v)
 {
     float d = v->x * v->x;
@@ -259,7 +314,7 @@ static void vu_normalize(bVector3 *v)
 
     d = d + v->y * v->y;
     d = d + v->z * v->z;
-    k = 1.0f / sqrtf(d);
+    k = ee_div(1.0f, sqrtf(d));
     v->x *= k; v->y *= k; v->z *= k;
 }
 

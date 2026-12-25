@@ -430,6 +430,10 @@ void BeginGameFlowUnloadingTrackSpecific(void)
     close_contact();
     close_collision_body();
     close_collision();
+    // The port's: no body outlives its pool (collisionbody.h).
+    if (collisionbody_drop_left())
+        printf("WARNING:  collision bodies left at the track's unload, "
+               "dropped\n");
 
     // UnloadResourceFile takes the file off the list Find walks, so the
     // pair is both seams or neither: Find alone would spin.

@@ -290,13 +290,15 @@ bool texpack_upload_retouched(const TexPack* tp, const TexInfo* ti, int level,
 bool texpack_upload_chain_as(const TexPack* tp, const TexInfo* ti, int base,
                              TexPackFormat f, C3D_Tex* out);
 
-// As texpack_upload_chain_as(), into VRAM, which the CPU does not write:
-// the chain is built in a linear copy, which the GPU's transfer engine
-// copies over whole (C3D_SyncTextureCopy) before the copy is given back.
+// The GPU done with the last frame and any copy. Outside a frame only.
+void texpack_gpu_idle(void);
+
+// A copy in VRAM of a texture's levels, which are in the linear heap, or
+// NULL when VRAM has no room for them. The CPU does not write VRAM: the
+// GPU's transfer engine makes the copy, and it is done when this returns.
 // Outside a frame only: inside one, citro3d queues the transfer for the
-// frame's end. The linear heap lends the chain's size for the while.
-bool texpack_upload_chain_vram(const TexPack* tp, const TexInfo* ti, int base,
-                               TexPackFormat f, C3D_Tex* out);
+// frame's end. Free it with vramFree.
+void* texpack_copy_to_vram(const C3D_Tex* tex);
 
 // texpack_upload_chain_as() in the format texpack_format() picks.
 bool texpack_upload_chain(const TexPack* tp, const TexInfo* ti, int base,

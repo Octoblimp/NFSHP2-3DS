@@ -23,6 +23,7 @@
 // likewise unset on every object in this build.
 
 #define UIR_MAX_BUNDLES  4
+#define UIR_MAX_SWAPS    2
 #define UIR_MAX_TEXTURES 256
 #define UIR_MAX_FONTS    16
 #define UIR_MAX_HIDDEN   8
@@ -146,6 +147,9 @@ typedef struct {
     int       numBundles;
     UITexture textures[UIR_MAX_TEXTURES];
     int       numTextures;
+
+    // uirender_swap_textures' pairs in force; 0 and 0 is none.
+    uint32_t  swapped[UIR_MAX_SWAPS][2];
     UIFont    fonts[UIR_MAX_FONTS];
     int       numFonts;
 
@@ -231,6 +235,10 @@ void uirender_override_texture(UIRenderer* r, uint32_t hash, C3D_Tex* tex,
 // Track's slideshow, 159 pictures -- does not fill the table. A hash a
 // bundle has keeps its slot.
 void uirender_forget_texture(UIRenderer* r, uint32_t hash);
+
+// SwapTextureInfoNames for the UI's textures: from now on a lookup of `a`
+// finds the art `b` had, and the reverse. The same call again undoes it.
+void uirender_swap_textures(UIRenderer* r, uint32_t a, uint32_t b);
 
 // Draws one screen: layers 0..28 in order, objects in file order within a
 // layer, which is what FlailerRenderManager's LayerRenderInfoTable does.

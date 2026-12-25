@@ -409,9 +409,32 @@ void c3d_unif_set(int id, float x, float y, float z, float w)
     s_known[id >> 5] |= 1u << (id & 31);
 }
 
+// c3d_unif_set's, with the row read and written as words: through the VFP's
+// registers each would be stored and read back before its compare.
 void c3d_unif_vec(int id, const float v[4])
 {
-    c3d_unif_set(id, v[0], v[1], v[2], v[3]);
+    const u32_alias* s = (const u32_alias*)v;
+    u32_alias*       d;
+    u32              x, y, z, w;
+
+    if (id < 0 || id >= C3D_FVUNIF_COUNT) {
+        return;
+    }
+    d = (u32_alias*)&C3D_FVUnif[GPU_VERTEX_SHADER][id];
+    x = s[0];
+    y = s[1];
+    z = s[2];
+    w = s[3];
+    // A C3D_FVec is w, z, y, x in memory.
+    if (known(id) && d[0] == w && d[1] == z && d[2] == y && d[3] == x) {
+        return;
+    }
+    d[0] = w;
+    d[1] = z;
+    d[2] = y;
+    d[3] = x;
+    C3D_FVUnifDirty[GPU_VERTEX_SHADER][id] = true;
+    s_known[id >> 5] |= 1u << (id & 31);
 }
 
 void c3d_unif_mtx(int id, const C3D_Mtx* m)

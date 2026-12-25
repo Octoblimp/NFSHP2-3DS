@@ -164,12 +164,17 @@ World *world_init(World *w)
 
 void world_destroy(World *w, int32_t flags)
 {
+    int32_t n;
     int k;
 
     call(gCloseTerrainEffectEmittersFn);
     call(gCleanupCopsFn);
     call(gCleanupTrackGraphFn);
     cbwitness_eliminate_all();
+    n = trackpolygoncollisionbody_destroy_all();
+    if (n != 0)
+        printf("world: %d track polygon bodies without a witness "
+               "destroyed\n", (int)n);
     call(gClearSmokeablesFn);
     call(gCloseFernShakersFn);
     call(gCloseFernFlattenersFn);

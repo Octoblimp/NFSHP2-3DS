@@ -224,3 +224,14 @@ The first pass left `angle-c-cast` alive. A C cast of 360 − INT_MIN
 overflows where the EE saturates, and no scenario reached it. INT_MIN
 is in the script now, with the pool cut off at 27 so that the
 24 million quarters stop.
+
+## The dial's face
+
+The ring, its numbers and the box behind the speed are one picture,
+3RDPERSON_7000 and the like (`hud-features.md`), in HUDTEX.BIN and not
+in INGAMEB. The race loads it, but the port's renderer looked only in
+its bundles, so from 8m on the needle, the red band and the digits drew
+with no dial. A player saw it on 2026-12-24. `hudSyncPictures`
+(`main.c`) now gives the renderer each picture the pack has loaded: the
+chase view's dial, and the bumper view's speedo, tach and shadow. Of the
+in-race screen's bitmaps those are the only ones not in a bundle.

@@ -82,30 +82,53 @@ void bInvertMatrix(bMatrix4 *o, const bMatrix4 *m)
 }
 
 // One output row: acc = r.x*m0 + r.y*m1 + r.z*m2 + r.w*m3, which is the
-// four COP2 words above.
+// four COP2 words above. The four lanes go side by side, as the VU0's did:
+// on the ARM11's VFP a sum on its own waits some eight cycles at each term
+// (TASKS 46). Each lane adds its terms in the same order either way.
 static void row_times_matrix(bVector4 *out, const bVector4 *r,
                              const bMatrix4 *m)
 {
-    out->x = r->x * m->v0.x + r->y * m->v1.x + r->z * m->v2.x
-             + r->w * m->v3.x;
-    out->y = r->x * m->v0.y + r->y * m->v1.y + r->z * m->v2.y
-             + r->w * m->v3.y;
-    out->z = r->x * m->v0.z + r->y * m->v1.z + r->z * m->v2.z
-             + r->w * m->v3.z;
-    out->w = r->x * m->v0.w + r->y * m->v1.w + r->z * m->v2.w
-             + r->w * m->v3.w;
+    const float a = r->x, b = r->y, c = r->z, d = r->w;
+    float x = a * m->v0.x, y = a * m->v0.y, z = a * m->v0.z, w = a * m->v0.w;
+
+    x += b * m->v1.x; y += b * m->v1.y; z += b * m->v1.z; w += b * m->v1.w;
+    x += c * m->v2.x; y += c * m->v2.y; z += c * m->v2.z; w += c * m->v2.w;
+    x += d * m->v3.x; y += d * m->v3.y; z += d * m->v3.z; w += d * m->v3.w;
+    out->x = x;
+    out->y = y;
+    out->z = z;
+    out->w = w;
 }
 
 // 0x002426f8. *o = *m2 * *m1 -- each row of m2 transformed by m1.
+//
+// m1 is read whole before anything is written, and each row of m2 before
+// its row of o, so o may be either. A row at a time keeps it all in the
+// VFP's 32 registers; the four at once, as this was, went through the
+// stack.
 void bMulMatrix(bMatrix4 *o, const bMatrix4 *m1, const bMatrix4 *m2)
 {
-    bMatrix4 t;
+    const float ax = m1->v0.x, ay = m1->v0.y, az = m1->v0.z, aw = m1->v0.w;
+    const float bx = m1->v1.x, by = m1->v1.y, bz = m1->v1.z, bw = m1->v1.w;
+    const float cx = m1->v2.x, cy = m1->v2.y, cz = m1->v2.z, cw = m1->v2.w;
+    const float dx = m1->v3.x, dy = m1->v3.y, dz = m1->v3.z, dw = m1->v3.w;
+    const bVector4 *r = &m2->v0;
+    bVector4 *out = &o->v0;
+    int i;
 
-    row_times_matrix(&t.v0, &m2->v0, m1);
-    row_times_matrix(&t.v1, &m2->v1, m1);
-    row_times_matrix(&t.v2, &m2->v2, m1);
-    row_times_matrix(&t.v3, &m2->v3, m1);
-    *o = t;
+#pragma GCC unroll 1
+    for (i = 0; i < 4; i++) {
+        const float p = r[i].x, q = r[i].y, s = r[i].z, t = r[i].w;
+        float x = p * ax, y = p * ay, z = p * az, w = p * aw;
+
+        x += q * bx; y += q * by; z += q * bz; w += q * bw;
+        x += s * cx; y += s * cy; z += s * cz; w += s * cw;
+        x += t * dx; y += t * dy; z += t * dz; w += t * dw;
+        out[i].x = x;
+        out[i].y = y;
+        out[i].z = z;
+        out[i].w = w;
+    }
 }
 
 // 0x00242770.

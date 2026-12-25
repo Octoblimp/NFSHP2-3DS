@@ -23,6 +23,7 @@
 //
 // Plain C, for the host check as well.
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #define GEO_CLUSTER_TRIS    32
@@ -66,6 +67,10 @@ int geocull_box(const GeoCullPlanes* planes, const GeoCluster* box);
 // `across`: they come out as against all four.
 int geocull_box_in(const GeoCullPlanes* planes, const GeoCluster* box,
                    unsigned mask, unsigned* across);
+
+// Whether geocull_box_in is OUT for `mask`, all a batch's cluster is asked.
+bool geocull_out(const GeoCullPlanes* planes, const GeoCluster* box,
+                 unsigned mask);
 
 // How many boxes a batch of `count` indices has: its own, then one for
 // each GEO_CLUSTER_INDICES of them. None for an empty batch.

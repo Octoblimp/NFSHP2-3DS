@@ -45,7 +45,7 @@ APP_AUTHOR		:= Octoblimp
 # Menu read the icon and titles again instead of its cached ones.
 APP_VERSION_MAJOR	:= 1
 APP_VERSION_MINOR	:= 0
-APP_VERSION_MICRO	:= 5
+APP_VERSION_MICRO	:= 6
 
 # The HOME Menu banner (the logo as a spinning 3D badge), its sound (the
 # game's siren) and the icon are made from the retail files by
@@ -130,8 +130,9 @@ CFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
 CPPFILES	:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
 SFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.s)))
 BINFILES	:=	$(foreach dir,$(DATA),$(notdir $(wildcard $(dir)/*.*)))
-# geolit.v.pica is linked into geosolid's shbin (see the shader rule).
-PICAFILES	:=	$(filter-out geolit.v.pica,\
+# geolit.v.pica and geoflat.v.pica are linked into geosolid's shbin (see the
+# shader rule).
+PICAFILES	:=	$(filter-out geolit.v.pica geoflat.v.pica,\
 			$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.v.pica))))
 
 #---------------------------------------------------------------------------------
@@ -278,11 +279,11 @@ endef
 	@echo $(notdir $<)
 	@$(call shader-as,$< $(filter-out $<,$(filter %.v.pica,$^)))
 
-# geolit.v.pica links into geosolid's shbin, after it: one DVLP for both,
+# geolit.v.pica and geoflat.v.pica link into geosolid's shbin, after it: one DVLP for all,
 # so citro3d sends no shader code when the race switches between them, and
 # picasso gives the uniforms they share the same registers (step 13b-5).
-# DVLE 0 is geosolid's, 1 geolit's.
-geosolid.shbin.o geosolid_shbin.h : geolit.v.pica
+# DVLE 0 is geosolid's, 1 geolit's, 2 geoflat's.
+geosolid.shbin.o geosolid_shbin.h : geolit.v.pica geoflat.v.pica
 
 -include $(DEPSDIR)/*.d
 

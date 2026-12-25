@@ -1339,6 +1339,28 @@ static void languageCtor(BGameFlow* gf, uint32_t flailer, int fromOptions)
     l->selected    = gf->currLanguage == -1 ? 0 : gf->currLanguage;
     // 0x0016fdb0 is `return 0`, so Load All Languages is always hidden.
     grayMenuItem(gf, flailer, BGF_ITEM_MENUITEM_7, 2);
+
+    // LanguageOptionsScreen's (0x001f1d70), Options' own copy only: the
+    // panel slides on, with Options shown behind it. The boot's is the base
+    // class, which appears at once.
+    if (fromOptions) {
+        BAnim* a = flowAnim(gf);
+        if (a)
+            banim_slide_on_init(a, &l->slide, flailer, 0x03c790bbu,
+                                0x718cd8c3u, 0x95ad096bu);
+        l->sliding = a != NULL;
+        trace(gf, "language slide on");
+    }
+}
+
+// The destructor, 0x001f5a60: the slide's Disappear.
+static void languageDestruct(BGameFlow* gf)
+{
+    BLanguageScreen* l = &gf->language;
+    BAnim*           a = flowAnim(gf);
+
+    if (l->active && l->sliding && a) banim_slide_on_disappear(a, &l->slide);
+    memset(l, 0, sizeof *l);
 }
 
 // Both of HandleScreenCallback's ways out once a language is picked:
@@ -1361,7 +1383,8 @@ static void languageChosen(BGameFlow* gf, int backOnUnset)
 
 // HandleScreenCallback, 0x001f1b08: a 19-entry jump table at 0x002b9e30 on
 // message - 1, of which SELECT, BACK and TICK do anything -- and TICK is a
-// virtual that does nothing for this class.
+// virtual: nothing for the boot's class, the slide's Tick for Options'
+// (0x001f5a58).
 static void languageEvent(BGameFlow* gf, BScreenMessage msg,
                           BScreenCallbackData* data)
 {
@@ -1398,6 +1421,13 @@ static void languageEvent(BGameFlow* gf, BScreenMessage msg,
             languageChosen(gf, 1);
             break;
 
+        case BMSG_SCREEN_TICK:
+            if (l->sliding) {
+                BAnim* a = flowAnim(gf);
+                if (a) banim_slide_on_tick(a, &l->slide);
+            }
+            break;
+
         default:
             break;
     }
@@ -1415,12 +1445,12 @@ void bgf_language_screen_callback(BGameFlow* gf, BScreenMessage msg,
             if (strcmp(name, "Language Options Pre FE") == 0)
                 languageCtor(gf, data->itemHash, 0);
             else if (strcmp(name, "Language Options") == 0)
-                // LanguageOptionsScreen (0x001f1d70) is this plus a
-                // tSlideOnScreen, which the port does not have yet.
+                // LanguageOptionsScreen (0x001f1d70): this plus a
+                // tSlideOnScreen.
                 languageCtor(gf, data->itemHash, 1);
             break;
         case BMSG_SCREEN_UNACTIVATE:
-            memset(&gf->language, 0, sizeof(gf->language));
+            languageDestruct(gf);
             break;
         default:
             // The original calls through pInstance unchecked; nothing sends

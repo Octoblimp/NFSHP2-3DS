@@ -644,16 +644,14 @@ static gxCmdQueue_s* c3d_gx_queue(void)
     return (gxCmdQueue_s*)(void*)__C3D_Context;
 }
 
-static bool upload_chain(const TexPack* tp, const TexInfo* ti, int base,
-                         TexPackFormat f, C3D_Tex* out, bool vram)
+bool texpack_upload_chain_as(const TexPack* tp, const TexInfo* ti, int base,
+                             TexPackFormat f, C3D_Tex* out)
 {
     uint32_t pw, ph;
     int      n = texpack_chain(ti, base, &pw, &ph);
     size_t   cap = texpack_decode_size(ti, base);
     uint8_t* level[TEXPACK_CHAIN_MAX];
-    uint8_t* build = NULL;
     uint8_t* scratch;
-    u32      total = 0;
     bool     ok, linear;
 
     if (n < 1 || pw > 1024 || ph > 1024 || cap == 0) return false;
@@ -661,52 +659,24 @@ static bool upload_chain(const TexPack* tp, const TexInfo* ti, int base,
     // The made levels are made in the texture itself, from the level
     // above it there: a 512x320 car skin took 1.25 MB of the heap padded
     // and halved beside it, which the heap did not have once a race had
-    // loaded, and the car drew without its paint (2026-10-05). One in
-    // VRAM is made in a linear copy of itself.
+    // loaded, and the car drew without its paint (2026-10-05).
     C3D_TexInitParams p = { (u16)pw, (u16)ph, (u8)(n - 1),
-                            texpack_gpu_format(f), GPU_TEX_2D, vram };
+                            texpack_gpu_format(f), GPU_TEX_2D, false };
     if (!C3D_TexInitWithParams(out, NULL, p)) return false;
-    if (vram) {
-        total = C3D_TexCalcTotalSize(out->size, out->maxLevel);
-        build = (uint8_t*)linearAlloc(total);
-        if (!build) {
-            C3D_TexDelete(out);
-            return false;
-        }
-    }
     scratch = (uint8_t*)scratch_alloc(cap, &linear);
     if (!scratch) {
-        if (build) linearFree(build);
         C3D_TexDelete(out);
         return false;
     }
     for (int i = 0; i < n; i++)
-        level[i] = (uint8_t*)C3D_TexGetImagePtr(out, build ? build : out->data,
-                                                i, NULL);
+        level[i] = (uint8_t*)C3D_TexGetImagePtr(out, out->data, i, NULL);
     ok = texpack_chain_tiled_as(tp, ti, base, f, level, scratch, cap);
     scratch_free(scratch, linear);
-    if (ok && build) {
-        // C3D_TexLoadImage's copy into VRAM, the whole chain at once: its
-        // levels lie one after another, as they do in the texture.
-        GSPGPU_FlushDataCache(build, total);
-        C3D_SyncTextureCopy((u32*)build, 0, (u32*)out->data, 0, total, 8);
-        // And its end, before the copy is given back. Outside a frame the
-        // call waits for the GSP's PPF event without clearing it first, and
-        // that is still set by the transfer before -- the last frame's to
-        // the screen, or the chain before this one, whose end the call's
-        // own wait for the queue saw -- so it came back while its copy ran,
-        // and the next chain's linearAlloc took the copy while the GPU
-        // still read it: roads and walls with static in them for a moment,
-        // on the 3DS only, as Azahar's transfers end at once (2026-10-18).
-        // The queue stops running at the copy's interrupt.
-        gxCmdQueueWait(c3d_gx_queue(), -1);
-    }
-    if (build) linearFree(build);
     if (!ok) {
         C3D_TexDelete(out);
         return false;
     }
-    if (!vram) C3D_TexFlush(out);
+    C3D_TexFlush(out);
 
     // The record's filters. MMIN 2-5 are GL's NEAREST_MIPMAP_NEAREST,
     // NEAREST_MIPMAP_LINEAR, LINEAR_MIPMAP_NEAREST and
@@ -721,15 +691,28 @@ static bool upload_chain(const TexPack* tp, const TexInfo* ti, int base,
     return true;
 }
 
-bool texpack_upload_chain_as(const TexPack* tp, const TexInfo* ti, int base,
-                             TexPackFormat f, C3D_Tex* out)
+void texpack_gpu_idle(void)
 {
-    return upload_chain(tp, ti, base, f, out, false);
+    gxCmdQueueWait(c3d_gx_queue(), -1);
 }
 
-bool texpack_upload_chain_vram(const TexPack* tp, const TexInfo* ti, int base,
-                               TexPackFormat f, C3D_Tex* out)
+void* texpack_copy_to_vram(const C3D_Tex* tex)
 {
-    return upload_chain(tp, ti, base, f, out, true);
+    u32   total = C3D_TexCalcTotalSize(tex->size, tex->maxLevel);
+    void* to    = vramAlloc(total);
+
+    if (!to) return NULL;
+    // The whole chain at once: its levels lie one after another. Nothing
+    // wrote the texels since C3D_TexFlush.
+    C3D_SyncTextureCopy((u32*)tex->data, 0, (u32*)to, 0, total, 8);
+    // And its end. Outside a frame the call waits for the GSP's PPF event
+    // without clearing it first, and that is still set by the transfer
+    // before -- the last frame's to the screen, or the chain before this
+    // one, whose end the call's own wait for the queue saw -- so it came
+    // back while its copy ran: roads and walls with static in them for a
+    // moment, on the 3DS only, as Azahar's transfers end at once
+    // (2026-10-18). The queue stops running at the copy's interrupt.
+    texpack_gpu_idle();
+    return to;
 }
 #endif

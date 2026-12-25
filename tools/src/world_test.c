@@ -789,6 +789,12 @@ void cbwitness_eliminate_all(void)
     printf("  eliminate witnesses\n");
 }
 
+// The port's, after the witnesses: silent, as the image has no such call.
+int32_t trackpolygoncollisionbody_destroy_all(void)
+{
+    return 0;
+}
+
 void *bMalloc(int size, const char *name, int flags, int pool)
 {
     printf("  malloc %d %s %d %d -> %s\n", size, name, flags, pool,

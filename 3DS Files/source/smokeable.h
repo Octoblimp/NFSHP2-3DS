@@ -293,6 +293,8 @@ void smokeable_set_initial_position(Smokeable *s, const bMatrix4 *m,
 
 void smokeable_calibrate(Smokeable *s);                       // 0x00220c50
 void smokeable_move(CollisionBody *b, float dt);              // 0x00220ce8
+// The port's: smokeables found with a NaN or an infinity and put back.
+extern uint32_t SmokeablesPutBack;
 void smokeable_position_changed(Smokeable *s);                // 0x00220f80
 void smokeable_service_emitters(Smokeable *s, const bMatrix4 *m);
                                                               // 0x00221060

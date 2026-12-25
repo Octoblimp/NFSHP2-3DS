@@ -392,6 +392,9 @@ extern NumberAllocator *pCollisionBodyNumberAllocator;
 // BBoxMax.x - BBoxMin.x any body has had, kept up as the boxes change.
 extern float MaxCollisionBodyWidthX;
 
+// The port's: boxes with a NaN or an infinity that SetBBoxMinMax refused.
+extern uint32_t CollisionBodyBadBoxes;
+
 // 0x00324464, `_20CollisionBodyWitness$pWitnessExistanceBitField`: bit
 // ID1 * 206 + ID2 is set while bodies ID1 and ID2 have a witness, and so
 // is ID2 * 206 + ID1 (the port's stride is COLLISIONBODY_MAX_BODIES).
@@ -463,6 +466,12 @@ void init_collision_body(void);
 // 0x001cb880. Deletes the pools, the allocator, the table and the bit
 // field, and leaves every pointer NULL.
 void close_collision_body(void);
+
+// The port's, right after it. The pools and the table are gone, so whatever
+// is still on either list is freed memory: it is dropped, not destroyed, or
+// the next race's first body to sort itself walks into it. Returns whether
+// anything was left.
+int32_t collisionbody_drop_left(void);
 
 // --------------------------------------------------------- CollisionBody
 
@@ -803,6 +812,15 @@ int32_t is_yaw_control_inducing_collision_body(const CollisionBody *b);
 
 // 0x001cc248. Destroys every witness.
 void cbwitness_eliminate_all(void);
+
+// The port's. Destroys every track polygon's body, and returns how many
+// there were. One lives while it has a witness, so after
+// cbwitness_eliminate_all there should be none; one that was made and never
+// got a witness has nothing to end it, and stayed on CollisionBodyList after
+// its pool was freed. The next race's bodies then sorted themselves through
+// that memory (the user's crash of 2026-12-24: 14 left by the race before).
+// The topology tree must still be open.
+int32_t trackpolygoncollisionbody_destroy_all(void);
 
 // 0x001cc290. Empty.
 void cbwitness_debug_print(CollisionBodyWitness *w);

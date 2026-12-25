@@ -59,6 +59,44 @@ uint32_t bss_decode(BssDecoder* d, const uint8_t* in, uint32_t frames,
     return n;
 }
 
+unsigned bss_pick(const uint32_t* pos, unsigned n, uint32_t offset)
+{
+    unsigned best = n, i, k;
+    uint32_t least = UINT32_MAX;
+
+    for (i = 0; i < n; i++) {
+        if (pos[i] != BSS_CLOSED && pos[i] <= offset
+            && (best == n || pos[i] > pos[best])) {
+            best = i;
+        }
+    }
+    for (i = 0; best == n && i < n; i++) {
+        if (pos[i] == BSS_CLOSED) {
+            best = i;
+        }
+    }
+    if (best < n) {
+        return best;
+    }
+    // Each file's distance past the nearest other at or before it; the
+    // first of all has none.
+    best = 0;
+    for (i = 0; i < n; i++) {
+        uint32_t gap = UINT32_MAX;
+
+        for (k = 0; k < n; k++) {
+            if (k != i && pos[k] <= pos[i] && pos[i] - pos[k] < gap) {
+                gap = pos[i] - pos[k];
+            }
+        }
+        if (gap < least) {
+            least = gap;
+            best = i;
+        }
+    }
+    return best;
+}
+
 // -- the 3DS half ------------------------------------------------------------
 
 #ifdef __3DS__
@@ -70,9 +108,12 @@ uint32_t bss_decode(BssDecoder* d, const uint8_t* in, uint32_t frames,
 #include "gamedata.h"
 #include "threadguard.h"
 
-#define BSS_WAVES        8
+#define BSS_WAVES        24                  // 3.6 s, over the card's slowest read
 #define BSS_WAVE_FRAMES  128                 // 3584 samples, 149 ms at 24 kHz
-#define BSS_READ         (BSS_WAVE_FRAMES * BSS_FRAME)   // 2 KB a read
+#define BSS_PREBUFFER    4                   // decoded before the first is queued
+// 8 KB a read, the prebuffer's four waves in one trip to the card.
+#define BSS_READ         (BSS_PREBUFFER * BSS_WAVE_FRAMES * BSS_FRAME)
+#define BSS_FILES        8                   // the speech's file, open so often
 
 typedef struct {
     int16_t*    pcm;
@@ -90,15 +131,23 @@ typedef struct {
     int            ch;               // the stream's channel, -1 for none
     BsndStreamPart parts[BSND_CHAIN_MAX];
     unsigned       count, part;      // the chain, and the part being read
-    FILE*          file;
-    char           filePath[256];    // what `file` is, kept open across parts
+    // One file open several times, each left where its last part ended, so
+    // the next part has a short seek from one of them (bss_pick).
+    FILE*          files[BSS_FILES];
+    uint32_t       pos[BSS_FILES];   // where each is, BSS_CLOSED for none
+    unsigned       cur;              // the part's
+    uint32_t       from;             // where it was before the part's seek
+    char           filePath[256];    // what they are, kept open across parts
     uint32_t       left;             // the part's bytes not yet read
     BssDecoder     dec;
     bool           done;             // every part read and decoded
     uint8_t*       buf;
     uint32_t       bufLen, bufPos;
     BssWave        waves[BSS_WAVES];
-    unsigned       head, n;
+    unsigned       head, n;          // the waves decoded and not yet heard
+    unsigned       queued;           // the first of them, which ndsp has
+    bool           ready;            // BSS_PREBUFFER reached since a silence
+    uint64_t       silentAt;         // the silence's start, in ticks
     volatile bool  active;           // bsndstream_playing's answer
     BssStats       stats;
 } BssStream;
@@ -125,6 +174,54 @@ static FILE* open_card(const char* path)
     return fopen(full, "rb");
 }
 
+// Under the lock: every file closed.
+static void close_files(BssStream* s)
+{
+    for (unsigned i = 0; i < BSS_FILES; i++) {
+        if (s->files[i]) {
+            fclose(s->files[i]);
+        }
+        s->files[i] = NULL;
+        s->pos[i] = BSS_CLOSED;
+    }
+    s->filePath[0] = 0;
+}
+
+// Under the lock: `path` at `offset` in one of the files, which is `cur`.
+static bool seek_part(BssStream* s, const char* path, uint32_t offset)
+{
+    unsigned i;
+
+    if (strcmp(s->filePath, path) != 0) {
+        close_files(s);
+        strcpy(s->filePath, path);
+    }
+    i = bss_pick(s->pos, BSS_FILES, offset);
+    if (!s->files[i]) {
+        s->files[i] = open_card(path);
+        if (s->files[i]) {
+            // Every read here is a large one, and stdio's own buffer would
+            // read a block again at each seek.
+            setvbuf(s->files[i], NULL, _IONBF, 0);
+            s->pos[i] = 0;
+        } else {
+            // No more to be had: any that is open will do.
+            for (i = 0; i < BSS_FILES && !s->files[i]; i++) {
+            }
+            if (i == BSS_FILES) {
+                return false;
+            }
+        }
+    }
+    s->cur = i;
+    s->from = s->pos[i];
+    if (fseek(s->files[i], (long)offset, SEEK_SET) != 0) {
+        return false;
+    }
+    s->pos[i] = offset;
+    return true;
+}
+
 // Under the lock: the next part opened and sought, or the chain done. The
 // decoder's history carries on, as the SPU's did across the IOP's chain;
 // only the part's end is forgotten.
@@ -132,14 +229,7 @@ static void next_part(BssStream* s)
 {
     while (s->part < s->count) {
         const BsndStreamPart* p = &s->parts[s->part++];
-        if (!s->file || strcmp(s->filePath, p->path) != 0) {
-            if (s->file) {
-                fclose(s->file);
-            }
-            s->file = open_card(p->path);
-            strcpy(s->filePath, s->file ? p->path : "");
-        }
-        if (!s->file || fseek(s->file, (long)p->offset, SEEK_SET) != 0) {
+        if (!seek_part(s, p->path, p->offset)) {
             continue;                // a part that cannot be read is skipped
         }
         s->left = p->size ? p->size : UINT32_MAX;
@@ -167,7 +257,16 @@ static uint32_t fill(BssStream* s, int16_t* out, uint32_t frames)
             // A part ends at its size, or at the file's end; a frame cut
             // short by either is dropped.
             uint32_t want = s->left < BSS_READ ? s->left : BSS_READ;
-            size_t r = want ? fread(s->buf, 1, want, s->file) : 0;
+            uint64_t t = svcGetSystemTick();
+            size_t r = want ? fread(s->buf, 1, want, s->files[s->cur]) : 0;
+            t = svcGetSystemTick() - t;
+            if (t > s->stats.worstRead) {
+                s->stats.worstRead = (uint32_t)t;
+                s->stats.worstFrom = s->from;
+                s->stats.worstTo = s->pos[s->cur];
+            }
+            s->pos[s->cur] += (uint32_t)r;
+            s->from = s->pos[s->cur];
             s->left -= (uint32_t)r;
             s->bufLen = (uint32_t)r;
             s->bufPos = 0;
@@ -189,48 +288,91 @@ static uint32_t fill(BssStream* s, int16_t* out, uint32_t frames)
     return n * BSS_SAMPLES;
 }
 
-// Under the lock: the played waves back, the free ones filled, and the
-// chain over once the last of it has been heard.
-static void pump(BssStream* s)
+// Under the lock: the decoded waves to ndsp, once there are enough of them
+// to outlast a slow read, or the chain has no more. A sentence that began
+// on its first wave alone had 149 ms for its next read, and the card can be
+// longer than that over a texture's.
+static void queue_ready(BssStream* s)
+{
+    if (!s->ready) {
+        uint64_t t;
+
+        if (!s->n || (s->n < BSS_PREBUFFER && !s->done)) {
+            return;
+        }
+        s->ready = true;
+        t = svcGetSystemTick() - s->silentAt;
+        if (t > s->stats.worstWait) {
+            s->stats.worstWait = (uint32_t)t;
+        }
+    }
+    while (s->queued < s->n) {
+        ndspChnWaveBufAdd(s->ch,
+                          &s->waves[(s->head + s->queued) % BSS_WAVES].wave);
+        s->queued++;
+    }
+}
+
+// Under the lock: the played waves back, the next free one filled, and the
+// chain over once the last of it has been heard. Whether there is another
+// to fill: one at a time, so a stop waits for one read at most.
+static bool pump(BssStream* s)
 {
     if (s->ch < 0) {
-        return;
+        return false;
     }
-    while (s->n && s->waves[s->head].wave.status == NDSP_WBUF_DONE) {
+    while (s->queued && s->waves[s->head].wave.status == NDSP_WBUF_DONE) {
         s->head = (s->head + 1) % BSS_WAVES;
         s->n--;
+        s->queued--;
     }
-    while (s->n < BSS_WAVES && !s->done) {
+    if (s->ready && !s->queued && !s->done) {
+        // Run dry inside a sentence: one silence until there is a stock
+        // again, not one for every wave.
+        s->ready = false;
+        s->silentAt = svcGetSystemTick();
+        s->stats.gaps++;
+    }
+    if (s->n < BSS_WAVES && !s->done) {
         BssWave* w = &s->waves[(s->head + s->n) % BSS_WAVES];
         uint32_t got = fill(s, w->pcm, BSS_WAVE_FRAMES);
-        if (!got) {
-            break;
+        if (got) {
+            DSP_FlushDataCache(w->pcm, got * sizeof(int16_t));
+            memset(&w->wave, 0, sizeof w->wave);
+            w->wave.data_vaddr = w->pcm;
+            w->wave.nsamples = got;
+            s->stats.samples += got;
+            s->n++;
         }
-        DSP_FlushDataCache(w->pcm, got * sizeof(int16_t));
-        memset(&w->wave, 0, sizeof w->wave);
-        w->wave.data_vaddr = w->pcm;
-        w->wave.nsamples = got;
-        ndspChnWaveBufAdd(s->ch, &w->wave);
-        s->stats.samples += got;
-        s->n++;
     }
+    queue_ready(s);
     if (s->done && !s->n) {
         s->active = false;
     }
+    return s->n < BSS_WAVES && !s->done;
 }
 
 static void worker_main(void* arg)
 {
     BssStream* s = (BssStream*)arg;
     for (;;) {
+        bool more;
+
         LightEvent_WaitTimeout(&s->wake, threadguard_wait_ns());
-        LightLock_Lock(&s->lock);
-        if (s->quit) {
+        do {
+            LightLock_Lock(&s->lock);
+            if (s->quit) {
+                LightLock_Unlock(&s->lock);
+                return;
+            }
+            more = pump(s);
             LightLock_Unlock(&s->lock);
-            return;
-        }
-        pump(s);
-        LightLock_Unlock(&s->lock);
+            if (more) {
+                // Below this thread's priority, so it needs the gap: the
+                // game's, waiting to stop or start something.
+                svcSleepThread(50000);
+            }
+        } while (more);
     }
 }
 
@@ -244,12 +386,13 @@ static void halt(BssStream* s)
             svcSleepThread(1000000);
         }
     }
-    // The file stays open: the next sentence is in the same one.
+    // The files stay open: the next sentence is in the same one.
     s->ch = -1;
     s->count = s->part = 0;
     s->done = true;
     s->active = false;
-    s->head = s->n = 0;
+    s->head = s->n = s->queued = 0;
+    s->ready = false;
     for (int i = 0; i < BSS_WAVES; i++) {
         memset(&s->waves[i].wave, 0, sizeof s->waves[i].wave);
     }
@@ -262,6 +405,7 @@ bool bsndstream_init(void)
         return true;
     }
     memset(s, 0, sizeof *s);
+    close_files(s);
     s->ch = -1;
     s->done = true;
     s->buf = (uint8_t*)malloc(BSS_READ);
@@ -304,10 +448,7 @@ void bsndstream_exit(void)
         s->worker = NULL;
         s->created = false;
     }
-    if (s->file) {
-        fclose(s->file);
-        s->file = NULL;
-    }
+    close_files(s);
     for (int i = 0; i < BSS_WAVES; i++) {
         if (s->waves[i].pcm) {
             linearFree(s->waves[i].pcm);
@@ -343,6 +484,8 @@ void bsndstream_play(unsigned ch, const BsndStreamPart* parts,
     s->done = false;
     s->active = true;
     bss_decoder_reset(&s->dec);
+    s->silentAt = svcGetSystemTick();
+    s->stats.plays++;
     s->dec.ended = true;             // so the worker's first fill opens part 0
     LightLock_Unlock(&s->lock);
     // The opens and the reads are the worker's, so the game's frame never
@@ -380,9 +523,9 @@ void bsndstream_stats(BssStats* out)
     if (!s->created) {
         return;
     }
-    LightLock_Lock(&s->lock);
+    // Without the lock, which the worker holds over a read: counters for
+    // the log, each a word.
     *out = s->stats;
-    LightLock_Unlock(&s->lock);
 }
 
 #endif

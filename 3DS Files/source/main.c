@@ -62,6 +62,7 @@
 #include "heapmap.h"
 #include "bmenu.h"
 #include "bsnd.h"
+#include "bsndstream.h"
 #include "bslotpool.h"
 #include "bsound.h"
 #include "bticker.h"
@@ -431,8 +432,8 @@ static const BScreenConfig kScreens[] = {
       btracksel_screen_callback },
     // Same Flailer screen as "Language Options Pre FE" above, entered under
     // a second name from the Options menu. The ELF registers both, to one
-    // Callback that picks the class by name; this one's slide-on is still
-    // to be ported.
+    // Callback that picks the class by name, and this one slides on over
+    // Options (tSlideOnScreen).
     { "Language Options",        0x632b068eu,   // LanguageOptionsScreen
       bgf_language_screen_callback },
 
@@ -1909,11 +1910,14 @@ static void hookUnloadSpeech(void* user)
 }
 
 // The French LOADING art, LOADING_FR and NFS_LOGO_ALPHA_FR in place of the
-// English pair. Not in any bundle the port reads yet.
+// English pair (0x001681b0), or back. DYNTEX has the first, GLOBALB the
+// second, and the two names of a pair trade art.
 static void hookSwapLogoArt(void* user, int french)
 {
-    (void)user;
-    logLine("logo art %s (not ported)", french ? "french" : "english");
+    Boot* b = (Boot*)user;
+    uirender_swap_textures(b->ui, 0xab0e817du, 0xbf5109d4u);
+    uirender_swap_textures(b->ui, 0xc9f75a5bu, 0xcc249df2u);
+    logLine("logo art %s", french ? "french" : "english");
 }
 
 // ------------------------------------------------------- the memory card
@@ -4834,6 +4838,57 @@ static void trackSelSyncPictures(UIRenderer* ui)
     }
 }
 
+// The HUD's gauge faces on the GPU, the port's, the same way. The race loads
+// them out of HUDTEX.BIN by the car and the units (LoadHudTextures): the
+// chase view's dial and its box behind the speed, the bumper view's speedo,
+// tach and shadow. They are in none of the renderer's bundles, so until
+// 2026-12-24 the needle, the red band and the digits drew with no dial. A
+// face goes up when the pack has it loaded and down when the race unloads
+// it. The race asks for five at most.
+#define HUD_PICTURES 8
+
+typedef struct {
+    uint32_t hash;
+    C3D_Tex  tex;
+} HudPicture;
+
+static HudPicture g_hudPictures[HUD_PICTURES];
+
+static void hudSyncPictures(UIRenderer* ui)
+{
+    int i, k;
+
+    if (!pHudTexturePack) return;
+    for (i = 0; i < HUD_PICTURES; i++) {
+        HudPicture* p = &g_hudPictures[i];
+        if (!p->hash
+            || texturepack_get_loaded_texture(pHudTexturePack, p->hash))
+            continue;
+        uirender_override_texture(ui, p->hash, NULL, 0, 0, false);
+        uirender_forget_texture(ui, p->hash);
+        C3D_TexDelete(&p->tex);
+        p->hash = 0;
+    }
+    for (k = 0; k < pHudTexturePack->NumTextures; k++) {
+        TextureInfo* t     = &pHudTexturePack->pTextureInfo[k];
+        HudPicture*  spare = NULL;
+
+        if (!t->ImageData || (t->PaletteSize != 0 && !t->PaletteData))
+            continue;
+        for (i = 0; i < HUD_PICTURES; i++) {
+            if (g_hudPictures[i].hash == t->NameHash) break;
+            if (!g_hudPictures[i].hash && !spare) spare = &g_hudPictures[i];
+        }
+        if (i < HUD_PICTURES || !spare || !trackSelUpload(t, &spare->tex))
+            continue;
+        spare->hash = t->NameHash;
+        uirender_override_texture(ui, t->NameHash, &spare->tex, t->Width,
+                                  t->Height, false);
+        logLine("hud picture %08lx up, %s", (unsigned long)t->NameHash,
+                t->DebugName);
+    }
+}
+
 // SQUARE: SPCH_AddEventV(155, 1, Speech::ConvertTrackNumber(track)), the
 // track's name.
 static void hookTrackSelSpeak(void* user, int32_t track)
@@ -5770,8 +5825,8 @@ static bool raceAttachTrack(void)
     logLine("race: prepared in %.0f ms after %llu ms of reads and %d "
             "frames' wait (%d still streaming): %d models, %d bakes, %d "
             "uploads (%d past the models', %d left out, %lu KB), %d "
-            "flipbook frames; %d other solids, %d textures (%d in VRAM, "
-            "%lu KB, %lu KB of VRAM free), %lu KB linear free, %lu KB "
+            "flipbook frames; %d other solids, %d textures (listed for "
+            "VRAM at %d places in %d ms, %lu KB of VRAM free), %lu KB linear free, %lu KB "
             "heap free",
             ticksMs(svcGetSystemTick() - t0), (unsigned long long)readMs,
             waits, racePacksStreaming(),
@@ -5781,7 +5836,7 @@ static bool raceAttachTrack(void)
             (unsigned long)g_track.preparedSkippedKB,
             g_track.frameUploads - frames,
             g_track.numOther, g_track.numTextures,
-            g_track.vramTextures, (unsigned long)g_track.vramKB,
+            g_track.vramPoints, g_track.vramRankMs,
             (unsigned long)vramSpaceFree() / 1024,
             (unsigned long)linearSpaceFree() / 1024,
             (unsigned long)(g_heapInfo.heapGot - mallinfo().uordblks)
@@ -5906,9 +5961,17 @@ static const char* const WorldStepPartNames[WSP_PARTS] = {
 // held and where it was put back.
 static void logStepNaN(const World* w)
 {
+    static uint32_t     loggedBodies;
     static uint32_t     logged;
     const WorldStepNaN* n = &WorldStepNaNs;
 
+    if (SmokeablesPutBack + CollisionBodyBadBoxes != loggedBodies) {
+        loggedBodies = SmokeablesPutBack + CollisionBodyBadBoxes;
+        logLine("world: not finite: %lu smokeables put back, %lu boxes "
+                "refused so far, loop %ld",
+                (unsigned long)SmokeablesPutBack,
+                (unsigned long)CollisionBodyBadBoxes, (long)WorldLoopCounter);
+    }
     if (n->count == logged)
         return;
     logged = n->count;
@@ -5988,6 +6051,26 @@ static void logRaceState(void)
             view->pCamera ? (double)view->pCamera->CurrentKey.Position.x : 0.0,
             view->pCamera ? (double)view->pCamera->CurrentKey.Position.y : 0.0,
             view->pCamera ? (double)view->pCamera->CurrentKey.Position.z : 0.0);
+    {
+        uint32_t runs, indices;
+
+        georender_twice_stats(&runs, &indices);
+        logLine("race: scenery runs drawn twice: %lu, %lu indices",
+                (unsigned long)runs, (unsigned long)indices);
+    }
+    {
+        BssStats ss;
+
+        bsndstream_stats(&ss);
+        logLine("race: speech stream: %lu sentences, %lu parts, %lu ran dry, "
+                "worst read %.1f ms (from %lu KB to %lu), worst wait %.1f "
+                "ms",
+                (unsigned long)ss.plays, (unsigned long)ss.parts,
+                (unsigned long)ss.gaps, ss.worstRead / 268111.856,
+                (unsigned long)(ss.worstFrom >> 10),
+                (unsigned long)(ss.worstTo >> 10),
+                ss.worstWait / 268111.856);
+    }
     if (pReplayManager != NULL) {
         const ReplayManager* rm = pReplayManager;
 
@@ -6016,13 +6099,39 @@ static void logRaceState(void)
         {
             const CollisionBody* b;
             int bodies = 0, dynamic = 0;
+            // Track polygons' bodies, those no witness holds, and bodies
+            // out of the list's order by BBoxMax.x (the 2026-12-24 crash:
+            // 14 of the second kind outlived their race).
+            int polygons = 0, alone = 0, unsorted = 0;
+            const CollisionBody* first = NULL;
 
             for (b = CollisionBodyList.next;
                  b != (const CollisionBody*)(const void*)&CollisionBodyList;
                  b = b->Link.next) {
                 bodies++;
                 dynamic += b->Dynamic != 0;
+                if (b->Type == TRACK_POLYGON_COLLISION_BODY) {
+                    polygons++;
+                    if (b->NumWitnesses == 0) {
+                        alone++;
+                        if (first == NULL)
+                            first = b;
+                    }
+                }
+                if (b->Link.next
+                        != (const CollisionBody*)(const void*)
+                               &CollisionBodyList
+                    && !(b->BBoxMax.x <= b->Link.next->BBoxMax.x))
+                    unsorted++;
             }
+            logLine("race: %d track polygons, %d without a witness, %d "
+                    "bodies out of order, widest %.4f", polygons, alone,
+                    unsorted, (double)MaxCollisionBodyWidthX);
+            if (first != NULL)
+                logLine("race: %s has no witness: x %.4f to %.4f, y %.4f to "
+                        "%.4f", first->DebugName, (double)first->BBoxMin.x,
+                        (double)first->BBoxMax.x, (double)first->BBoxMin.y,
+                        (double)first->BBoxMax.y);
             logLine("race: car 0 mover %p, driver %p throttle %.2f brake "
                     "%.2f steer %.2f; %d bodies, %d dynamic; world dt %.4f",
                     (void*)c->pCarMover, (void*)c->pCarDriver,
@@ -6147,6 +6256,22 @@ static void logRaceState(void)
             (double)RealTimer * 0.00025, (double)WorldTimeSeconds,
             (double)RealTimeElapsed, (long)FrameCounter,
             (unsigned long)eFrameCounter);
+    {
+        TrackTexUse u;
+
+        trackview_texture_use(&g_track, &u);
+        logLine("race: the last frame drew with %d textures, %lu KB; %d in "
+                "VRAM, %lu KB", u.used, (unsigned long)u.usedKB, u.vram,
+                (unsigned long)u.vramKB);
+        logLine("race: VRAM's textures: place %d of %d, %d in, %lu KB, %d "
+                "out, %d with no room, %d times afresh, %.2f ms in all, %.2f the longest, "
+                "%lu KB free", g_track.vramAt, g_track.vramPoints,
+                g_track.vramIn, (unsigned long)g_track.vramInKB,
+                g_track.vramOut, g_track.vramNoRoom, g_track.vramTidies,
+                (double)g_track.vramTicks / CPU_TICKS_PER_MSEC,
+                (double)g_track.vramWorst / CPU_TICKS_PER_MSEC,
+                (unsigned long)vramSpaceFree() / 1024);
+    }
     logLine("race: other solids %d (%d failed, %d dropped), %d bakes "
             "failed, textures %d "
             "(%d missing, %d reduced, %d unchained, %d evicted), deferred "
@@ -9955,6 +10080,14 @@ int main(int argc, char** argv)
             hangwatch_gpu_race(g_track.attached);
             capture_race(g_track.attached);
             warp_race(g_track.attached);
+            if (g_track.attached) {
+                const eView* view = eGetView(EVIEW_ID_PLAYER1);
+
+                frameMark("VRAM's textures swapped");
+                if (view != NULL && view->pCamera != NULL)
+                    trackview_swap_vram(&g_track,
+                                        &view->pCamera->CurrentKey.Position);
+            }
             frameMark("C3D_FrameBegin: the GPU's last frame");
             C3D_FrameBegin(0);
             hangwatch_gpu_begin();
@@ -9970,6 +10103,7 @@ int main(int argc, char** argv)
             trackview_frame_begun(&g_feView);
             trackview_frame_begun(&g_track);
             trackSelSyncPictures(&ui);
+            hudSyncPictures(&ui);
             frameprof_begin_draw(syncTick, gpuTick, drawTick);
             lastSync = C3D_FrameCounter(0);
             WaitBufferSwapTime = (int32_t)bGetFixTickerDifference(gpuTick,

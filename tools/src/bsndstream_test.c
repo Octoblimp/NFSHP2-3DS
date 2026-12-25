@@ -211,6 +211,32 @@ static int decode_file(const char* in, const char* out, uint32_t seed)
     return 0;
 }
 
+// --pick: from stdin, lines of a count, an offset and the positions, -1 for
+// a file not open; bss_pick's answer to each.
+static int pick_lines(void)
+{
+    unsigned n, offset;
+
+    while (scanf("%u %u", &n, &offset) == 2) {
+        uint32_t pos[16];
+        unsigned i;
+
+        if (n > 16) {
+            return 2;
+        }
+        for (i = 0; i < n; i++) {
+            long long v;
+
+            if (scanf("%lld", &v) != 1) {
+                return 2;
+            }
+            pos[i] = v < 0 ? BSS_CLOSED : (uint32_t)v;
+        }
+        printf("%u\n", bss_pick(pos, n, offset));
+    }
+    return 0;
+}
+
 int main(int argc, char** argv)
 {
     static char line[1024];
@@ -219,6 +245,8 @@ int main(int argc, char** argv)
     if (argc == 5 && strcmp(argv[1], "--decode") == 0)
         return decode_file(argv[2], argv[3],
                            (uint32_t)strtoul(argv[4], NULL, 0));
+    if (argc == 2 && strcmp(argv[1], "--pick") == 0)
+        return pick_lines();
     if (argc < 2) {
         fprintf(stderr, "usage: bsndstream_test script.txt\n");
         return 2;

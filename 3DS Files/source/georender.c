@@ -121,6 +121,8 @@ void georender_run_end(void)
 // geolit.v.pica, the lit strips' and the environment passes': the second
 // DVLE of geosolid's shbin (Makefile).
 static shaderProgram_s s_litProgram;
+// geoflat.v.pica, the third: geosolid with no light, its uniforms the same.
+static shaderProgram_s s_flatProgram;
 static int s_lMvp        = -1;
 static int s_lFogModel   = -1;
 static int s_lUvScale    = -1;
@@ -221,6 +223,7 @@ static int              s_numStripVerts;
 // The sprites' ring, six vertices a sprite, and the sprites drawn from it.
 static GeoRenderVertex* s_sprites;
 static int              s_numSprites;
+static uint16_t*        s_spriteIndices;
 // The skins' ring, and the vertices of it the frame has posed.
 static GeoRenderVertex* s_skins;
 static int              s_numSkinVerts;
@@ -240,7 +243,7 @@ bool georender_init(void)
     }
 
     s_dvlb = DVLB_ParseFile((u32*)geosolid_shbin, geosolid_shbin_size);
-    if (!s_dvlb || s_dvlb->numDVLE < 2) {
+    if (!s_dvlb || s_dvlb->numDVLE < 3) {
         return false;
     }
     shaderProgramInit(&s_program);
@@ -264,6 +267,9 @@ bool georender_init(void)
     s_lEnvPass    = LIT_UNIFORM("envPass");
     s_lGlossEnv   = LIT_UNIFORM("glossEnv");
 #undef LIT_UNIFORM
+
+    shaderProgramInit(&s_flatProgram);
+    shaderProgramSetVsh(&s_flatProgram, &s_dvlb->DVLE[2]);
 
     s_foldDvlb = DVLB_ParseFile((u32*)geofold_shbin, geofold_shbin_size);
     if (!s_foldDvlb) {
@@ -315,8 +321,22 @@ bool georender_init(void)
     s_strips = (GeoRenderVertex*)linearAlloc(GEO_STRIP_RING
                                              * sizeof(GeoRenderVertex));
     s_numStripVerts = 0;
-    s_sprites = (GeoRenderVertex*)linearAlloc(GEO_SPRITE_RING * 6u
+    s_sprites = (GeoRenderVertex*)linearAlloc(GEO_SPRITE_RING * 4u
                                               * sizeof(GeoRenderVertex));
+    // A strip of four is the triangles 0 1 2 and 2 1 3, the same for every
+    // sprite of the ring.
+    s_spriteIndices = (uint16_t*)linearAlloc(GEO_SPRITE_RING * 6u
+                                             * sizeof(uint16_t));
+    if (s_spriteIndices != NULL) {
+        static const uint8_t kCorner[6] = { 0, 1, 2, 2, 1, 3 };
+        int                  k;
+
+        for (k = 0; k < GEO_SPRITE_RING * 6; k++) {
+            s_spriteIndices[k] = (uint16_t)(k / 6 * 4 + kCorner[k % 6]);
+        }
+        GSPGPU_FlushDataCache(s_spriteIndices, GEO_SPRITE_RING * 6u
+                                               * sizeof(uint16_t));
+    }
     s_numSprites = 0;
     s_skins = (GeoRenderVertex*)linearAlloc(GEO_SKIN_RING
                                             * sizeof(GeoRenderVertex));
@@ -351,6 +371,8 @@ void georender_exit(void)
     s_strips = NULL;
     linearFree(s_sprites);
     s_sprites = NULL;
+    linearFree(s_spriteIndices);
+    s_spriteIndices = NULL;
     linearFree(s_skins);
     s_skins = NULL;
     C3D_TexDelete(&s_noFogTex);
@@ -360,6 +382,7 @@ void georender_exit(void)
     shaderProgramFree(&s_foldProgram);
     DVLB_Free(s_foldDvlb);
     s_foldDvlb = NULL;
+    shaderProgramFree(&s_flatProgram);
     shaderProgramFree(&s_litProgram);
     shaderProgramFree(&s_program);
     DVLB_Free(s_dvlb);
@@ -428,7 +451,11 @@ static void bind_mesh(const GeoMesh* mesh)
         || !same_bits(&s_run.projection, &s_projection, sizeof s_projection)) {
         float lightClr[4], ambientClr[4];
 
-        C3D_BindProgram(&s_program);
+        // With no light, geoflat puts out what geosolid does in two thirds
+        // of the instructions (TASKS 46). set_light clears `bound`.
+        C3D_BindProgram(s_lightClr[0] == 0.0f && s_lightClr[1] == 0.0f
+                        && s_lightClr[2] == 0.0f && ConfigFlatShader
+                        ? &s_flatProgram : &s_program);
         C3D_SetAttrInfo(&s_attr);
         geosolid_colours(s_lightClr[0], s_lightClr[1], s_lightClr[2],
                          s_ambient, lightClr, ambientClr);
@@ -599,11 +626,48 @@ static void set_combiner(const GeoTexture* gt, int uvScale, bool gs,
     }
 }
 
+// "RoadFix" (configitems.h): whether opaque batches across the view's edge
+// draw the first triangles of each run twice, whether the pass last set is
+// one that may (nothing blended, the depth written: the second draw leaves
+// what the first did, to the bit), and what this frame drew so.
+static bool     s_twice;
+static bool     s_passOpaque;
+static uint32_t s_twiceRuns, s_twiceIndices;
+
+void georender_set_twice(bool on)
+{
+    s_twice = on && ConfigRoadFix;
+    if (on) {
+        s_twiceRuns    = 0;
+        s_twiceIndices = 0;
+    }
+}
+
+void georender_twice_stats(uint32_t* runs, uint32_t* indices)
+{
+    *runs    = s_twiceRuns;
+    *indices = s_twiceIndices;
+}
+
+// draw_shown's run of a batch across the view's edge.
+static void draw_run(const GeoMesh* mesh, int first, int count,
+                     const C3D_Tex* tex, const char* what)
+{
+    if (s_twice && s_passOpaque && !capture_ids_on()) {
+        int n = count < 24 ? count : 24;
+
+        issue(GPU_TRIANGLES, first, n, mesh->ibo);
+        s_twiceRuns++;
+        s_twiceIndices += (uint32_t)n;
+    }
+    draw_prims(GPU_TRIANGLES, first, count, mesh->ibo, tex, what);
+}
+
 // A mesh's batch, less what the view cannot show (geocull.h): whole when
 // its box is inside the view, not at all when it is outside, and otherwise
 // each run of its clusters that are not outside as a draw. The clusters
 // are tested only against the planes the batch's box is across, the rest
-// holding them wholly (geocull_box_in). Whether anything was drawn:
+// holding them wholly (geocull_out). Whether anything was drawn:
 // citro3d sends the buffers with a draw, and until one has gone
 // bind_buffer cannot move them by their one register.
 static bool draw_shown(const GeoMesh* mesh, const GeoBatch* b,
@@ -629,12 +693,15 @@ static bool draw_shown(const GeoMesh* mesh, const GeoBatch* b,
         return true;
     }
     n = geocull_count(b->count) - 1;
+    if (n == 1) {
+        // One cluster has the batch's own box, which is not outside.
+        draw_run(mesh, b->first, b->count, tex, what);
+        return true;
+    }
     for (i = 0; i <= n; i++) {
         int first, end;
 
-        if (i < n
-            && geocull_box_in(&s_cull, &k[1 + i], across, NULL)
-               != GEOCULL_OUT) {
+        if (i < n && !geocull_out(&s_cull, &k[1 + i], across)) {
             if (start < 0) {
                 start = i;
             }
@@ -646,8 +713,7 @@ static bool draw_shown(const GeoMesh* mesh, const GeoBatch* b,
         first = start * GEO_CLUSTER_INDICES;
         end   = i * GEO_CLUSTER_INDICES < b->count
               ? i * GEO_CLUSTER_INDICES : b->count;
-        draw_prims(GPU_TRIANGLES, b->first + first, end - first, mesh->ibo,
-                   tex, what);
+        draw_run(mesh, b->first + first, end - first, tex, what);
         drawn = true;
         start = -1;
     }
@@ -796,38 +862,28 @@ static void set_model(int mvp, int fogModel, int light,
                       const C3D_Mtx* projection, const C3D_Mtx* modelView,
                       const float fog[4], const float lightVec[3])
 {
+    static const float kNoLight[3];
     static struct {
         bool          valid;
-        float         p[4][4], mv[4][4], fog[4], light[3];
+        C3D_Mtx       p, mv;
+        float         fog[4], light[3];
         GeoSolidModel out;
     } c;
-    float p[4][4], mv[4][4], l[3] = { 0.0f, 0.0f, 0.0f };
-    int   i;
+    const float* l = lightVec != NULL ? lightVec : kNoLight;
+    int          i;
 
     CoreSamplePart = CS_PART_MODEL;
-    for (i = 0; i < 4; i++) {
-        p[i][0]  = projection->r[i].x;
-        p[i][1]  = projection->r[i].y;
-        p[i][2]  = projection->r[i].z;
-        p[i][3]  = projection->r[i].w;
-        mv[i][0] = modelView->r[i].x;
-        mv[i][1] = modelView->r[i].y;
-        mv[i][2] = modelView->r[i].z;
-        mv[i][3] = modelView->r[i].w;
-    }
-    if (lightVec != NULL) {
-        memcpy(l, lightVec, sizeof l);
-    }
-    if (!c.valid || !same_bits(c.mv, mv, sizeof mv)
-        || !same_bits(c.p, p, sizeof p) || !same_bits(c.fog, fog, sizeof c.fog)
-        || !same_bits(c.light, l, sizeof l)) {
-        geosolid_model((const float(*)[4])p, (const float(*)[4])mv, fog, l,
-                       &c.out);
-        geocull_planes((const float(*)[4])c.out.mvp, &s_cull);
-        memcpy(c.p, p, sizeof p);
-        memcpy(c.mv, mv, sizeof mv);
+    if (!c.valid || !same_bits(&c.mv, modelView, sizeof c.mv)
+        || !same_bits(&c.p, projection, sizeof c.p)
+        || !same_bits(c.fog, fog, sizeof c.fog)
+        || !same_bits(c.light, l, sizeof c.light)) {
+        c.p  = *projection;
+        c.mv = *modelView;
         memcpy(c.fog, fog, sizeof c.fog);
-        memcpy(c.light, l, sizeof l);
+        memcpy(c.light, l, sizeof c.light);
+        geosolid_model_wzyx((const float(*)[4])projection->r,
+                            (const float(*)[4])modelView->r, fog, l, &c.out);
+        geocull_planes((const float(*)[4])c.out.mvp, &s_cull);
         c.valid = true;
     }
     if (mvp >= 0) {
@@ -970,6 +1026,8 @@ static bool same_pass(GeoPass a, GeoPass b)
 
 static void set_pass(GeoPass pass)
 {
+    s_passOpaque = pass.blend == GEO_BLEND_NONE && !pass.noDepthWrite
+                   && s_zwrite;
     set_blend(pass.blend);
     C3D_DepthTest(true, GPU_GEQUAL,
                   pass.noDepthWrite || !s_zwrite ? GPU_WRITE_COLOR
@@ -1092,6 +1150,15 @@ static void bind_lit(const GeoMesh* mesh, const GeoLighting* L)
     }
 }
 
+// "GlassFix"'s silent draw (configitems.h): the batch's first triangles with
+// the environment pass's whole state but the writes.
+static void draw_silent(const GeoMesh* mesh, const GeoBatch* b)
+{
+    C3D_DepthTest(true, GPU_GEQUAL, (GPU_WRITEMASK)0);
+    issue(GPU_TRIANGLES, b->first, b->count < 24 ? b->count : 24, mesh->ibo);
+    C3D_DepthTest(true, GPU_GEQUAL, GPU_WRITE_COLOR);
+}
+
 void georender_draw_lit(const GeoMesh* mesh, const GeoTexture* textures,
                         int numTextures, int bi, const GeoLighting* L)
 {
@@ -1171,8 +1238,17 @@ void georender_draw_lit(const GeoMesh* mesh, const GeoTexture* textures,
     }
     C3D_DepthTest(true, GPU_GEQUAL, GPU_WRITE_COLOR);
     alpha_test(false, 0);
+    if (ConfigGlassFix & 1) {
+        GPUCMD_AddWrite(GPUREG_FRAMEBUFFER_FLUSH, 1);
+    }
+    if (ConfigGlassFix & 2) {
+        draw_silent(mesh, b);
+    }
     // The strip's own clusters again: the same matrix, so the same ones.
     drawn = draw_shown(mesh, b, sphere, "env pass");
+    if (ConfigGlassFix & 4) {
+        draw_silent(mesh, b);
+    }
     // Its combiner, texture and pass are no batch's.
     s_run.combiner = -1;
     s_run.tex      = NULL;
@@ -2037,28 +2113,16 @@ bool georender_draw_strip(const GeoRenderVertex* v, int n, const GeoTexture* gt)
 bool georender_draw_sprites(const GeoRenderVertex* v, int n,
                             const GeoTexture* gt)
 {
-    GeoRenderVertex* dst;
     C3D_BufInfo*     buf;
     C3D_TexEnv*      env;
     float            fog[4] = { 0.0f, 0.0f, 0.0f, fog_s(1.0f) };
-    int              first = s_numSprites * 6;
-    int              i;
 
-    if (!s_ready || !s_sprites || n <= 0 || !gt || !gt->tex
+    if (!s_ready || !s_sprites || !s_spriteIndices || n <= 0 || !gt || !gt->tex
         || s_numSprites + n > GEO_SPRITE_RING) {
         return false;
     }
     run_forget();
-    // A strip of four is the triangles 0 1 2 and 2 1 3.
-    dst = &s_sprites[first];
-    for (i = 0; i < n; i++, v += 4, dst += 6) {
-        dst[0] = v[0];
-        dst[1] = v[1];
-        dst[2] = v[2];
-        dst[3] = v[2];
-        dst[4] = v[1];
-        dst[5] = v[3];
-    }
+    memcpy(&s_sprites[s_numSprites * 4], v, (size_t)n * 4 * sizeof *v);
 
     C3D_BindProgram(&s_program);
     C3D_SetAttrInfo(&s_attr);
@@ -2086,7 +2150,8 @@ bool georender_draw_sprites(const GeoRenderVertex* v, int n,
 
     C3D_CullFace(GPU_CULL_NONE);
     set_pass(gt->pass);
-    draw_arrays(GPU_TRIANGLES, first, n * 6, gt->tex, "sprites");
+    draw_prims(GPU_TRIANGLES, s_numSprites * 6, n * 6, s_spriteIndices,
+               gt->tex, "sprites");
     s_numSprites += n;
 
     if (s_fog != NULL) {

@@ -286,10 +286,9 @@ table: 25 cells of two triangles a grid, 150 vertices, ten grids.
 - Each vertex is where retail's lands: its XYZ2 less the offset, moved
   half a pixel, since the PICA samples a pixel at its centre, in clip
   space.
-- It reads the cube at the sample's direction, in the cube's mirrored
-  space below: `(-x, y, z)`. A back grid's sample has no direction, so
-  its u and v on view 2's target give one: `(1 - 2u, 2v - 1, -1)`,
-  mirrored the same way.
+- It reads the cube at the sample's direction, `(x, y, z)`. A back grid's
+  sample has no direction, so its u and v on view 2's target give one:
+  `(1 - 2u, 2v - 1, -1)`.
 - The grids draw in retail's order and by its rule: a view's grid when
   the view drew this frame, but view 2's, and the four back grids when
   view 2 drew.
@@ -300,7 +299,8 @@ table: 25 cells of two triangles a grid, 150 vertices, ten grids.
   after. The environment pass waits for that first fold.
 
 The environment pass in `geolit` reads the sphere map at retail's s and
-t, `0.5 + 0.5 r.xy / |r + (0, 0, 1)|`. `tools/envsample_check.py` runs
+t, `0.5 + 0.5 r.xy / |r + (0, 0, 1)|`, with v = 1 - t as for every
+texture. `tools/envsample_check.py` runs
 the image's table and ComputeReflectionST against `eenvmap.c`'s.
 
 Two hardware facts set the orientation:
@@ -308,14 +308,20 @@ Two hardware facts set the orientation:
 - The PICA picks a face and its s and t by OpenGL's rule.
   `ConvertCubeCoord` in Azahar's `renderer_software/sw_clipper.cpp` has
   it.
-- A render target puts NDC +y at t = 0 and NDC +x at s = 1. OpenGL's
-  framebuffer has NDC +y at t = 1.
+- A render target puts NDC +y in its first row of memory, and the PICA
+  reads a texture's first row at t = 1, a cube's faces included. So NDC
+  +y is at t = 1 and NDC +x at s = 1, as in OpenGL.
 
-So a face filled the way the rule wants is a mirror image of any camera's
-view. Drawing it mirrored would flip every triangle's winding. Instead the
-map's space is mirrored: the fold reads the cube at `(-x, y, z)`. In
-that space each face's camera looks along the face's axis, with its up
-the opposite of the way the face's t runs (`kCubeUp` in `eenvmap.c`).
+So each face's camera looks along the face's axis, with its up the way
+the face's t runs (`kCubeUp` in `eenvmap.c`), and the map's space needs no
+mirroring.
+
+Until 2026-12-24 the port had NDC +y at t = 0. Each face was folded in
+upside down, so the map had a hard edge of sky against trees or ground at
+every seam, and the pass read the map front to back. It showed as a
+half-black rear window on the Mustang Cobra R (car 11, track 11). The
+faces dumped from Azahar and folded on the host reproduced the map only
+with the faces' rows reversed.
 
 `C3D_RenderTargetCreateFromTex` checks that `tex->data` is in VRAM. A
 cube texture's `data` is its `C3D_TexCube` pointer, so the check fails

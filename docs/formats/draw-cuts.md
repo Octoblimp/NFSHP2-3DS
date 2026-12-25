@@ -537,10 +537,47 @@ nothing; the device's timing lines are what will say how much of the
 - **The device's numbers** at the laggy places: the fog, the desert's
   end with the chopper. A timing run (`GPULog 1` in
   `nfshp2_config.txt`) with and without `ClusterCull 0` and `GpuSends 0`.
-- **The envmap a face a frame.** Its six faces are a third of a light
+- **The envmap a face a frame.** Permanent in races since the same day,
+  at the user's word, and the setting named below is gone. Its six faces are a third of a light
   frame's GPU. Drawing one face a frame would cut most of that, but the
   cars' reflections would lag the world by a few frames: a change to the
-  look, so the user decides.
+  look, so the user decides. Built 2026-12-24 at the user's word as
+  "EnvOneFace 1", off by default and in races only
+  (`eenvmap_update_cameras`): retail's own schedule for its other view
+  modes, faces 0 to 5 in turn. On Azahar (track 11) the envmap's indices
+  fall from 93,000 to 98,000 a frame to 30,000 to 34,000, and its CPU
+  time from 2.9 to 1.0 ms. At the same camera at speed on a straight the
+  two pictures are all but the same (`out/envoneface_compare.png`). A
+  fit of the user's log puts the gain at 12 to 21 ms of GPU a slow
+  frame. On a player's New 2DS XL
+  (2026-12-24, track 11, `EnvOneFace 1`) the envmap's indices in the
+  seconds under 24 FPS were 42,000 against the user's 124,000, but the
+  gain was small: at the ten places slow in both logs, 19.3 FPS against
+  18.1. The fit above was wrong. The two races also differ in car, cops
+  and smoke (202 sprites a slow second against 91), so the 1.2 is rough.
+  A fit over both logs puts the view's scenery first, at about 0.2 ms
+  per 1,000 indices, and 100 sprites at about 1.4 ms. The radial blur
+  ran in 3 of that player's 103 slow seconds. In an S-turn at about
+  100 to 110 on the speedo the reflections showed no seam and no wrong
+  patch (`out/envoneface_turn.png`); the two runs' cameras are up to
+  3 m apart there, so that is by eye.
+- **What the view draws and nothing shows** (2026-12-24, a count, no
+  code). A PC program drew the track's opaque triangles from the device
+  log's camera positions, 400 by 240, and looked for clusters (32
+  triangles) with no pixel in front. In the slow seconds 62% of track
+  11's scenery triangles in the view are in such clusters (18 poses) and
+  65% of track 31's (8); 33% and 35% are in models hidden whole. The
+  scenery is about 25,000 of the 38,000 triangles the log counts there,
+  so hidden clusters are some 40% of the view and hidden models some
+  20%. At the log's 0.11 to 0.17 ms per 1,000 indices that is at most 5
+  to 8 ms and 2.5 to 4 ms of GPU a slow frame. The PICA has no occlusion
+  query, so a cut needs what each stretch of road can see worked out
+  beforehand, with a margin; it would keep less than these. The camera's
+  direction is taken from the car's place, and the depth picture was
+  held to one real frame by eye. Built the same day, for tracks 11 and
+  31: 13 to 38% of the view's indices at six places. On a New 3DS XL it
+  sent 9% fewer over a race of track 11 and gained no FPS (27.0 against
+  27.1 at the same places), so it was taken out again.
 - **Early depth and RGB8.** The timing frame's probes (88d1685) still
   wait for a device run.
 
@@ -634,6 +671,10 @@ pixels:
     the PICA's blend round at alpha 0, the test makes it retail's.
   - On Azahar the timing frame's "alpha test 0 off" replay of the
     sprites' list differs from as drawn in 0 pixels.
+- **The quads cut to a rectangle (not done).** Each cell's visible
+  texels and the filter's texel of margin, boxed, keep 0.97 of FIREA_CS
+  (black counted as invisible), 0.98 of SMOKE_CS, 0.93 of DUSTA_CS and
+  all of SMOKEB_CS (2026-12-24). Nothing worth having.
 - **The quads cut to their alpha (not done).** A polygon round each
   cell's visible texels, with the filter's texel of margin, keeps 0.79
   to 1.0 of the cell. That is about 15% less fill on top of the test,
@@ -1090,3 +1131,268 @@ were equivalent and are noted in the checker.
     before the guard. The crash it was made for was
     `DriveTarget::Resample`'s walk, fixed the day it was found
     (9c3270f).
+
+## TASKS 46: the matrices on the VFP (2026-12-24)
+
+The device log of 2026-10-21 has the sampler's lines (`CoreSample 1`) for
+567 seconds of racing, 179 of them under 28 FPS. In those a frame draws
+some 510 models in the view, 143 in the mirror and 85 in the envmap, and
+by part a model's time goes:
+
+| Part | ms a slow frame |
+|------|-----------------|
+| the draw calls | 3.7 |
+| outside any part | 3.1 |
+| `set_model` | 2.7 |
+| the cull | 1.3 |
+| the batch loop | 1.1 |
+| finding the solid | 1.0 |
+| `eMulMatrix` | 0.5 |
+
+`set_model` was some 2,900 cycles a model for about 100 multiplies. The
+ARM11's VFP starts a multiply each cycle but takes some eight to finish
+one, stalls on a float compare's flags, and stalls again where a value
+just stored is read back. The compiled code did all three.
+
+- `bMulMatrix`, `row_times_matrix` and `geosolid_model` do a row's four
+  sums side by side, from locals. The matrix product had 31 accesses to
+  the stack and has none. Each sum adds its terms in the order it did, so
+  every bit is the same.
+- `geosolid_model_wzyx` reads citro3d's matrices as they lie, so
+  `set_model` copies none before it knows whether they changed.
+- `geocull_planes` and the box test compare by the sign bit, in the
+  integer core. A margin is worked out only for a far corner under 0, for
+  it is never under 0 itself.
+- A batch of one cluster is not tested twice: the cluster's box is the
+  batch's (`draw_shown`).
+- `c3d_unif_vec` moves its row as words.
+
+`tools/matrix_cuts_check.py` holds the first three to the code they
+replaced, kept in `tools/src/matrix_cuts_test.c`: 400,000 products, models
+and planes and 2,400,000 boxes, infinities, NaNs and signed zeros among
+them, 0 differ. What it saves on the device is not measured yet.
+
+## TASKS 46: the particles' CPU time (2026-12-24)
+
+By the same device log the scenery's stage grows with the particles on
+screen, 0.9 ms with almost none to 4.4 at 600: some 5.5 us a particle, or
+4,400 cycles. A particle's packet went through six calls, each with its
+sums one after another, some 60 float compares, and a buffer copied twice.
+
+- **The convert.** `ee_trunc_w` on the handheld is `vcvt.s32.f32` alone.
+  The instruction already gives 0 for a NaN and saturates by the sign,
+  which the three compares spelled out. The host keeps them. Every caller
+  gains, the physics too.
+- **`acid_system_render_effects`** has the clip test, the two transforms
+  and the two curves in line, the lanes of each side by side, and only the
+  lanes that are used. A particle that is clipped, too small or too far
+  leaves before the rest is worked out. The packet is written where it
+  goes, and the next particle is fetched ahead.
+- **`eSinCosBam`** gives a 16-bit angle's sine and cosine together, bit
+  for bit eSin's, with eSin's compares made on the angle. `eRotateX` and
+  its like use it too.
+- **The corners.** Two of a turned sprite's eight sums are not another's
+  negative, so two are worked out.
+- **`attach_direct_data`** has one subtraction, one multiply and one add a
+  corner, with one depth a sprite; each corner had four divides.
+- **The ring** holds four vertices a sprite, not six, under an index
+  buffer that is the same every frame (`georender_draw_sprites`). The
+  GPU reads and transforms a third fewer.
+
+- **`acid_system_do_time_step`** moves each particle every step. Its two
+  divides for a moving picture's frame were calls, as the ARM11 has none;
+  a multiply by a 32-bit reciprocal gives the same quotient for every life.
+  Its three float compares, for the way the drag points, are the signs of
+  the bytes the speeds come from. The next particle is fetched ahead here
+  too. The square root and the one divide stay: their bits are the PS2's.
+
+`acid_system_render_effects` compiled to 881 lines with 63 reads of the
+VFP's flags; it has 677 and 5. `tools/particle_cuts_check.py` holds the
+turns to eSin at all 65,536 angles in both roundings, the packets to the
+old function's over 894,610 particles, and the vertices to the old ones
+over 401,246 quads: 0 differ. The step's particles are the old step's over
+1,205,176 of them stepped three times in both roundings, and the reciprocal
+is the divide at all 67 million pairs. With `--mutate`, 53 of 53 edits are
+caught.
+`tools/afx_check.py` holds both functions to the PS2's code, 97,040
+lines, 0 differ, and catches its 76 edits of the drawing (one more is
+equivalent) and its 49 of the step.
+What it saves on the device is not measured yet, and it does nothing for
+the fill, which binds the worst of the fire and the dust.
+
+## TASKS 46: the world with no light (2026-12-24)
+
+The user's device log of 2026-12-24 (tracks 14 and 11, 311 seconds) was
+fitted for citro3d's GPU time by least squares. Over its last three
+quarters (R2 0.76) a thousand indices cost 0.17 ms in the envmap's faces
+and 0.11 in the view. The mirror's (0.005), the cars drawn and the flares
+showed no cost past the fit's error; the views' counts rise together, so
+the split between them is rough. In the 42 seconds under 20 FPS that puts
+about 20 of the GPU's 35 ms in the envmap's three faces (120,000 indices)
+and 12 in the view (111,000). The user put the slowdowns down to "a bunch
+of police cruisers at once"; the log has as many cars and flares in the
+fast seconds as in the slow ones.
+
+A face is 64 by 64 pixels, so its cost is its vertices. Each view of a
+race draws the world with a light of no colour and an ambient of one, so
+geosolid worked out a light it then multiplied by zero.
+
+- **geoflat.v.pica** is geosolid without it: 11 instructions and the end
+  for geosolid's 17 and the end, and three output registers for four, the
+  fog's coordinates in the texture's z and w. It is the third DVLE of
+  geosolid's shbin, and `bind_mesh` takes it when the light's colour is
+  zero. `tools/geosolid_check.py` runs both on 48 scenes, in float32 and on
+  the PICA's floats: every output the same to the bit, 20 of 20 mutations
+  caught.
+- "FlatShader 0" draws through geosolid as before. The device's gain is
+  not measured yet: at most a third of the vertices' time.
+
+The rear glass's misplaced reflection corner, on a 3DS alone: "GlassFix"
+(`configitems.h`) draws the pass's first triangles once with nothing
+written before the pass. Paused at the fault, that drew the glass right
+in 22 frames of 22, against 2 of 15 without it. Why the first corners go
+wrong is not known.
+
+## TASKS 46: the scenery's textures in VRAM (2026-12-24)
+
+The device log of the user's race on tracks 31 and 11 was read for what
+makes the fire's stretch slow (x -350 to -800 on track 11, 15 to 20 FPS).
+
+- **It is the GPU, by place.** There the GPU still has 34 to 44 ms to go
+  after `C3D_FrameEnd` (citro3d's time starts there, so what the parts sent
+  before it took is not in it), and the frame is the draw plus that. Within
+  100 m squares it varies by 1.7 ms over both laps, and by 9.9 over the
+  track.
+- **It is not the triangles.** With 140,000 to 160,000 indices in the view
+  it was 12.5 ms in the fastest second and 47 in the slowest, tracks 31
+  and 11 together.
+- **It is not the smoke alone.** The seconds with under 60 sprites are as
+  slow as those with 800.
+- **The textures were in the wrong memory.** VRAM's 3.9 MB for textures
+  went to what the prepare made first: the cars' skins, the drivers, the
+  traffic's wheels, the debug markers. Counted on Azahar at the fire, a
+  frame drew with 62 to 97 textures, 10 to 13.6 MB, and 435 KB of them
+  were in VRAM. All the road, the ground, the trees and the backdrop were
+  read from the linear heap.
+
+`scenery_to_vram` (`trackview.c`) now runs first in the prepare. It gives
+each of the scenery's textures its worth: how much of the view its strips
+cover from a point every 25 m of the route, for its size. The best go to
+VRAM until it is full, and the cars' take what is left. One over 256 KB
+stays out: with no such limit two mountains took 2 MB. The texels, formats
+and mip levels are the same, so the picture is too.
+
+| At the fire, a frame | before | after |
+|---|---|---|
+| textures drawn that are in VRAM | 7 | 21 to 25 |
+| their KB | 435 | 1,760 |
+
+On Azahar all 48 textures moved on track 31 are the same bytes in VRAM as
+before, and the linear heap has as much free as it had. The placing takes
+0.15 to 0.23 s of the race's load there. The log says how many were placed
+("race: prepared in"), and each second what the last frame drew with
+("race: the last frame drew with"). Azahar's
+GPU reads both memories alike, so the gain is a 3DS's to show.
+
+**On the 3DS** (the user's race on track 11 the same night, against the
+race before it; each second of the old log beside the new one's nearest,
+within 20 m, one race of each):
+
+| | FPS | `gpu` ms | `draw` ms | view indices | sprites |
+|---|---|---|---|---|---|
+| the fire, 14 seconds | 17.1 to 22.4 | 38.8 to 27.2 | 20.5 to 17.7 | 107k to 105k | 307 to 227 |
+| the road before it, 11 seconds | 14.6 to 19.0 | 42.7 to 31.1 | 25.9 to 22.0 | 153k to 145k | 168 to 113 |
+
+The road's 11 are the old log's slowest, so part of their gain is chance;
+the fire's are all it had. The new race had fewer sprites and a little less
+in view, but the GPU's gain holds in the pairs where they were alike or
+more. Hidden scenery was on in the old race and is gone from the new one.
+Cars close by did not pay for it: with four to six drawn the GPU took
+12.4 ms, against 21.5 in an older build's race. The race's mean is 27.7 FPS
+and 7% of its seconds are under 20.
+
+### VRAM's textures by place (2026-12-24)
+
+One choice for the whole track left about half of VRAM unused at any
+stretch, and it was ranked along one racing route only: track 11's is
+2 km, 79 points, of a lap made of several. Both are changed.
+
+- **The lists.** At the end of the prepare `rank_for_vram` goes over every
+  racing route, a point each 25 m (405 on track 11, 424 on 31), and makes
+  each point the list of textures worth the most there and at the next one,
+  as many as VRAM holds. The view looks along the route: a strip behind
+  counts a tenth, for the mirror. A texture over 256 KB comes after all the
+  others. This takes 0.27 to 0.39 s of the load on Azahar.
+- **The swap.** `trackview_swap_vram` runs just before `C3D_FrameBegin`,
+  from the camera's nearest point. At a new point it lets go of what the
+  list does not have and copies in what it lacks, 256 KB a frame, after
+  waiting for the GPU, which the frame's begin would do next anyway.
+- **All of them stay in the linear heap** and VRAM's are copies, so one let
+  go of has nothing to copy back. That is up to 4 MB more of the linear
+  heap; the 3DS had 39 MB free in the race. The cars' textures no longer
+  go to VRAM.
+- **Pieces.** When a texture does not fit though 768 KB past the reserve is
+  free, all are let go of and go in afresh, 20 places apart at least.
+
+At the fire on Azahar a frame has 30 to 50 of its textures in VRAM, 2,360
+to 3,340 KB, against 21 to 25 and 1,760 KB. A frame's copies take 1.1 ms
+there at the most, 17 ms in all over the run. With a test build that went
+to a new place each frame, 1,775 copies over 314 places were the same bytes
+as their textures. Not yet timed on a 3DS, and leaving a race for a second
+one was not run on Azahar: the log's second "race: prepared in" should say
+as much VRAM is free as the first. "race: VRAM's textures" in the log has
+the place, the copies and their time each second.
+
+**On the 3DS** (one race on track 11, 23:56, each second against the
+nearest within 25 m of an earlier log; +- is the standard error):
+
+| | against | GPU ms | FPS |
+|---|---|---|---|
+| everywhere, 249 seconds | the one choice (23:17) | -0.1 +- 0.2 | +0.2 +- 0.1 |
+| the road before the fire, 14 | the same | -1.5 +- 0.3 | +1.0 +- 0.2 |
+| the fire, 20 | the same | +1.3 +- 0.7 | -0.9 +- 0.5 |
+| the fire, 23 | the build before both, another console | -10.2 +- 1.1 | +4.2 +- 0.4 |
+
+So the first choice had nearly all there was to gain. The race's mean is
+28.1 FPS, 5% of it under 20. A megabyte more in VRAM is worth about half a
+millisecond, 0.5 +- 0.3, and the fire had 0.9 more. Its remaining 28 ms are
+not the textures' memory. The first choice's own gain holds against the
+build before both, which had no hidden scenery: 38.9 to 27.7 ms.
+
+The user finds it runs a lot better, and the stutters agree. Seconds whose
+longest frame was over 50 ms: 24% before both (the other console), 21% with
+the one choice, 15% now. Seconds under 20 FPS: 18%, 7%, 6%. One race each.
+
+The copies took 0.33 s of the whole race, a frame's at most 5.4 ms, and all
+went in afresh 4 times. There was no second race in the log.
+
+## TASKS 46: what holds the slow road under 30 FPS (2026-12-25)
+
+A device race of track 11 with `GPULog 1`: 2 laps, 7 AI, no cops, 26
+timing frames, six of them on the slow stretch from the city to the fire.
+Milliseconds of GPU:
+
+| Place | All | Models | Cars and alpha lists | Mirror | Scenery's list | The rest |
+|---|---|---|---|---|---|---|
+| (137, 16) | 34.7 | 17.3 | 6.1 | 3.1 | 2.0 | 6.2 |
+| (-253, -80) | 49.6 | 21.4 | 12.8 | 5.7 | 3.4 | 6.3 |
+| (-595, 149), fire | 41.2 | 13.1 | 13.9 | 3.8 | 3.7 | 6.7 |
+| (343, 25) | 30.2 | 15.7 | 3.1 | 2.6 | 2.3 | 6.5 |
+| (-123, -139) | 49.9 | 25.8 | 9.0 | 3.9 | 3.9 | 7.3 |
+| (-627, 152), fire | 37.8 | 15.1 | 9.0 | 3.4 | 3.5 | 6.8 |
+
+- **The GPU is the limit** at the worst two: 50 ms of work in frames of
+  about 55, so it is idle for some 5 ms only. Drawing the next frame while
+  the GPU finishes this one could give 20 FPS there for 18, and less CPU
+  time in the draw no more than that. At the other places the GPU's own
+  time allows 24 to 33 FPS, against 19 to 23 in the second before.
+- **The models at the worst two**: 1,424 and 1,532 draws, 86,000 vertices.
+  About half is left with a 1-pixel scissor (11.7 of 21.4, 13.2 of 25.8),
+  so half is vertices and draws; 3 vertices a draw leaves 2.5 of it, the
+  draws. The other half is pixels, 3.3 to 4.5 ms of it the textures.
+- **Early depth** (GEQUAL) saves 1.6 and 2.6 ms there but is not exact:
+  its picture differs in all but one of the 26 frames, twice in over 25,000
+  pixels of 96,000. LEQUAL is the wrong side. RGB8 and no cache clears save
+  0.6 ms or less.
+- (-148, -726), the start, had 30.9 ms in the cars and the alpha lists in
+  one frame. That was not looked into.

@@ -348,6 +348,7 @@ SYM = dict(
  OP_CT_IMPULSE, OP_CT_CPV, OP_CT_DENOM, OP_CT_WAFER, OP_CT_SORT,
  OP_CT_GETCOLL, OP_CT_BEGIN, OP_CT_DEL, OP_CT_POKE, OP_CT_LINK,
  OP_WIT_CP) = range(90, 117)
+OP_RACE_END = 117       # the port's own: race_end_check
 
 NH, NPOLY, NCOLL = 16, 4, 4
 REF_T = 0x100
@@ -3957,6 +3958,44 @@ def build(tmp):
                            + ["-DCOLLISIONBODY_MAX_BODIES=206"])
 
 
+def race_end_check(exe, tmp):
+    """The port's own, with no image to hold it to: bodies of track polygons
+    that no witness holds, at a race's end. The image leaves them on its list
+    after their pool is freed, and the next race walks into that memory (the
+    2026-12-24 crash). Two races, one after the other: the first ended by
+    trackpolygoncollisionbody_destroy_all, the second without it, so that
+    collisionbody_drop_left has something to drop, and a third to show the
+    list is good again."""
+    chunk = poly_chunk()
+    picks = pick_polys(chunk)
+    words = struct.unpack("<%dI" % (len(chunk) // 4), chunk)
+    sc = Script()
+    sc.op(OP_STATIC_INIT)
+    for destroy in (1, 0, 1):
+        sc.op(OP_INIT)
+        sc.op(OP_TREE_INIT)
+        sc.op(OP_TREE_LOAD, len(words), *words)
+        for k, p in enumerate(picks):
+            sc.op(OP_TP_NEW, k, p)
+        sc.op(OP_RACE_END, destroy)
+    sp, out = Path(tmp) / "raceend.bin", Path(tmp) / "raceend.txt"
+    write_script(sc, sp)
+    rc = run_harness(exe, sp, out)
+    got = [line for line in out.read_text().splitlines()
+           if line.startswith(("destroyed", "polygons", "left"))]
+    n = len(picks)
+    want = []
+    for destroy in (1, 0, 1):
+        if destroy:
+            want.append("destroyed %d" % n)
+        want.append("polygons %d, links wrong 0, free ID %d"
+                    % (0 if destroy else n, 0 if destroy else n))
+        want.append("left %d, empty 1, again 0" % (0 if destroy else 1))
+    ok = rc == 0 and got == want
+    print("race end: %s" % ("ok" if ok else "WRONG\n" + NL.join(got)))
+    return 0 if ok else 1
+
+
 # -------------------------------------------------------------- mutations
 #
 # (name, file, old, new). Each replaces the first match, so every pattern is
@@ -5657,6 +5696,7 @@ def main():
         out = Path(tmp) / "harness.txt"
         rc = run_harness(exe, sp, out)
         harness = out.read_text().splitlines()
+        rc = race_end_check(exe, tmp) or rc
 
         if args.dump:
             d = Path(args.dump)

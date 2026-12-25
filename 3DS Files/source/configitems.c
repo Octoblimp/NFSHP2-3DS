@@ -41,6 +41,9 @@ int32_t ConfigDebugLog;                     // the port's own
 int32_t ConfigGpuSends = 1;                 // the port's own
 int32_t ConfigKernelFlush = 1;              // the port's own
 int32_t ConfigClusterCull = 1;              // the port's own
+int32_t ConfigGlassFix = 2;                 // the port's own
+int32_t ConfigFlatShader = 1;               // the port's own
+int32_t ConfigRoadFix = 1;                  // the port's own
 int32_t ConfigForceChopper;                 // the port's own
 int32_t ConfigDebugMenu;                    // the port's own
 int32_t ConfigWirelessTest;                 // the port's own
@@ -113,6 +116,9 @@ static const ConfigItem kConfigItems[] = {
     { "GpuSends",                   &ConfigGpuSends,             0 },
     { "KernelFlush",                &ConfigKernelFlush,          0 },
     { "ClusterCull",                &ConfigClusterCull,          0 },
+    { "GlassFix",                   &ConfigGlassFix,             0 },
+    { "FlatShader",                 &ConfigFlatShader,           0 },
+    { "RoadFix",                    &ConfigRoadFix,              0 },
     { "ForceChopper",               &ConfigForceChopper,         0 },
     { "DebugMenu",                  &ConfigDebugMenu,            0 },
     { "WirelessTest",               &ConfigWirelessTest,         0 },

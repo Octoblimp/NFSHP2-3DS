@@ -369,6 +369,24 @@ It does not touch the lists or the bodies on them. A body still in a pool
 makes the pool print its WARN_IF_NONEMPTY_DELETE line, and the list is left
 pointing into the freed pool.
 
+**The port empties the list.** On 2026-12-24 a 3DS crashed while loading its
+second race. The first had ended with 14 track polygons' bodies still in
+their pool, and the next race's first virgin smokeable, sorting itself in
+SetBBoxMinMax, walked into the freed memory and wrote through a float. A
+track polygon's body is destroyed when its last witness is, so one that never
+got a witness has nothing to end it; how those 14 came to have none is not
+known. The port now:
+
+- calls `trackpolygoncollisionbody_destroy_all()` in `world_destroy`, right
+  after EliminateAllWitnesses, while the topology tree is open;
+- calls `collisionbody_drop_left()` after CloseCollision, which empties both
+  lists and says in the log if anything was on them;
+- logs, once a second in a race, the track polygons' bodies, how many have no
+  witness (and the first one's box), and how many bodies are out of the
+  list's order.
+
+`collisionbody_check.py`'s "race end" runs three races in a row over both.
+
 ## CollisionBody
 
 **The constructor** (0x001cc2e8) takes an ID and a type. It:
@@ -1203,6 +1221,35 @@ Each destructor unlinks its record a second time. That is harmless: the
 first unlink changes the neighbours' links but not the record's own, so the
 second writes the same two pointers again. The console never runs its
 static destructors.
+
+## A NaN in the list
+
+The EE has no NaN or infinity; the 3DS has both, and one in a body's box cuts
+CollisionBodyList in two. It compares false with everything, so nothing is
+sorted past it. On 2026-12-24 a 3DS read over GDB in its second race had a
+knocked-over post (CW_PostA) with a NaN for its whole state: every track
+polygon's body and the smoke bombs were on one side of it, every car on the
+other. Cars went through the guardrails and the bombs. The log's first car
+with a NaN was a cop at that post's wall, put back on each of 267 steps.
+
+Where it came from:
+
+- IntegrateEuler works out the angular velocity from the rotation before
+  eOrthonormalizeMatrix has cleaned it up. Past some 100 rad/s at a 0.01 s
+  step, a light body's spin is about squared each step, and its rows reach
+  FLT_MAX in five or six. It is retail's code; the EE saturates there.
+- Two rows' cross product is then zero, and normalizing it was 1/0 times 0.
+- Contact::CollisionImpulse's denominator can be zero for such a body, and
+  the infinity went to both bodies of the contact.
+
+Both now divide as the EE does (`ee_div`): emath.c's vu_normalize and
+contact.c's `num / denom`. A host model of the post thrown at a wall, with the
+3DS's rounding, went to a NaN in 17,707 of 20,000 throws before and in none of
+200,000 after. Two guards are behind them, for a NaN from elsewhere:
+smokeable_move puts a body that is not finite back where its move began
+(SmokeablesPutBack), and SetBBoxMinMax refuses such a box, so the list stays
+sorted (CollisionBodyBadBoxes). The log has a "world: not finite" line when
+either counts. Not yet played on a 3DS.
 
 ## Verification
 

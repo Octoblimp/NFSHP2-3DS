@@ -258,6 +258,7 @@ void close_track_paths(void) { say("CloseTrackPaths"); }
 void close_contact(void) { say("CloseContact"); }
 void close_collision_body(void) { say("CloseCollisionBody"); }
 void close_collision(void) { say("CloseCollision"); }
+int32_t collisionbody_drop_left(void) { return 0; }     // the port's, silent
 void bCleanupAllExpandedSlotPools(void) { say("CleanupExpandedSlotPools"); }
 
 void bgf_change_state(BGameFlow *gf, int desired, int pending)

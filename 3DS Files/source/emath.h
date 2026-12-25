@@ -132,6 +132,10 @@ void eVectorStarMatrix(bMatrix4 *o, const bVector3 *v, const bMatrix4 *m);
 // 0x0011bf50. Range reduction and a 9th-order odd polynomial, in float.
 float eSin(float radians);
 
+// eSin of a 16-bit angle and of it a quarter turn on, as eRotateX and its
+// like and the particles take them: the two numbers eSin gives, together.
+void eSinCosBam(uint32_t bam, float *s, float *c);
+
 // 0x0011c6e8. Crossing-number point-in-polygon on the xy plane, n vertices,
 // implicitly closed. A vertex exactly on a horizontal edge counts once
 // because the y test is half-open.

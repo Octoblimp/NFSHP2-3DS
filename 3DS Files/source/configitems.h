@@ -90,6 +90,26 @@ extern int32_t ConfigKernelFlush;           // 1
 // clusters (geocull.h), for a timing run to compare (2026-10-12).
 extern int32_t ConfigClusterCull;           // 1
 
+// The port's own: "GlassFix N" tries cures for the car's reflection pass
+// whose first corners a real 3DS misplaces now and then (the Cobra R's rear
+// glass, 2026-12-24; Azahar never does). A sum of: 1, the frame buffer
+// flushed before the pass; 2, the pass's first triangles drawn before it
+// with nothing written; 4, the same after it. On a 3DS paused at the fault
+// (2026-12-24) 2 drew the glass right in 22 frames of 22, none of them in 2
+// of 15, 1 in 0 of 8 and 4 in 4 of 7, so 2 is on.
+extern int32_t ConfigGlassFix;              // 2
+
+// The port's own: "FlatShader 0" draws the views with no light through
+// geosolid as before geoflat (TASKS 46), for a timing run to compare.
+extern int32_t ConfigFlatShader;            // 1
+
+// The port's own: "RoadFix 0" draws the scenery's large opaque batches once,
+// as before. On a 3DS the road's asphalt goes missing for a few frames at a
+// time at one corner of track 31 (TASKS 64); GlassFix's fault, a draw's
+// first triangles lost, would do that to a batch of a few large ones. 1
+// draws the first triangles of each run twice.
+extern int32_t ConfigRoadFix;               // 1
+
 // The port's own: "ForceChopper N" sends the helicopter after the player
 // in an R-held (SkipFE) race and has it bomb every few seconds, for
 // testing its munitions (12k-6) with no chase: 1 rockets, 2 and 3 the

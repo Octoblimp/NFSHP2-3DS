@@ -684,10 +684,28 @@ void acid_system_trigger_emitter(AcidEffectSystem *s, AcidEmitter *e,
     e->EmissionCountdown = 0.0f <= time_step ? ec - ets : 0.0f;
 }
 
+// n / d for n of 0..65535, by acid_reciprocal(d), d of 2..65535: the ARM11
+// has no divide, and a particle with a moving picture takes two a step. The
+// reciprocal is over 2^32 / d by at most 1, and n of that is under 1 / d.
+static uint32_t acid_reciprocal(uint32_t d)
+{
+    return 0xffffffffu / d + 1u;
+}
+
+static inline int32_t acid_quotient(int32_t n, uint32_t reciprocal)
+{
+    return (int32_t)(((uint64_t)(uint32_t)n * reciprocal) >> 32);
+}
+
 // ctrl's columns 2 and 3 are never written: the listing hands
 // hermite_basis whatever its stack held there. The port zeroes them, as
 // the cross-check's model does. RenderEffects copies the whole of
 // ExtraBasis; which of its columns it uses is SC-3c's to say.
+//
+// A particle's sums are the listing's, in an order the VFP11 can overlap
+// (TASKS 46, docs/formats/draw-cuts.md): tools/particle_cuts_check.py holds
+// them to the plain ones. Its lanes' signs are read off VX, VY and VZ, which
+// give the products theirs, except that at no speed they are all zeros.
 void acid_system_do_time_step(AcidEffectSystem *s, float dt)
 {
     uint32_t start = bGetTicker();
@@ -773,12 +791,17 @@ void acid_system_do_time_step(AcidEffectSystem *s, float dt)
                                   << ((int8_t)d->ContactSheetH & 31)) - 1u);
         int32_t fpsd = 0;
         float cvx = 0.0f, cvy = 0.0f, cvz = 0.0f;
-        float grav = -d->Gravity, drag = d->Drag;
+        const float grav = -d->Gravity, drag = d->Drag, back = -drag;
+        const int live = d->MotionLive;
+        uint32_t recip = 0;
         bNode *pn, *pnext;
 
         next = n->next;
         if ((int8_t)d->AnimFPS != 0)
             fpsd = ee_trunc_w(1.0f / (float)(int8_t)d->AnimFPS * 1024.0f);
+        // A life still running is 1..32767, and was unless the step is back.
+        if (fpsd > 1 && lifestep >= 0)
+            recip = acid_reciprocal((uint32_t)fpsd);
         if (d->MotionLive && g->pCar != NULL && 0.0f < d->MotionInherit) {
             const Car *c = (const Car *)g->pCar;
 
@@ -790,52 +813,68 @@ void acid_system_do_time_step(AcidEffectSystem *s, float dt)
             AcidParticle *p = (AcidParticle *)pn;
             int32_t old = (int16_t)p->Life;
             int32_t nl = old - lifestep;
+            int32_t bx, by, bz, speed;
             uint32_t frame;
-            float spd, vx, vy, vz, inh, x, y, z, sx, sy, sz, len, inv;
+            float spd, vx, vy, vz, dx, dy, dz, x, y, z, len, inv;
 
             pnext = pn->next;
+            __builtin_prefetch(pnext);
             if (nl <= 0) {
                 unlink_node(pn);
                 acid_particle_delete(p, 3);
                 continue;
             }
             frame = p->Frame;
-            if (fpsd != 0)
+            if (recip != 0)
+                frame = (frame + (uint32_t)(acid_quotient(old, recip)
+                                            - acid_quotient(nl, recip)))
+                      & (uint32_t)mask;
+            else if (fpsd != 0)
                 frame = (uint32_t)(int32_t)((int32_t)frame + old / fpsd
                                             - nl / fpsd) & (uint32_t)mask;
-            spd = (float)p->Speed * 0.0078125f * (1.0f / 127.0f); // gp-32088
-            vx = (float)p->VX * spd;
-            vy = (float)p->VY * spd;
-            vz = (float)p->VZ * spd;
-            inh = (float)p->Inherit * (1.0f / 255.0f);             // gp-32084
+            speed = p->Speed;
+            bx = p->VX;
+            by = p->VY;
+            bz = p->VZ;
+            // gp-32088's 1 / 127; the 1 / 128 before it is exact.
+            spd = (float)speed * (0.0078125f * (1.0f / 127.0f));
+            vx = (float)bx * spd;
+            vy = (float)by * spd;
+            vz = (float)bz * spd;
+            // Against the motion, and a zero's as a positive lane's.
+            dx = bx < 0 && speed != 0 ? drag : back;
+            dy = by < 0 && speed != 0 ? drag : back;
+            dz = bz < 0 && speed != 0 ? drag : back;
             x = p->X;
             y = p->Y;
             z = p->Z;
-            sx = vx < 0.0f ? 1.0f : -1.0f;
-            sy = vy < 0.0f ? 1.0f : -1.0f;
-            sz = vz < 0.0f ? 1.0f : -1.0f;
-            vz = vz + (grav + sz * vz * (vz * drag)) * dt;
-            vx = vx + sx * drag * (vx * vx) * dt;
-            vy = vy + sy * drag * (vy * vy) * dt;
-            z += vz * dt;
+            vx = vx + dx * (vx * vx) * dt;
+            vy = vy + dy * (vy * vy) * dt;
+            vz = vz + (grav + vz * (vz * dz)) * dt;
             x += vx * dt;
             y += vy * dt;
-            if (d->MotionLive) {
-                z += cvz * inh;
+            z += vz * dt;
+            if (live) {
+                float inh = (float)p->Inherit * (1.0f / 255.0f);   // gp-32084
+
                 x += cvx * inh;
                 y += cvy * inh;
+                z += cvz * inh;
             }
             len = sqrtf(vx * vx + vy * vy + vz * vz);
-            inv = 1.0f / len;
             p->Frame = (uint8_t)frame;
             p->Life = (uint16_t)nl;
-            p->Speed = (uint16_t)ee_trunc_w(len * 128.0f);
             p->X = x;
             p->Y = y;
             p->Z = z;
-            p->VZ = (int8_t)ee_trunc_w(vz * inv * 127.0f);
-            p->VY = (int8_t)ee_trunc_w(vy * inv * 127.0f);
-            p->VX = (int8_t)ee_trunc_w(vx * inv * 127.0f);
+            inv = 1.0f / len;
+            p->Speed = (uint16_t)ee_trunc_w(len * 128.0f);
+            vx = vx * inv * 127.0f;
+            vy = vy * inv * 127.0f;
+            vz = vz * inv * 127.0f;
+            p->VX = (int8_t)ee_trunc_w(vx);
+            p->VY = (int8_t)ee_trunc_w(vy);
+            p->VZ = (int8_t)ee_trunc_w(vz);
         }
         if (g->ParticleList.next == &g->ParticleList) {
             unlink_node(&g->Node);
@@ -846,6 +885,9 @@ void acid_system_do_time_step(AcidEffectSystem *s, float dt)
 }
 
 // ------------------------------------------------------------ the drawing
+
+// A packet's word, whatever the frame's buffer holds there.
+typedef uint32_t __attribute__((may_alias)) acid_word;
 
 static uint32_t acid_bits(float f)
 {
@@ -861,27 +903,49 @@ static int32_t acid_words_left(const uint8_t *end, const uint8_t *p)
     return (int32_t)(end - p) >> 2;
 }
 
-// A lane of the colour, vmini'd to 255, vmax'd to 0 and vftoi0'd.
+// A lane of the colour, vmini'd to 255, vmax'd to 0 and vftoi0'd. The
+// limits are tested on the float's bits: a negative's and a NaN's are both
+// past the infinity's.
 static uint32_t acid_byte(float c)
 {
-    if (255.0f < c)
-        c = 255.0f;
-    if (c < 0.0f)
-        c = 0.0f;
+    uint32_t u = acid_bits(c);
+
+    if (u > 0x7f800000u)
+        return 0;
+    if (u >= 0x437f0000u)                   // 255.0f
+        return 255;
     return (uint32_t)ee_trunc_w(c);
 }
 
-// A turned corner (u, v) of the sprite, as VU0 does it: the turn's two
-// rows times u and v through ACC (its z and w terms add zeros), x by 8 and
-// y by 7 (the GS's pixels are 7/8 as tall), plus the centre, truncated.
-static void acid_corner(uint32_t *x, uint32_t *y, float c, float sn,
-                        float u, float v, float fx, float fy)
+// Whether |a| is over |w|, from their bits; no if either is a NaN.
+static int acid_past(float a, float w)
 {
-    float px = c * u + -sn * v;
-    float py = sn * u + c * v;
+    uint32_t ua = acid_bits(a) & 0x7fffffffu;
 
-    *x = (uint32_t)ee_trunc_w(px * 8.0f + fx);
-    *y = (uint32_t)ee_trunc_w(py * 7.0f + fy);
+    return ua > (acid_bits(w) & 0x7fffffffu) && ua <= 0x7f800000u;
+}
+
+// eMulVector4's lanes for a w of 1, side by side: the ARM11's VFP takes an
+// operation a cycle but some eight to finish one, so a sum on its own waits
+// at every term (TASKS 46). The terms are added in retail's order.
+static inline void acid_transform(bVector4 *o, const bMatrix4 *m,
+                                  float px, float py, float pz)
+{
+    float x = px * m->v0.x, y = px * m->v0.y;
+    float z = px * m->v0.z, w = px * m->v0.w;
+
+    x += py * m->v1.x;
+    y += py * m->v1.y;
+    z += py * m->v1.z;
+    w += py * m->v1.w;
+    x += pz * m->v2.x;
+    y += pz * m->v2.y;
+    z += pz * m->v2.z;
+    w += pz * m->v2.w;
+    o->x = x + m->v3.x;
+    o->y = y + m->v3.y;
+    o->z = z + m->v3.z;
+    o->w = w + m->v3.w;
 }
 
 void acid_system_render_effects(AcidEffectSystem *s, struct eView *view)
@@ -915,6 +979,7 @@ void acid_system_render_effects(AcidEffectSystem *s, struct eView *view)
         const Car *car = (const Car *)g->pCar;
         bMatrix4 cb, xb;
         float inv_life, max_size, far_clip, du, dv, depth_sum;
+        const int32_t zshift = acidz & 31;
         int32_t sw, sh, count;
         uint32_t col_mask, row_mask;
         uint8_t *end, *pkt, *p;
@@ -976,40 +1041,60 @@ void acid_system_render_effects(AcidEffectSystem *s, struct eView *view)
              pn != &g->ParticleList && acid_words_left(end, p) >= 33;
              pn = pnext) {
             const AcidParticle *pa = (const AcidParticle *)pn;
-            bVector4 pos, vv, sc, ex, col;
-            float t, size, u0, v0, u1, v1;
-            uint32_t a, z, rgba, x[4], y[4], w[20];
+            bVector4 cl, sc, col;
+            float px, py, pz, t, t2, t3, vz, exx, exy, size, q;
+            float u0, v0, u1, v1;
+            uint32_t a, z, rgba, x[4], y[4];
+            acid_word *w = (acid_word *)p;
             int32_t sx, sy;
-            int i;
 
+            // eGetClipFlags, eMulVector4, eRotTransPers, hermite_parameter
+            // and eSin are here in line, each only as far as the particle
+            // gets and only the lanes it uses. tools/particle_cuts_check.py
+            // holds the packets to the calls'.
             pnext = pn->next;
-            pos.x = pa->X;
-            pos.y = pa->Y;
-            pos.z = pa->Z;
-            pos.w = 1.0f;
-            t = 1.0f - (float)(int16_t)pa->Life * 0.0009765625f * inv_life;
-            if (eGetClipFlags(&pos, wc) != 0)
+            __builtin_prefetch(pnext);
+            px = pa->X;
+            py = pa->Y;
+            pz = pa->Z;
+            acid_transform(&cl, wc, px, py, pz);
+            if (acid_past(cl.x, cl.w) || acid_past(cl.y, cl.w)
+                || acid_past(cl.z, cl.w))
                 continue;
-            eMulVector4(&vv, wv, &pos);
-            eRotTransPers(&sc, ws, &pos);
-            hermite_parameter(&ex, &xb, t);
+            t = 1.0f - (float)(int16_t)pa->Life * 0.0009765625f * inv_life;
+            t2 = t * t;
+            t3 = t2 * t;
+            vz = px * wv->v0.z;
+            exx = t3 * xb.v0.x;
+            exy = t3 * xb.v0.y;
+            vz += py * wv->v1.z;
+            exx += t2 * xb.v1.x;
+            exy += t2 * xb.v1.y;
+            vz += pz * wv->v2.z;
+            exx += t * xb.v2.x;
+            exy += t * xb.v2.y;
+            vz += wv->v3.z;
+            exx += xb.v3.x;
+            exy += xb.v3.y;
             size = 0.0f;
-            if (0.0f < ex.x)
-                size = ex.x * h / vv.z;
+            if (0.0f < exx)
+                size = exx * h / vz;
             if (max_size < size)
                 size = max_size;
-            if (!(1.0f < size) || !(vv.z < far_clip))
+            if (!(1.0f < size) || !(vz < far_clip))
                 continue;
 
+            acid_transform(&sc, ws, px, py, pz);
+            q = 1.0f / sc.w;
             a = (uint16_t)pa->Angle;
             if (a & 1)
-                a = (a - ((uint32_t)ee_trunc_w(ex.y) & 0xffffu)) & 0xffffu;
+                a = (a - ((uint32_t)ee_trunc_w(exy) & 0xffffu)) & 0xffffu;
             else
-                a = (a + ((uint32_t)ee_trunc_w(ex.y) & 0xffffu)) & 0xffffu;
-            sx = ee_trunc_w(sc.x);
-            z = (uint32_t)((int32_t)(acid_bits(sc.z) & 0x0fffffffu)
-                           >> (acidz & 31));
-            sy = ee_trunc_w(sc.y);
+                a = (a + ((uint32_t)ee_trunc_w(exy) & 0xffffu)) & 0xffffu;
+            sx = ee_trunc_w(sc.x * q);
+            z = (uint32_t)((int32_t)(acid_bits(sc.z * q) & 0x0fffffffu)
+                           >> zshift);
+            sy = ee_trunc_w(sc.y * q);
             if (a == 0) {
                 uint32_t hy = (uint32_t)ee_trunc_w(size * (0.875f * 8.0f));
                 uint32_t hx = (uint32_t)ee_trunc_w(size * (1.0f * 8.0f));
@@ -1024,22 +1109,52 @@ void acid_system_render_effects(AcidEffectSystem *s, struct eView *view)
                 x[3] = x16 + hx;
                 y[3] = y16 + hy;
             } else {
-                float ang = (float)(int32_t)a
-                          * 9.58738019107841e-05f;      // gp-32080, 2 pi/65536
-                float c = eSin(ang + 1.57079649f);      // gp-32076, 0x3fc90fdc
-                float sn = eSin(ang);
+                // The corners turned as VU0 does it: (u, v) of plus or
+                // minus the size, by the turn's two rows, x by 8 and y by
+                // 7 (the GS's pixels are 7/8 as tall), plus the centre,
+                // truncated. Of the eight sums two are not another's
+                // negative: c u + s u and c u - s u.
+                float c, sn, cu, su, sum, dif, sum8, dif8, sum7, dif7;
                 float fx = (float)(int32_t)((uint32_t)sx << 4);
                 float fy = (float)(int32_t)((uint32_t)sy << 4);
 
-                acid_corner(&x[0], &y[0], c, sn, -size, -size, fx, fy);
-                acid_corner(&x[1], &y[1], c, sn, size, -size, fx, fy);
-                acid_corner(&x[2], &y[2], c, sn, -size, size, fx, fy);
-                acid_corner(&x[3], &y[3], c, sn, size, size, fx, fy);
+                eSinCosBam(a, &sn, &c);     // gp-32080, gp-32076
+                cu = c * size;
+                su = sn * size;
+                sum = cu + su;
+                dif = cu - su;
+                sum8 = sum * 8.0f;
+                dif8 = dif * 8.0f;
+                sum7 = sum * 7.0f;
+                dif7 = dif * 7.0f;
+                x[0] = (uint32_t)ee_trunc_w(fx - dif8);
+                y[0] = (uint32_t)ee_trunc_w(fy - sum7);
+                x[1] = (uint32_t)ee_trunc_w(fx + sum8);
+                y[1] = (uint32_t)ee_trunc_w(fy - dif7);
+                x[2] = (uint32_t)ee_trunc_w(fx - sum8);
+                y[2] = (uint32_t)ee_trunc_w(fy + dif7);
+                x[3] = (uint32_t)ee_trunc_w(fx + dif8);
+                y[3] = (uint32_t)ee_trunc_w(fy + sum7);
             }
-            depth_sum += (float)ee_trunc_w(vv.z);
+            depth_sum += (float)ee_trunc_w(vz);
             count++;
 
-            hermite_parameter(&col, &cb, t);
+            col.x = t3 * cb.v0.x;
+            col.y = t3 * cb.v0.y;
+            col.z = t3 * cb.v0.z;
+            col.w = t3 * cb.v0.w;
+            col.x += t2 * cb.v1.x;
+            col.y += t2 * cb.v1.y;
+            col.z += t2 * cb.v1.z;
+            col.w += t2 * cb.v1.w;
+            col.x += t * cb.v2.x;
+            col.y += t * cb.v2.y;
+            col.z += t * cb.v2.z;
+            col.w += t * cb.v2.w;
+            col.x += cb.v3.x;
+            col.y += cb.v3.y;
+            col.z += cb.v3.z;
+            col.w += cb.v3.w;
             rgba = acid_byte(col.x) | acid_byte(col.y) << 8
                  | acid_byte(col.z) << 16 | acid_byte(col.w) << 24;
             u0 = (float)(int32_t)(pa->Frame & col_mask) * du;
@@ -1052,14 +1167,16 @@ void acid_system_render_effects(AcidEffectSystem *s, struct eView *view)
             w[1] = 0;
             w[2] = rgba;                            // RGBAQ, Q = 1
             w[3] = 0x3f800000u;
-            for (i = 0; i < 4; i++) {
-                w[4 + i * 4] = acid_bits(i & 1 ? u1 : u0);      // ST
-                w[5 + i * 4] = acid_bits(i & 2 ? v1 : v0);
-                w[6 + i * 4] = y[i] << 16 | (x[i] & 0xffffu);   // XYZ2
-                w[7 + i * 4] = z;
-            }
-            memcpy(p, w, sizeof w);
-            p += sizeof w;
+            w[4] = w[12] = acid_bits(u0);           // ST, then XYZ2
+            w[8] = w[16] = acid_bits(u1);
+            w[5] = w[9] = acid_bits(v0);
+            w[13] = w[17] = acid_bits(v1);
+            w[6] = y[0] << 16 | (x[0] & 0xffffu);
+            w[10] = y[1] << 16 | (x[1] & 0xffffu);
+            w[14] = y[2] << 16 | (x[2] & 0xffffu);
+            w[18] = y[3] << 16 | (x[3] & 0xffffu);
+            w[7] = w[11] = w[15] = w[19] = z;
+            p += 20 * sizeof *w;
         }
 
         if (count == 0 || acid_words_left(end, p) < 33)

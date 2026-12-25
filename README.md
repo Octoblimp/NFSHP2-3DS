@@ -279,8 +279,6 @@ want:
 
 ## Known issues
 
-- On Ancient Ruins, at the curb turn by the cones, the road can vanish
-  for a frame or two.
 - The frame rate drops below 30 in the heaviest places: the fire on
   Coastal Parklands, the end of Desert Heat, and by some roadblocks.
 - On Coastal Parklands, the low stone wall before the tunnel can look
@@ -292,10 +290,6 @@ want:
   player finishes (two races in eight in testing): that car, driven by
   the CPU from the finish on, can end up in a different place on each
   console.
-- In French, the LOADING screen and the Need for Speed logo keep their
-  English art.
-- The language screen at boot appears at once, without the PS2's
-  slide-in.
 
 ## Building from source
 

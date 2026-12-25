@@ -1,0 +1,50 @@
+; geoflat -- geosolid with the light left out (TASKS 46).
+;
+; Every view of a race draws its world with a light of no colour and an
+; ambient of one, so geosolid's colour is the ambient's product with the
+; vertex colour: (ambientClr + 0 * max(0, l . n)) * inclr. This does that
+; product alone, and hands the texture's coordinates and the fog's over in
+; one register. What it puts out is geosolid's to the bit, the position by
+; the same four products, which the lit strips' GEQUAL needs.
+;
+; It links after geolit into geosolid's shbin (Makefile), so the uniforms
+; they share are in the same registers. bind_mesh (georender.c) takes it
+; when the light's colour is zero. tools/geosolid_check.py runs it beside
+; geosolid.
+
+.fvec mvp[4]
+.fvec fogModel
+.fvec ambientClr
+.fvec uvScale          ; s and t, 0, 1
+.constf consts(0.0, 1.0, -1.0, 0.5)
+.alias  ones consts.yyyy
+
+.in inpos  v0
+.in intex  v1
+.in inclr  v2
+
+; Every component of each output register is written exactly once
+; (3dbrew's GPU/Pitfalls).
+.out outpos  position
+.out outpack texcoord0.xy
+.out -       texcoord1 outpack.zw
+.out outclr  color
+
+.entry flatmain
+.proc flatmain
+    mov r0.xyz, inpos
+    mov r0.w,   ones
+    dp4 outpos.x, mvp[0], r0
+    dp4 outpos.y, mvp[1], r0
+    dp4 outpos.z, mvp[2], r0
+    dp4 outpos.w, mvp[3], r0
+
+    ; s, 1 - t, the fog's s, and 0.5 for its t: r7.z is 0.
+    mul r7, uvScale, intex
+    mov outpack.x,  r7.x
+    add outpack.yw, consts, -r7.xyzz
+    dp4 outpack.z,  fogModel, r0
+
+    mul outclr, ambientClr, inclr
+    end
+.end

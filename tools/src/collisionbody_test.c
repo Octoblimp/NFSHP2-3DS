@@ -76,6 +76,7 @@ enum {
     OP_CT_IMPULSE, OP_CT_CPV, OP_CT_DENOM, OP_CT_WAFER, OP_CT_SORT,
     OP_CT_GETCOLL, OP_CT_BEGIN, OP_CT_DEL, OP_CT_POKE, OP_CT_LINK,
     OP_WIT_CP,
+    OP_RACE_END,            // the port's own, never in the image's script
     OP_COUNT
 };
 
@@ -2498,6 +2499,36 @@ static void step(uint32_t op)
             printf("  -> %s\n", label(trackpolygoncollisionbody_init(
                                     m, (int32_t)a[0],
                                     &TheTopologyTree.pPolygonTable[a[1]])));
+        break;
+    }
+    case OP_RACE_END: {
+        // World's end with track polygons' bodies no witness holds, then
+        // the unload. a[0] 0 leaves them out of the first, for the second.
+        CollisionBody *b;
+        int polys = 0, bad = 0;
+
+        a[0] = next();
+        cbwitness_eliminate_all();
+        if (a[0])
+            printf("destroyed %d\n",
+                   (int)trackpolygoncollisionbody_destroy_all());
+        for (b = CollisionBodyList.next;
+             b != (CollisionBody *)(void *)&CollisionBodyList;
+             b = b->Link.next) {
+            polys += b->Type == TRACK_POLYGON_COLLISION_BODY;
+            bad += b->Link.next->Link.prev != b;
+        }
+        printf("polygons %d, links wrong %d, free ID %d\n", polys, bad,
+               (int)collisionbody_get_next_id());
+        topotree_close_tree(&TheTopologyTree);
+        close_collision_body();
+        printf("left %d, ", (int)collisionbody_drop_left());
+        printf("empty %d, again %d\n",
+               CollisionBodyList.next
+                   == (CollisionBody *)(void *)&CollisionBodyList
+               && CollisionBodyList.prev
+                   == (CollisionBody *)(void *)&CollisionBodyList,
+               (int)collisionbody_drop_left());
         break;
     }
     case OP_VDEL: {

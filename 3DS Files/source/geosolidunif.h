@@ -28,6 +28,12 @@ void geosolid_model(const float projection[4][4], const float modelView[4][4],
                     const float fogRow[4], const float lightVec[3],
                     GeoSolidModel* out);
 
+// The same from matrices whose rows are w, z, y, x, as a C3D_Mtx has them
+// in memory. `fogRow`, `lightVec` and `out` are x first either way.
+void geosolid_model_wzyx(const float projection[4][4],
+                         const float modelView[4][4], const float fogRow[4],
+                         const float lightVec[3], GeoSolidModel* out);
+
 // The light's colour and the ambient as the shader takes them: over 255,
 // the colour's w 0 and the ambient's 1/255, so the vertex's alpha comes
 // out over 255.
