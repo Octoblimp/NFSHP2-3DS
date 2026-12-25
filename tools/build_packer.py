@@ -112,6 +112,14 @@ def make_icon(dest):
     return png, ico
 
 
+# Python's own modules the Packer never runs, which PyInstaller would bundle
+# all the same: the network, tar archives, and OpenSSL (_hashlib; hashlib's
+# SHA-1 is built into Python too). Security fixes land in these often, so
+# they are left out.
+UNUSED = ["_hashlib", "_ssl", "ssl", "_socket", "socket", "asyncio", "http",
+          "urllib.request", "imaplib", "tarfile", "xml", "pyexpat"]
+
+
 def names_list():
     for c in (TOOLS / "zdir_names_retail.txt",
               ROOT / "docs" / "zdir_names_retail.txt"):
@@ -129,6 +137,8 @@ def pyinstaller(stage, script, name, windowed, icon, data):
            "--specpath", str(stage),
            "--paths", str(stage / "src"),
            "--exclude-module", "numpy", "--exclude-module", "PIL"]
+    for m in UNUSED:
+        cmd += ["--exclude-module", m]
     cmd.append("--windowed" if windowed else "--console")
     if not windowed:
         cmd += ["--exclude-module", "tkinter"]
