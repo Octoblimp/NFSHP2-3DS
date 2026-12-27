@@ -298,6 +298,19 @@ int trackpolygon_test_segment(const TrackPolygon *tp, float *best,
 void topology_init(TopologyCoordinate *tc);
 void topology_destroy(TopologyCoordinate *tc);
 
+// The port's. A lookup writes to its TopologyCoordinate: the last polygon,
+// the table's order and the box, and what it answers next can turn on them.
+// Retail draws a car's shadow and hears its tunnel through the car's own, so
+// what a console draws reaches its simulation. In a wireless race each
+// console draws other cars, and the races part: with TopologyPrivateLooks
+// set, topology_look copies `tc` to `own` and answers `own`, and the car's
+// is left alone. With it 0 it answers `tc`, as retail. topology_look_done
+// ends either.
+extern int32_t TopologyPrivateLooks;
+TopologyCoordinate *topology_look(TopologyCoordinate *tc,
+                                  TopologyCoordinate *own);
+void topology_look_done(TopologyCoordinate *tc, TopologyCoordinate *look);
+
 // 0x00151cd0. Empties both boxes, the table and the last polygon.
 void topology_clear_interest_bbox(TopologyCoordinate *tc);
 

@@ -1,6 +1,6 @@
-// cartriggereffect -- retail's Car::TriggerEffect (TASKS 60). See
-// cartriggereffect.h; the write-up is docs/formats/car-effects.md, the
-// cross-check tools/cartriggereffect_check.py.
+// cartriggereffect -- retail's Car::TriggerEffect. See cartriggereffect.h;
+// the write-up is docs/formats/car-effects.md, the cross-check
+// tools/cartriggereffect_check.py.
 
 #include <stddef.h>
 #include <stdint.h>

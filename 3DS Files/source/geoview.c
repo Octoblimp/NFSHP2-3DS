@@ -39,6 +39,7 @@ static int car_cmp(const void* a, const void* b)
     return strcmp((const char*)a, (const char*)b);
 }
 
+// Lists the cars on the card.
 static void scan_cars(GeoView* v)
 {
     char           dir[GAMEDATA_MAX_PATH];
@@ -108,6 +109,7 @@ bool geoview_init(GeoView* v)
 // same skin -- so the upload is cached per hash for the whole model and the
 // per-solid table is pointers into that cache.
 
+// The viewer's slot of a texture, or NULL.
 static GeoViewTex* find_texture(GeoView* v, uint32_t hash)
 {
     int i;
@@ -120,6 +122,7 @@ static GeoViewTex* find_texture(GeoView* v, uint32_t hash)
     return NULL;
 }
 
+// Loads a texture once, and keeps it.
 static GeoViewTex* load_texture(GeoView* v, uint32_t hash)
 {
     GeoViewTex* slot = find_texture(v, hash);
@@ -164,6 +167,7 @@ static GeoViewTex* load_texture(GeoView* v, uint32_t hash)
     return slot;
 }
 
+// Finds every texture a solid uses.
 static void resolve_textures(GeoView* v, int index)
 {
     const GeoSolid* s = &v->solid[index];
@@ -193,6 +197,7 @@ static void resolve_textures(GeoView* v, int index)
 
 // ------------------------------------------------------------------ loading
 
+// Reads a whole file into memory.
 static uint8_t* read_file(const char* path, size_t* outLen)
 {
     FILE*    f = fopen(path, "rb");
@@ -220,6 +225,7 @@ static uint8_t* read_file(const char* path, size_t* outLen)
     return buf;
 }
 
+// Frees the bundle being viewed.
 static void unload(GeoView* v)
 {
     int i;
@@ -260,6 +266,7 @@ static int biggest_solid(const GeoView* v)
     return best;
 }
 
+// Aims the camera at the solid, or at all of them, from far enough to see it.
 static void frame_camera(GeoView* v)
 {
     const GeoMesh* m;

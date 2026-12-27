@@ -81,10 +81,10 @@ void bInvertMatrix(bMatrix4 *o, const bMatrix4 *m)
     o->v3.w = 1.0f;
 }
 
-// One output row: acc = r.x*m0 + r.y*m1 + r.z*m2 + r.w*m3, which is the
-// four COP2 words above. The four lanes go side by side, as the VU0's did:
-// on the ARM11's VFP a sum on its own waits some eight cycles at each term
-// (TASKS 46). Each lane adds its terms in the same order either way.
+// One output row: acc = r.x*m0 + r.y*m1 + r.z*m2 + r.w*m3, which is the four
+// COP2 words above. The four lanes go side by side, as the VU0's did: on the
+// ARM11's VFP a sum on its own waits some eight cycles at each term. Each
+// lane adds its terms in the same order either way.
 static void row_times_matrix(bVector4 *out, const bVector4 *r,
                              const bMatrix4 *m)
 {

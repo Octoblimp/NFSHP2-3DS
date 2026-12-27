@@ -1,6 +1,6 @@
-// Drives dmreplay.c, retail's DemoModeReplay, for tools/dmreplay_check.py
-// (TASKS 72h-2a). A script of ops, one per line, fields split on spaces;
-// every number is decimal:
+// Drives dmreplay.c, retail's DemoModeReplay, for tools/dmreplay_check.py. A
+// script of ops, one per line, fields split on spaces; every number is
+// decimal:
 //
 //   state CTOR WT WLC ACTIVE LOADING LOADED FILE REC ERASE RECSNAP PLAYNUM
 //         PLAYSNAP TWFILE TWSAVE TWERASE INFO REPEAT RPDEMO TAKEFAIL

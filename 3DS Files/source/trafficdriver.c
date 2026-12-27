@@ -330,6 +330,7 @@ void trafficdriver_think(TrafficDriver *d, float dt)
     trafficdriver_execute_current_action(d);
 }
 
+// The routes this traffic car may take.
 void trafficdriver_get_route_numbers_to_use(TrafficDriver *d, int32_t *first,
                                             int32_t *last)
 {

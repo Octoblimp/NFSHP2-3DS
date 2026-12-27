@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Cross-check TASKS 72d-2, the top of the replay's snapshot, against the
-retail image, SLES_507.31: World's and RaceCoordinator's DoSnapshots, the
-cops', the smokeables' and the collision bodies'.
+"""Cross-check the top of the replay's snapshot, against the retail image,
+SLES_507.31: World's and RaceCoordinator's DoSnapshots, the cops', the
+smokeables' and the collision bodies'.
 
 **What is checked**: World::DoSnapshot (0x0014d148),
 RaceCoordinator::DoSnapshot (0x001498f0), SnapshotCops (0x00227cd8),

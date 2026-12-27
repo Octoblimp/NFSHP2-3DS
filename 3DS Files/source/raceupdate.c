@@ -1,4 +1,4 @@
-// raceupdate -- see raceupdate.h. Step 11g-2b.
+// raceupdate -- see raceupdate.h.
 
 #include "raceupdate.h"
 

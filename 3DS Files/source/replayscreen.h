@@ -19,9 +19,8 @@
 //   ReplayScreen::JoyHandlerBridge               0x001ed4c0
 //
 // Retail's symbol table names 0x001ec0c0 the constructor; its callers say
-// otherwise. TASKS 72g-2. RCStateInstantReplayCallback makes one and ticks
-// it (72g-3), and MainLoop updates it. docs/formats/replay.md has the
-// decode.
+// otherwise. RCStateInstantReplayCallback makes one and ticks it, and
+// MainLoop updates it. docs/formats/replay.md has the decode.
 
 #ifndef REPLAYSCREEN_H
 #define REPLAYSCREEN_H

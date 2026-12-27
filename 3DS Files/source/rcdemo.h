@@ -3,11 +3,11 @@
 //   RaceCoordinator::RCStateAIDemoModeCallback      0x0014a8c0  376 bytes
 //   RaceCoordinator::RCStateReplayDemoModeCallback  0x0014aa38  420 bytes
 //
-// TASKS 72h-2b. InitForRace (racecoord.c) starts a race in AI_DEMO_MODE
-// when TheRaceParameters.AIDemoMode is set, and in REPLAY_DEMO_MODE when
+// InitForRace (racecoord.c) starts a race in AI_DEMO_MODE when
+// TheRaceParameters.AIDemoMode is set, and in REPLAY_DEMO_MODE when
 // ReplayDemoMode is, which TheDemoModeReplay's restore sets (dmreplay.h).
-// Both show the Demo overlay, a camera on the first player's car, and end
-// on any button or when the demo runs out, back to the frontend.
+// Both show the Demo overlay, a camera on the first player's car, and end on
+// any button or when the demo runs out, back to the frontend.
 // docs/formats/replay.md has the decode.
 
 #ifndef RCDEMO_H

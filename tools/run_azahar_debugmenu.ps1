@@ -1,10 +1,9 @@
-# Boots NFSHP2-3DS.3dsx in Azahar and walks the port's debug menu (TASKS
-# 53, debugmenu.h): L, R and D-Pad Up together on the main menu, A on the
-# item it shows, the points and Set Save to 100%, the save prompt on B,
-# Debug Race's rows changed and scrolled, and Start Race, whose prompt is
-# answered No. It captures each step and the race's start. The capture and
-# key methods are run_azahar_test.ps1's; see its header for why each is
-# the way it is.
+# Boots NFSHP2-3DS.3dsx in Azahar and walks the port's debug menu
+# (debugmenu.h): L, R and D-Pad Up together on the main menu, A on the item it
+# shows, the points and Set Save to 100%, the save prompt on B, Debug Race's
+# rows changed and scrolled, and Start Race, whose prompt is answered No. It
+# captures each step and the race's start. The capture and key methods are
+# run_azahar_test.ps1's; see its header for why each is the way it is.
 #
 # -Cop instead boots with "DebugMenu 1" in the card's config, goes down to
 # the item with no chord, unlocks everything, picks Be The Cop and leaves
@@ -254,8 +253,8 @@ if ($booted) {
         Start-Sleep -Milliseconds 2000
         Shot "mainmenu"
         if ($Cop) {
-            # The config showed the item at boot: down four to it, the
-            # fifth, under Options (TASKS 68).
+            # The config showed the item at boot: down four to it, the fifth,
+            # under Options.
             for ($i = 0; $i -lt 4; $i++) { Press $VK_G }
             $shown = $true
             Shot "fifth-item"

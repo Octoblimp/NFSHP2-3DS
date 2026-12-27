@@ -4325,7 +4325,7 @@ MUTATIONS = [
     ("u_default", P,
      "    default:\n        return 0;\n    }\n}",
      "    default:\n        return 1;\n    }\n}"),
-    # ---- 12i-1, the roadblocks
+    # ---- the roadblocks
     ("rr_state", P,
      "    if (s->State != ERBS_NONE)\n        return;\n    if (s->SpeechFlags & 1u) {",
      "    if (s->State != ERBS_NONE && 0)\n        return;\n    if (s->SpeechFlags & 1u) {"),

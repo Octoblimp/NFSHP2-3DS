@@ -25,11 +25,11 @@
 //
 //    0  the big race position's grow (HudStartGrowAnimation)
 //    1  the speed's grow (HudStartSpeedAnimation)
-//   10  the score that counts into the total (StartScoreAnimation, 8m-4b)
+//   10  the score that counts into the total (StartScoreAnimation)
 //   11  the score's title
 //   15  WRONG WAY (HudStartWrongWay)
 //
-// and the pursuit meter and the radar use more (8m-4c).
+// and the pursuit meter and the radar use more.
 //
 // Nothing in retail calls HudStartBlink (0x0017d2b0), StartBlink
 // (0x0023b700), DoAnimation(Timer, float) (0x0023ba48), SetVisibility
@@ -41,8 +41,8 @@
 // reads WorldTimer in place of its argument; only the scored DoAnimation
 // reads the timer it is handed.
 //
-// Step 8m-4a. Written up in docs/formats/hud-anim.md; checked on retail's
-// image by tools/hudanim_check.py.
+// Written up in docs/formats/hud-anim.md; checked on retail's image by
+// tools/hudanim_check.py.
 
 #ifndef HUDANIM_H
 #define HUDANIM_H

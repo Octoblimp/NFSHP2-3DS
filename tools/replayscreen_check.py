@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Cross-check 3DS Files/source/replayscreen.c, the screen over an instant
-replay, against the retail image, SLES_507.31 (TASKS 72g-2).
+replay, against the retail image, SLES_507.31.
 
 **The model** is retail's own ReplayScreen run in retail_model.RetailEmu:
 its constructor and destructor (0x001ebda8, 0x001ebf98), the markers

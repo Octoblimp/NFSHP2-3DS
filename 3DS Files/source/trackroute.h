@@ -49,9 +49,9 @@
 // from every point that has one. 0xff in a point's SignNumber means none.
 //
 // Twelve bytes in retail, the demo's eight and a word. The first four are
-// read as a byte, a halfword and a word over the same bytes, spelled out
-// here so the bit numbers are visible. Retail's loader divides the chunk
-// by 12 and every reader steps by 12 (task 36).
+// read as a byte, a halfword and a word over the same bytes, spelled out here
+// so the bit numbers are visible. Retail's loader divides the chunk by 12 and
+// every reader steps by 12.
 typedef struct Signpost {
     uint8_t  NewRoute;  // 0   the route this sign sends you down
     uint8_t  Flags;     // 1   bits 0-2 Sign, 3 Backwards, 4 NoStakeout,
@@ -417,8 +417,8 @@ static inline TrackRoute *trmgr_get_route(TrackRouteManager *m, int n)
     return m->pTrackRoutes[n];
 }
 
-// The replay's pointers into the routes (TASKS 72c), retail's
-// DoPointerSnapshots. Retail's inline DoSnapshot(TrackRoute **, ...) and
+// The replay's pointers into the routes, retail's DoPointerSnapshots.
+// Retail's inline DoSnapshot(TrackRoute **, ...) and
 // DoSnapshot(TrackRoutePoint **, TrackRoute *, ...) (0x001cd748 and
 // 0x001cd730, and their copies) only turn the arguments round; the callers
 // call these.

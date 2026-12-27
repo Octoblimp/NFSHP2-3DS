@@ -553,6 +553,7 @@ static void slideOnPlace(BAnim* a, const BSlideOnScreen* s, float x, float y)
                              (float)(int)x, (float)(int)y);
 }
 
+// Sets up a panel's slide onto its screen; nothing moves yet.
 void banim_slide_on_init(BAnim* a, BSlideOnScreen* s, uint32_t screen,
                          uint32_t object, uint32_t group, uint32_t other)
 {
@@ -572,6 +573,7 @@ void banim_slide_on_init(BAnim* a, BSlideOnScreen* s, uint32_t screen,
     banim_slide_on_appear(a, s);
 }
 
+// Starts the slide from off the right edge to the panel's place.
 void banim_slide_on_appear(BAnim* a, BSlideOnScreen* s)
 {
     BSpline* sp = &s->spline;
@@ -604,6 +606,7 @@ void banim_slide_on_tick(BAnim* a, BSlideOnScreen* s)
 
 // --------------------------------------------------- tHighlightAnimation
 
+// Sets up the bloom that lights the selected item's text.
 void banim_highlight_init(BAnim* a, BHighlightAnim* h, uint32_t screen,
                           uint32_t textObject, int32_t targetColor)
 {
@@ -695,6 +698,7 @@ void banim_highlight_animate(BAnim* a, BHighlightAnim* h)
 
 // ------------------------------------------------------ feAnimAlphaElement
 
+// Sets up a fade of one object, keeping the alpha it was authored with.
 void banim_alpha_init(BAnim* a, BAnimAlpha* e, uint32_t screen,
                       uint32_t object)
 {
@@ -717,6 +721,7 @@ void banim_alpha_init(BAnim* a, BAnimAlpha* e, uint32_t screen,
     }
 }
 
+// Shows the object at `scale` of its own alpha.
 void banim_alpha_set_scale(BAnim* a, BAnimAlpha* e, float scale)
 {
     if (!e->exists || !a->hooks.setAlpha) return;
@@ -856,6 +861,7 @@ void banim_blurb_release(BAnim* a, BBlurb* b)
 
 // ------------------------------------------------------------- SelectionSet
 
+// An empty selection of items for a screen.
 void bsel_init(BAnim* a, BSelSet* s, uint32_t screen)
 {
     (void)a;
@@ -881,6 +887,7 @@ static void selSetVisible(BAnim* a, BSelSet* s, uint32_t object, int visible)
     a->hooks.setVisible(a->hooks.user, s->screen, object, visible);
 }
 
+// Adds `n` items to the selection, each shown as not selected.
 void bsel_add_items(BAnim* a, BSelSet* s, const uint32_t* hashes, int n)
 {
     for (int i = 0; i < n; i++) {
@@ -895,6 +902,7 @@ void bsel_add_items(BAnim* a, BSelSet* s, const uint32_t* hashes, int n)
     }
 }
 
+// Makes `object` the selected item and marks it so.
 void bsel_set_current(BAnim* a, BSelSet* s, uint32_t object)
 {
     uint32_t next = 0;

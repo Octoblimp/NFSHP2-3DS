@@ -8,10 +8,10 @@
 //                                                     inner, 0x00144ed0, is
 //                                                     the renderer's)
 //
-// bpopup.c has the same on the flow's BUI screens, for the frontend's
-// popups and the end of the race's screens. This one works on flailer.c's
-// chunks, as the HUD's are. Slice RE-2c, for the race-over overlay
-// (raceovermsg.c). docs/formats/race-over-overlay.md has the decode.
+// bpopup.c has the same on the flow's BUI screens, for the frontend's popups
+// and the end of the race's screens. This one works on flailer.c's chunks, as
+// the HUD's are. The race-over overlay uses it (raceovermsg.c).
+// docs/formats/race-over-overlay.md has the decode.
 
 #ifndef FLAILERWRAP_H
 #define FLAILERWRAP_H

@@ -66,6 +66,7 @@ int drivinglocation_are_we_in_a_relaxed_switch(const DrivingLocation *d)
     return 0.0f < drivinglocation_get_num_seconds_left_in_relaxed_switch(d);
 }
 
+// Saves or restores the location for a replay snapshot.
 void drivinglocation_do_snapshot(DrivingLocation *d, ReplaySnapshot *s)
 {
     // 0x00239cf0. The point is found again in the route just restored.

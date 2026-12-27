@@ -2,10 +2,9 @@
 // 0x002315cc): teleport checks, collision tests, top speeds, angles and
 // cubics. CarInRecentCollision is here for CopDriver, GetForwardTrackDistance
 // and IsTeleportLocationClear for the track graph, and CanTeleport and
-// CarCausedRecentCollision for the cops' logic (12g-2), DidTheseCarsCollide
-// for the chase's (12g-3), and RotateVector (12k-2) and MakeRelativeAngle
-// (12k-4a) for the helicopter; the rest come with the chases. GetTopSpeed
-// is pursuit.c's, its only caller's.
+// CarCausedRecentCollision for the cops' logic, DidTheseCarsCollide for the
+// chase's, and RotateVector and MakeRelativeAngle for the helicopter; the
+// rest come with the chases. GetTopSpeed is pursuit.c's, its only caller's.
 
 #ifndef COPUTIL_H
 #define COPUTIL_H

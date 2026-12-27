@@ -1,5 +1,5 @@
-// eastereggs -- TheEasterEggs, the main menu's code reader, and its 78
-// cheat codes (TASKS 50).
+// eastereggs -- TheEasterEggs, the main menu's code reader, and its 78 cheat
+// codes.
 //
 // New in retail (the demo has no such class), and unnamed: the ELF has no
 // symbols for it, so every name here is the port's. There is one object,

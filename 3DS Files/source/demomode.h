@@ -4,15 +4,14 @@
 //   StartDemoMode__Fv                       0x0016ecd8  120 bytes
 //   FrontendDatabase::StartDemoMode(int)    0x00184d48  152 bytes
 //
-// TASKS 72h-2b. Half a minute idle on the title or the main menu, and
-// ConsiderStartDemoMode (gameflow.c) loads one of TheDemoModeReplay's
-// files (dmreplay.h) and then calls StartDemoMode, which picks a track and
-// sets up a race of four AI cars on it. StartRace (fredrace.c) then puts
-// the replay's own race over it, and the race coordinator's demo states
-// (rcdemo.h) play it. On the 3DS there is no replay to load unless
-// "DemoReplays 1" (configitems.h), and the race is the AI's. The first two
-// are frontend.cpp's.
-// docs/formats/replay.md has the decode.
+// Half a minute idle on the title or the main menu, and ConsiderStartDemoMode
+// (gameflow.c) loads one of TheDemoModeReplay's files (dmreplay.h) and then
+// calls StartDemoMode, which picks a track and sets up a race of four AI cars
+// on it. StartRace (fredrace.c) then puts the replay's own race over it, and
+// the race coordinator's demo states (rcdemo.h) play it. On the 3DS there is
+// no replay to load unless "DemoReplays 1" (configitems.h), and the race is
+// the AI's. The first two are frontend.cpp's. docs/formats/replay.md has the
+// decode.
 
 #ifndef DEMOMODE_H
 #define DEMOMODE_H

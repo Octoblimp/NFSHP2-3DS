@@ -10,11 +10,10 @@
 // FrontendDatabase::StartRace, which asks the game flow to leave the
 // frontend for the track. There is no setup screen in between.
 //
-// Retail's is not the demo's (0x00203ae0, which bscreens.c carried until
-// 11g-2): it starts from RaceParameters::InitWithDefaults, puts the player
-// last on the grid (start position NumAICars + 1, the demo's 2 or 8),
-// takes the time of day and the direction from the track pick, assigns the
-// car, and starts the race.
+// Retail's is not the demo's (0x00203ae0): it starts from
+// RaceParameters::InitWithDefaults, puts the player last on the grid (start
+// position NumAICars + 1, the demo's 2 or 8), takes the time of day and the
+// direction from the track pick, assigns the car, and starts the race.
 //
 // docs/formats/quick-race.md has the decode.
 

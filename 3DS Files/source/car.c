@@ -1,23 +1,19 @@
-// car -- Car.obj, slices one to three.
+// car -- Car.obj: the car's own methods that need little beyond the car.
 //
 // Thirty-four of Car's eighty methods make no call outside the class.
 // That is not the same as "can be written today": the count is of `jal`
 // targets, so a method whose only calls are to other Car methods lands
 // there even when one of those is itself blocked.
 //
-// Slice one was the seventeen of the thirty-four that touch nothing but
-// Car. Slice two adds the vtable seam (vtable.h) and, with it, the nine
-// methods that only dispatch through a controller, driver, sound or
-// collision body; the three that read one field of a class Car points at;
-// and the draft, both overloads, with the static initialiser that builds
-// its tables. Thirty of the thirty-four are here now. The four that are
-// not are listed at the bottom with what each is waiting for, so the next
-// slice does not have to re-derive the dependency graph.
+// First the methods that touch nothing but Car; then the ones that only
+// dispatch through a controller, driver, sound or collision body (vtable.h),
+// the three that read one field of a class Car points at, and the draft, with
+// the static initialiser that builds its tables. The ones in other files are
+// listed at the bottom.
 //
-// Slice three is seven that do call out of the class, into code that was
-// already ported: where the other cars are (left, right, relative, in
-// front), the post-collision yaw boost, IsDrifting, and ComputeFakeRPM with
-// the smooth<float> it calls.
+// Last, seven that call out of the class: where the other cars are (left,
+// right, relative, in front), the post-collision yaw boost, IsDrifting, and
+// ComputeFakeRPM with the smooth<float> it calls.
 //
 // Layout, enums, globals and every prototype: car.h. Cross-check:
 // tools/car_check.py. Write-up: docs/formats/car.md.
@@ -54,9 +50,8 @@
 // other is a no-op that tools/car_check.py records as such.
 //
 // What is a different float is 0x3983126e, one ulp down, which is what a
-// hand-typed 0.00024999999f gives. That one is separated by the two boundary
-// fixtures in the transcript -- [blink tick] and [honk tick] -- because
-// nothing else in the slice is sensitive to a single ulp of the tick.
+// hand-typed 0.00024999999f gives. Only the [blink tick] and [honk tick]
+// fixtures notice the difference.
 #include "realtime.h"
 
 #define CAR_TICK_SECONDS 0.000250000012f
@@ -283,8 +278,8 @@ void car_honk_and_or_blink_headlights(Car *c, float onDuration,
 
 // -------------------------------------------------------------- the wipers
 
-// 0x001319c0. Integer frames, not seconds, and the only method in this slice
-// that reads WorldTimeFrames rather than WorldTimer.
+// Counts integer frames, not seconds (0x001319c0): the only method here that
+// reads WorldTimeFrames rather than WorldTimer.
 //
 // The shape is a window merge. `WiperOnTime` and `WiperOffTime` are a
 // half-open window of frames during which the wipers run; a new request
@@ -350,9 +345,7 @@ void car_turn_wipers_on_for_duration(Car *c, int32_t on, int32_t off)
 // image -- and it is one of the six Car methods the compiler emitted
 // outside Car.obj.
 //
-// It is not among the thirty-four, because CarState::WorldToCar is outside
-// the class. It is here anyway: the callee has been ported since the
-// CarState slice, so nothing is stood in for.
+// CarState::WorldToCar is outside the class, but the call is the real one.
 void car_world_to_car(Car *c, bVector2 *out, const bVector2 *in)
 {
     carstate_world_to_car2(&c->State, out, in);
@@ -417,6 +410,7 @@ static void set4(bVector4 *v, float x, float y, float z, float w)
     v->w = w;
 }
 
+// Builds the drafting tables.
 void car_static_init(void)
 {
     // (speed, factor) -- and CalculateDraftFactor also reads two of these
@@ -646,8 +640,7 @@ float car_get_amount_out_of_bounds(Car *c)
 // both floats from one `lui 0x3f80`, copied to f13, and the short in a1,
 // zeroed in the delay slot of the null test.
 //
-// BaseCarSound is opaque to the port until task 29; its first base is
-// Sound3d at offset 0, and this is Sound3d's vptr.
+// Sound3d's vptr: BaseCarSound's first base is Sound3d, at offset 0.
 void car_update_sound(Car *c)
 {
     BaseCarSound *snd = c->pBaseCarSound;
@@ -799,10 +792,9 @@ float car_get_tracked_acceleration(Car *c)
 
 // ---------------------------------------------- where the other cars are
 //
-// Slice three. Every method from here to the fake engine calls out of the
-// class, and every callee is already ported: CarState::WorldToCar and
-// GetYaw, bNormalize, Graph::GetValue, and bToPolar, which came into
-// bmath.c for IsCarInFront.
+// From here to the fake engine, every method calls out of the class:
+// CarState::WorldToCar and GetYaw, bNormalize, Graph::GetValue, and bmath.c's
+// bToPolar for IsCarInFront.
 
 #define CAR_RELATIVE_FAR 999.0f         // gp-32032, 0x4479c000
 #define CAR_DRIFT_YAW    0.13f          // gp-31904, 0x3e051eb8
@@ -1032,12 +1024,10 @@ void car_compute_fake_rpm(Car *c)
 // What is NOT here, and what each one waits on. Measured from the listing,
 // not guessed.
 //
-// Thirty of the thirty-four no-outside-call methods are in this file: the
-// seventeen of slice one, nine dispatchers, the three borrowed-field reads
-// above, and CalculateDraftFactor's no-argument form. Three more are in
-// files of their own, for what they link: SetToPhysicsMode and
-// SetFrictionBoost in carmodes.c, with the movers SetMovementMode builds,
-// and PutFlatOnTrack in cartrack.c, with the topology. The one left:
+// Three more methods that call nothing outside the class are in files of
+// their own, for what they link: SetToPhysicsMode and SetFrictionBoost in
+// carmodes.c, with the movers SetMovementMode builds, and PutFlatOnTrack in
+// cartrack.c, with the topology. The one left out:
 //
 //   DoWheelForces       `if (pPlayer) CalcForceParameters(...)`, and that
 //                       is the force-feedback method: six
@@ -1048,20 +1038,12 @@ void car_compute_fake_rpm(Car *c)
 // 30 + 3 + 1 = 34, and the arithmetic closing is the check that the groups
 // are a partition and not overlapping lists.
 //
-// Of the forty-six that call out of the class directly, nine are here:
-// CalculateDraftFactor(Car *), whose calls are Graph and Table;
-// car_world_to_car, whose `j` leaves the class for CarState::WorldToCar;
-// and slice three's seven, whose callees are CarState, bNormalize, Graph,
-// bToPolar and smooth<float>. Twenty-six more are in files of their own,
+// The methods that call out of the class are mostly in files of their own,
 // for what they link: carmodes.c, cartrack.c, carreset.c, carmove.c,
-// carrace.c, careffects.c, carfinish.c; carinit.c, which has the
-// constructor, the destructor and CloseRenderInfo, from retail;
-// carrenderinfo.c, which has InitRenderInfo; and shake.c, which has
-// MaybeCameraShake. Retail's DoSnapshot is in carsnap.c. The rest are
-// left: TriggerEvents, the AnimatedDriver pair, DamageAbove and DamageCap,
-// TriggerEffect, SwitchSkin and the three force-feedback and rumble
-// methods besides DoWheelForces and MaybeCameraShake. docs/formats/car.md
-// keeps the tally.
+// carrace.c, careffects.c, carfinish.c, carevents.c; carinit.c, which has the
+// constructor, the destructor and CloseRenderInfo; carrenderinfo.c, which has
+// InitRenderInfo; shake.c, which has MaybeCameraShake; and carsnap.c, which
+// has retail's DoSnapshot. docs/formats/car.md keeps the tally.
 //
 // The eighty are the whole class. Seventy-four are in Car.obj; the other
 // six were emitted in other objects, car_world_to_car and car_print_above

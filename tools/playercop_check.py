@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Cross-check 3DS Files/source/playercop.c, Be A Cop's player cop (12m-1)
-and the manager's BeACopThink (12m-2), against the retail image,
-SLES_507.31, run in mipsemu.
+"""Cross-check 3DS Files/source/playercop.c, Be A Cop's player cop and the
+manager's BeACopThink, against the retail image, SLES_507.31, run in mipsemu.
 
 **The model** is retail's own code: tPlayerCop's Think (0x0022d5c8),
 ChangeChaseTarget (0x0022d700) and SelectCarToChase (0x0022d898),

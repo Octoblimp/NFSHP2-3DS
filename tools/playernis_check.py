@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Cross-check 3DS Files/source/playernis.c, a player's NIS and game state
-(12l-2), against the retail image, SLES_507.31, run in mipsemu.
+"""Cross-check 3DS Files/source/playernis.c, a player's NIS and game state,
+against the retail image, SLES_507.31, run in mipsemu.
 
 **The model** is retail's own code: Player's CreateRandomNisArray
 (0x00181a28), PlayNextNis (0x00176308), ServiceNis (0x00176530),

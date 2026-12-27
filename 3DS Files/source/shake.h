@@ -16,8 +16,8 @@
 // one. At 17 steps over the duration, it is on for nine of them.
 //
 // The rumble half (tRumbler, PortRumble and its seven envelopes) drives the
-// pad's motors and is not ported. The replay's SnapshotCameraShakers is
-// (TASKS 72d), though nothing in retail calls it.
+// pad's motors and is not ported. The replay's SnapshotCameraShakers is,
+// though nothing in retail calls it.
 //
 // Retail's only changes here are ApplyCameraShake's slow-motion test,
 // MaybeCameraShake's Player offsets, and a reset and a tShaker constructor

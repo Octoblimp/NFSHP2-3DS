@@ -397,9 +397,6 @@ void banim_highlight_set_item(BAnim* a, BHighlightAnim* h, uint32_t item);
 void banim_highlight_force_start(BAnim* a, BHighlightAnim* h);
 void banim_highlight_animate(BAnim* a, BHighlightAnim* h);
 
-// bSin used to live here as banim_bsin, because the bloom's easing is the
-// only thing in the frontend that calls it and bMath had not been ported
-// yet. It is bmath.h's bSinF now; banim.c includes that.
 
 // ------------------------------------------------------ feAnimAlphaElement
 

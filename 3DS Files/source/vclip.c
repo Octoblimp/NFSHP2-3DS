@@ -1419,7 +1419,7 @@ VCVoronoiPlane *vcpoly_new_voronoi_planes(VCPolyhedron *p, int32_t n)
     return r;
 }
 
-// 0x001c9178.
+// Adds a vertex to a shape, or NULL when it is full (0x001c9178).
 VCVertex *vcpoly_new_vertex(VCPolyhedron *p, const bVector3 *pos,
                             int32_t n, VCVoronoiPlane *planes)
 {
@@ -1461,7 +1461,7 @@ VCEdge *vcpoly_new_edge(VCPolyhedron *p, const bVector3 *dir, int32_t n,
     return e;
 }
 
-// 0x001c9288.
+// Adds a face to a shape, or NULL when it is full (0x001c9288).
 VCFace *vcpoly_new_face(VCPolyhedron *p, const bVector3 *normal, float d,
                         int32_t n, VCVoronoiPlane *planes)
 {
@@ -1535,7 +1535,7 @@ uint32_t vcpoly_get_feature_code(VCPolyhedron *p, VCFeature *f)
     }
 }
 
-// 0x001c99a8.
+// The vertex, edge or face a code stands for (0x001c99a8).
 VCFeature *vcpoly_get_feature(VCPolyhedron *p, uint32_t code)
 {
     uint32_t idx;

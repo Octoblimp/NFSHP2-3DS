@@ -136,7 +136,8 @@ def script():
     s += screen_objects()
     s += ["btc|2|0|1|0|1", "cars|1", "police|1", "fin|0",
           "elapsed|%#x" % fbits(1.0 / 60)]
-    # The defaults, the photo's: Catch-up On, Traffic Minimum, Damage On.
+    # The defaults, as retail shows them: Catch-up On, Traffic Minimum, Damage
+    # On.
     s += [msg(11, SCREEN), "rdump", TICK, "rdump", "fin|1", TICK, "rdump"]
     s += [msg(4, MENUITEM[1]), "rdump", TICK, "rdump"]
     # Catch-up both ways, and a row that is not there.

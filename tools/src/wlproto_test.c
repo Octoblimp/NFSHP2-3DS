@@ -20,7 +20,7 @@
 //     message came;
 //   - a send is refused exactly when the window or the unreliable queue
 //     is full, or the message is too long;
-//   - a peek (wl_link_peek, TASKS 37f) is the message the next read
+//   - a peek (wl_link_peek) is the message the next read
 //     takes, and leaves it there;
 //   - a damaged packet changes nothing but the malformed count: one made
 //     from a real packet with each framing rule broken in turn and its

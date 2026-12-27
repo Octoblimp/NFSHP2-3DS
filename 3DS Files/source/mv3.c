@@ -229,6 +229,7 @@ uint32_t mv3_get_bits(Mv3Bits* b, unsigned n)
     return take(b, n);
 }
 
+// Reads one block's coefficients from the bit stream.
 void mv3_decompress(Mv3Bits* bits, int16_t* out, uint32_t count)
 {
     // The reader in a local, so that it lives in registers: through `bits`
@@ -540,6 +541,7 @@ static void point(uint8_t* base, uint32_t area, uint8_t** y, uint8_t** u,
     *vects = (int16_t*)(base + 3 * (size_t)area);
 }
 
+// Makes a decoder for a frame size.
 int mv3_init(Mv3Codec* m, int width, int height)
 {
     size_t ysize;
@@ -574,6 +576,7 @@ int mv3_init(Mv3Codec* m, int width, int height)
     return MV3_OK;
 }
 
+// Frees the decoder's planes.
 void mv3_free(Mv3Codec* m)
 {
     free(m->planes);
@@ -881,6 +884,7 @@ static ChromaBytes kBlueBytes[256];
 
 static inline uint32_t pos_part(int32_t x) { return x > 0 ? (uint32_t)x : 0; }
 
+// Builds the tables that turn a pixel's YUV into a texel.
 static void build_texel_tables(void)
 {
     int i;

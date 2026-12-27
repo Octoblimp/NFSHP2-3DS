@@ -30,6 +30,7 @@ static void unported(const char *name)
     abort();
 }
 
+// Starts the manager with no barrels.
 BarricadeManager *barricademanager_construct(BarricadeManager *b)
 {
     int32_t i;

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Cross-check 3DS Files/source/trackmap.c, the minimap (steps 8m-6a,
-8m-6b and 8m-6c), against the retail image, SLES_507.31.
+"""Cross-check 3DS Files/source/trackmap.c, the minimap, against the retail
+image, SLES_507.31.
 
 **The model** is retail's own: InitTrackMapModeInfo (0x001bd1f8), the
 constructor (0x001babb8), GetAngle (0x001bb678) with EvalCubic
@@ -40,30 +40,28 @@ other movers and the drive camera, each race stage, look backs and eased
 directions about the 0.001 test; and eases GetAngle through a turning
 camera and every mode, with time steps from none to a wrap.
 
-For 8m-6b it tests points against lines, on them and either side; takes
-centroids; projects point sets in each drawn mode and under hand-set
-tilts, distances, places (loaded without their sign) and heights, fading
-to both saturations; clips quads inside, outside, across one edge and two,
-around the box, exactly on it, as an octagon, with ties for the top point
-about 0.001, both windings and sixty seeded random convex quads, in each
-mode's box and hand-set ones, with UVs, colours, layers and textures; draws
-the frame and the backing in each mode and with IsDrawn and HasBorder set
-by hand; and draws the map in every mode from several places and turns,
-zoomed to a pursued car at several distances, without scrolling, at
-hand-set alphas, heights and view distances, without a map texture and
-under a second calibration. Only convex quads are clipped: retail's
-buffers hold the eight points those can make.
+For the drawing it tests points against lines, on them and either side; takes
+centroids; projects point sets in each drawn mode and under hand-set tilts,
+distances, places (loaded without their sign) and heights, fading to both
+saturations; clips quads inside, outside, across one edge and two, around the
+box, exactly on it, as an octagon, with ties for the top point about 0.001,
+both windings and sixty seeded random convex quads, in each mode's box and
+hand-set ones, with UVs, colours, layers and textures; draws the frame and the
+backing in each mode and with IsDrawn and HasBorder set by hand; and draws the
+map in every mode from several places and turns, zoomed to a pursued car at
+several distances, without scrolling, at hand-set alphas, heights and view
+distances, without a map texture and under a second calibration. Only convex
+quads are clipped: retail's buffers hold the eight points those can make.
 
-For 8m-6c it tests points against polygons of none to eight sides, inside,
-outside, on their edges and corners and level with them; draws markers in
-every mode, in and out of the box, about several centres and turns, with
-and without scrolling, at hand-set view distances, sizes, turns, colours,
-layers and textures; and renders the map with nothing to render, with no
-world or race, in every mode, through each way to Be The Cop's targeting
-and each way out of it, with the AI's cars and the cops drawn, hidden and
-pursued, the roadblocks in and out of the pursuits, a ghost turned and
-still, one player and two in both orders, cop cars, a pursued player, and
-loops and point to points.
+For the markers it tests points against polygons of none to eight sides,
+inside, outside, on their edges and corners and level with them; draws markers
+in every mode, in and out of the box, about several centres and turns, with and
+without scrolling, at hand-set view distances, sizes, turns, colours, layers
+and textures; and renders the map with nothing to render, with no world or
+race, in every mode, through each way to Be The Cop's targeting and each way
+out of it, with the AI's cars and the cops drawn, hidden and pursued, the
+roadblocks in and out of the pursuits, a ghost turned and still, one player and
+two in both orders, cop cars, a pursued player, and loops and point to points.
 
     python tools/trackmap_check.py
     python tools/trackmap_check.py --mutate [--only a,b]
@@ -377,7 +375,7 @@ def scenario_angle():
     return s
 
 
-# ---- 8m-6b
+# ---- the drawing
 
 def scenario_side():
     lines = [((0.0, 0.0), (1.0, 0.0)), ((22.0, 193.0), (122.0, 193.0)),
@@ -645,7 +643,7 @@ def scenario_drawmap():
     return s
 
 
-# ---- 8m-6c
+# ---- the markers
 
 def octagon(cx, cy, r):
     return [(cx + r * math.cos(k * math.pi / 4 + 0.3),

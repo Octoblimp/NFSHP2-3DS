@@ -107,6 +107,7 @@ void bSetSlotPoolPrintf(BSlotPoolPrintf fn)
 #if defined(__GNUC__)
 __attribute__((format(printf, 1, 2)))
 #endif
+// A line for the pool's printf hook, when there is one.
 static void bsp_printf(const char* fmt, ...)
 {
     char    buf[192];

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Cross-check 3DS Files/source/drivingchoice.c, the choices an AI car
-makes about where to drive and the walk along the route that fills its
-drive target (step 11b-2), and Race::GracePeriodIsActive in racecore.c,
-against the retail image itself, run in mipsemu.
+"""Cross-check 3DS Files/source/drivingchoice.c, the choices an AI car makes
+about where to drive and the walk along the route that fills its drive target,
+and Race::GracePeriodIsActive in racecore.c, against the retail image itself,
+run in mipsemu.
 
 The model is the image. DrivingChoice's GetChoiceType (0x00241c00),
 GetDrivingLine (0x00241c20), SetChoice with a type (0x00241cf8), with a
@@ -23,37 +23,33 @@ AddPointToTarget and GetRouteAndRoutePoint. The harness
 (tools/src/drivingchoice_test.c) runs the port over the same script, and
 the two transcripts are diffed.
 
-Later steps check more in the same way. Step 11b-3 adds BuildDriveTarget
-and the way round a car. Step 11b-4a adds CarCollisionPredict
-(carcollisionpredict.c). Step 11b-4b adds IsDriveable, TryChoice,
+More is checked in the same way: BuildDriveTarget and the way round a car;
+CarCollisionPredict (carcollisionpredict.c); and IsDriveable, TryChoice,
 MakeNewChoice and TryToDriveAroundCar, over retail's own EstimateScore.
-EstimateScore's distances are carried from one call to the next, as the
-port's static array keeps them (EST_ENTRY). Step 11d-1 adds the five
-small AI actions of aiactions.c (JustDrive, Draft, NudgeCar, Block and
-AccidentRecovery) over retail's own AIAction base. They are run one at a
-time in a slot at AB, through retail's vptrs, over a DrivingInformation
-at INFO copied from the script's list, location and choice (the "@"
-ops). Four more stubs serve them: the slot pool (bNewSlotPool,
-bDeleteSlotPool, bOMalloc and bFree), DestoryTargetMarkers,
-TopologyCoordinate::GetElevation (0x00152070), which answers the
-script's normal under the car, and Car::PleaseResetMeLater (0x00133070).
-Step 11d-2 adds Pass and AvoidCars, with one more stub: the
-GetDriverNumber of a test CarDriver table at DVT, which every car's driver
-has, answering the car's DriverNumber. Step 11d-3a adds PullOver and
-IJustGotHit. CalculateMaxAcceleration (0x001cce50) and
-CalculateMaxDeceleration run as shipped over each car's type info (its
-mass, grip, downforce, drag and limiter), a ride info of car type 0 and
-a two-entry acceleration table for that type. PullOver's score reads the
-chopper (World+24), the cop manager's cops and the players, and both
-walk my car's collisions through three more stubs:
-CollisionBody::GetCollision (0x001d6f38), Collision::IsTwoCarCollision
-(0x0021eb20) and Collision::GetCollidingCars (0x0021eb48), which answer
-the script's collisions for the car whose body it is.
+EstimateScore's distances are carried from one call to the next, as the port's
+static array keeps them (EST_ENTRY). So are the five small AI actions of
+aiactions.c (JustDrive, Draft, NudgeCar, Block and AccidentRecovery) over
+retail's own AIAction base. They are run one at a time in a slot at AB, through
+retail's vptrs, over a DrivingInformation at INFO copied from the script's
+list, location and choice (the "@" ops). Four more stubs serve them: the slot
+pool (bNewSlotPool, bDeleteSlotPool, bOMalloc and bFree), DestoryTargetMarkers,
+TopologyCoordinate::GetElevation (0x00152070), which answers the script's
+normal under the car, and Car::PleaseResetMeLater (0x00133070). Pass and
+AvoidCars need one more stub, the GetDriverNumber of a test CarDriver table at
+DVT, which every car's driver has, answering the car's DriverNumber. For
+PullOver and IJustGotHit, CalculateMaxAcceleration (0x001cce50) and
+CalculateMaxDeceleration run as shipped over each car's type info (its mass,
+grip, downforce, drag and limiter), a ride info of car type 0 and a two-entry
+acceleration table for that type. PullOver's score reads the chopper
+(World+24), the cop manager's cops and the players, and both walk my car's
+collisions through three more stubs: CollisionBody::GetCollision (0x001d6f38),
+Collision::IsTwoCarCollision (0x0021eb20) and Collision::GetCollidingCars
+(0x0021eb48), which answer the script's collisions for the car whose body it
+is.
 
 Three stubs, each of which prints a line, so the two sides must ask them
 the same questions in the same order:
-  AICarController::SignPostDecision (0x00191de0), which the port reaches
-    through gAISignPostDecisionFn until step 11e, answers the script's
+  AICarController::SignPostDecision (0x00191de0), which the port reaches through gAISignPostDecisionFn, answers the script's
     take-or-not for the sign, and writes the script's line, if any, to the
     line it is handed;
   Car::GetRoutePoint (0x001332d8) answers the script's point for the car;
@@ -148,7 +144,7 @@ SMOOTH = 0x00244ea0
 # the model runs with the EE's divide, and no other site may take it.
 SMOOTH_DIV = 0x00245050
 
-# CarCollisionPredict (step 11b-4a).
+# CarCollisionPredict.
 WHO = 0x001e5e60
 WILL = 0x001e60a0
 STOPPED = 0x001e6010
@@ -160,7 +156,7 @@ OVERLAP = 0x001e6ac0
 # when a car is at its next point.
 WILL_DIVS = {0x001e65ec, 0x001e65f4}
 
-# Choosing a new choice (step 11b-4b).
+# Choosing a new choice.
 IS_DRIVEABLE = 0x00241ff8
 TRY_CHOICE = 0x002428d0
 MAKE_NEW = 0x00242170
@@ -290,7 +286,7 @@ ROUTES = 0x01100000
 ROUTE_STRIDE = 0x20000
 NROUTES = 6
 
-# Step 11d-1's: the five actions' constructors and static CalculateScores,
+# The five actions' constructors and static CalculateScores,
 # AIAction::UpdateStatus, AccidentRecovery's SortOfParallelToTrack, and the
 # three they reach that are stubbed.
 ACT_CTORS = {"jd": 0x001c73c0, "dr": 0x001c7690, "nc": 0x001c8028,
@@ -306,10 +302,9 @@ AR_PARALLEL = 0x001ca2f0
 GET_ELEVATION = 0x00152070        # TopologyCoordinate::GetElevation
 RESET_LATER = 0x00133070          # Car::PleaseResetMeLater
 POOL_FREE = 0x00257ca0            # bSlotFree, which AIAction's delete reaches
-# Step 11d-2's: Pass's SideOfCarIsOkay, AvoidCars' GetCarToAvoid, the test
-# CarDriver table with its stubbed GetDriverNumber, and where the two
-# scores' outs go: the car, the choice (+16), the seconds (+32), okay (+36)
-# and the side used (+40).
+# Pass's SideOfCarIsOkay, AvoidCars' GetCarToAvoid, the test CarDriver table
+# with its stubbed GetDriverNumber, and where the two scores' outs go: the car,
+# the choice (+16), the seconds (+32), okay (+36) and the side used (+40).
 SIDE_OK = 0x001c7e28
 GET_CAR_TO_AVOID = 0x001ca9e8
 DVT = 0x010b3000
@@ -338,14 +333,14 @@ ACT_FIELDS = {"can": 0, "exp": 4, "dt": 8, "st": 12, "pt": 560, "ds": 564,
               "t608": 608, "r612": 612, "o616": 616, "o620": 620,
               "o624": 624, "o628": 628, "o632": 632}
 
-# Step 11d-3a's. The three Collision calls, stubbed, and each car's
+# PullOver and IJustGotHit: the three Collision calls, stubbed, and each car's
 # collisions they answer from: whether two cars', and its two cars.
 GET_COLLISION = 0x001d6f38        # CollisionBody::GetCollision
 IS_TWO_CAR = 0x0021eb20           # Collision::IsTwoCarCollision
 COLLIDING_CARS = 0x0021eb48       # Collision::GetCollidingCars
 COLLS = 0x010b5000
 NCOLLS = 4
-COLL_STRIDE = 64                  # 11d-3b's time at 8 and contact at 32
+COLL_STRIDE = 64                  # The collision's time at 8 and its contact at 32.
 B_NCOLL = 18                      # CollisionBody's NumCollisions, a byte
 # PullOver's CalculatePointsToDrive, whose choice at sp+0 of its 720-byte
 # frame retail never clears past the timeout: a location whose line gives
@@ -377,13 +372,13 @@ C_RIDE = 16
 C_BOOST = 992
 C_LIGHTS = 2056                   # the cop lights' word
 DRV_SKILL = 3                     # DriverInfo's SkillLevel, a byte
-# Step 11d-3b's. Each car's controller's test table, whose FindWhereIAm
-# is a stub; the drivers' ClearSteeringMemory and GetSteerToPoint, stubbed
-# in their table, and each car's point to steer to; each car's distance
+# GetUnstuck and AvoidRoadBlock. Each car's controller's test table, whose
+# FindWhereIAm is a stub; the drivers' ClearSteeringMemory and GetSteerToPoint,
+# stubbed in their table, and each car's point to steer to; each car's distance
 # round the track (the track's length is "G TLEN"); a collision's time and
-# contact point; GetUnstuck's AreWeStuckBehindSomeone; and the cop
-# manager's pursuits (PursuitList at 44, each pursuit's links at 0 and its
-# roadblock at 20) and their roadblocks, at retail's offsets.
+# contact point; GetUnstuck's AreWeStuckBehindSomeone; and the cop manager's
+# pursuits (PursuitList at 44, each pursuit's links at 0 and its roadblock at
+# 20) and their roadblocks, at retail's offsets.
 CVT = 0x010b3300
 CVT_BYTES = 0x80
 CVT_FWIA = 72
@@ -571,7 +566,7 @@ def route_at(k):
 # z idx from to in       DoSmoothOffsetChange
 # M side                 MakeDriveTargetParallelToCar
 #
-# CarCollisionPredict's (step 11b-4a). Set up, and echoed:
+# CarCollisionPredict's. Set up, and echoed:
 # A k ax ay vz ang mn mx car k's acceleration, its velocity's z, its angle
 #                        and its collision body's box (three words each)
 # Z k c                  car k's controller leaves out car c (-1 NULL)
@@ -590,7 +585,7 @@ def route_at(k):
 # 7 max z                WhoWillThisDriveTargetHit; z's 1 makes the
 #                        location NULL
 #
-# Choosing a new choice (step 11b-4b), each dumping what it leaves after
+# Choosing a new choice, each dumping what it leaves after
 # it: the car the list's car leaves out, and the world's
 # CollisionPredictionID and PotentialDriveTargetID.
 # 8 pref m max           IsDriveable of the choice into the target
@@ -1678,7 +1673,7 @@ def s_back(rnd):
     return ops
 
 
-# ------------------------------------------- CarCollisionPredict (11b-4a)
+# ------------------------------------------- CarCollisionPredict
 
 
 def bam_of(a):
@@ -2235,7 +2230,7 @@ def s_stopped(rnd):
     return ops
 
 
-# ---------------------------------------- choosing a new choice (11b-4b)
+# ---------------------------------------- choosing a new choice
 
 
 def boxed(rnd, w, k):
@@ -2563,7 +2558,7 @@ def s_tie():
     ops[k] = " ".join(f)
     return ops
 
-# Step 11d-1's.
+# The five small actions.
 N_ACTIONS = 120
 ACT_KINDS = ("jd", "jd", "dr", "dr", "nc", "bl", "ar", "ar")
 # WorldTimer's ticks after the last time stored, either side of the edges:
@@ -2840,7 +2835,7 @@ def s_act_edges(rnd):
     return ops
 
 
-# Step 11d-2's.
+# Pass and AvoidCars.
 N_PASS_AVOID = 50
 # WorldTimer's ticks after a time the action stored, either side of its
 # edges: AvoidCars' re-evaluation every 0.3 s (1200), its least lifetime of
@@ -3327,7 +3322,7 @@ def s_pa_edge(rnd, kind):
     return ops
 
 
-# Step 11d-3a's.
+# PullOver and IJustGotHit.
 N_PULL_HIT = 40
 # WorldTimer's ticks after a time the action stored, either side of its
 # edges: IJustGotHit's re-evaluation every 0.2 s (800), PullOver's every
@@ -4127,7 +4122,7 @@ def s_ph_gap(rnd, kind):
     return ops
 
 
-# ------------------------------------------------------- step 11d-3b's
+# ------------------------------------------------------- GetUnstuck and AvoidRoadBlock
 
 N_UNSTUCK = 40
 # WorldTimer's ticks after a time the action stored, either side of its
@@ -4889,7 +4884,7 @@ def script():
     for c in (0.09, 0.105, 0.11, 0.115, 0.125, 0.13, 0.3):
         for sgn in (1, -1):
             sc.append(s_bend(rnd, c, sgn))
-    # Step 11b-3's, after the rest so that theirs draw what they drew.
+    # BuildDriveTarget's, after the rest so that theirs draw what they drew.
     for _ in range(8):
         sc.append(s_around(rnd))
         sc.append(s_pieces(rnd))
@@ -4897,7 +4892,7 @@ def script():
         sc.append(s_sign_pass(rnd))
     for _ in range(6):
         sc.append(s_back(rnd))
-    # Step 11b-4a's.
+    # CarCollisionPredict's.
     for _ in range(10):
         sc.append(s_predict(rnd))
     for _ in range(3):
@@ -4906,7 +4901,7 @@ def script():
         sc.append(s_meet(rnd))
     for _ in range(2):
         sc.append(s_stopped(rnd))
-    # Step 11b-4b's.
+    # The new choice's.
     for _ in range(N_CHOOSE):
         sc.append(s_choose(rnd))
     for _ in range(N_JAM):
@@ -4914,18 +4909,18 @@ def script():
     for _ in range(N_PASS):
         sc.append(s_pass(rnd))
     sc.append(s_tie())
-    # Step 11d-1's.
+    # The five small actions'.
     for _ in range(N_ACTIONS):
         sc.append(s_actions(rnd))
     sc.append(s_act_edges(rnd))
-    # Step 11d-2's.
+    # Pass's and AvoidCars'.
     for _ in range(N_PASS_AVOID):
         sc.append(s_pass_avoid(rnd, "pa"))
         sc.append(s_pass_avoid(rnd, "ac"))
     for _ in range(N_PA_EDGES):
         for kind in PA_EDGE_KINDS:
             sc.append(s_pa_edge(rnd, kind))
-    # Step 11d-3a's.
+    # PullOver's and IJustGotHit's.
     for _ in range(N_PULL_HIT):
         sc.append(s_pull_hit(rnd, "po"))
         sc.append(s_pull_hit(rnd, "ij"))
@@ -4935,7 +4930,7 @@ def script():
     for _ in range(N_PH_GAPS):
         for kind in PH_GAP_KINDS:
             sc.append(s_ph_gap(rnd, kind))
-    # Step 11d-3b's.
+    # GetUnstuck's and AvoidRoadBlock's.
     for _ in range(N_UNSTUCK):
         sc.append(s_unstuck(rnd))
     for _ in range(N_ROADBLOCK):
@@ -5305,8 +5300,9 @@ class Model(object):
             e.put32(GLOBALS[name], v)
         e.mem[DVT:DVT + DVT_BYTES] = bytes(DVT_BYTES)
         e.put32(DVT + DVT_DNUM + 4, STUB_DNUM)
-        # Step 11d-3b's: the two tables' stubs, no steer-to points, no
-        # collision times, track length or roadblocks, and no pursuits.
+        # GetUnstuck's and AvoidRoadBlock's: the two tables' stubs, no steer-to
+        # points, no collision times, track length or roadblocks, and no
+        # pursuits.
         e.put32(DVT + DVT_CSM + 4, STUB_CSM)
         e.put32(DVT + DVT_STP + 4, STUB_STP)
         e.mem[CVT:CVT + CVT_BYTES] = bytes(CVT_BYTES)
@@ -5320,8 +5316,8 @@ class Model(object):
             RB_STRIDE * NRBS)
         e.mem[COPM:COPM + 64] = bytes(64)
         e.put32(GLOBALS["TLEN"], 0)
-        # Step 11d-3a's: no chopper, cop manager, players or collisions;
-        # car type 0's table.
+        # PullOver's and IJustGotHit's: no chopper, cop manager, players or
+        # collisions; car type 0's table.
         e.put32(WORLD + W_CHOPPER, 0)
         e.put32(GLOBALS["COPM"], 0)
         e.put32(GLOBALS["NPLAYERS"], 0)
@@ -5458,7 +5454,7 @@ class Model(object):
             e.fpr[int(i[1:])] = v & M32
         return e.call(fn, *args, limit=limit)
 
-    # ---- step 11d-1's ----------------------------------------------------
+    # ---- the five small actions ----------------------------------------------------
 
     def cstr(self, a):
         mem = self.e.mem
@@ -5629,8 +5625,8 @@ class Model(object):
         elif c == "f":
             e.put32(AB + ACT_FIELDS[t[1]], int(t[2], 16))
         elif c == "ti":
-            # 11d-3a's from here: a car's type info, as the maximum
-            # acceleration and deceleration read it.
+            # PullOver's and IJustGotHit's from here: a car's type info, as the
+            # maximum acceleration and deceleration read it.
             cti = CTIS + CTI_STRIDE * int(t[1])
             for (f, off), x in zip(CTI_FIELDS, t[2:]):
                 e.put32(cti + off, int(x, 16))
@@ -5685,7 +5681,8 @@ class Model(object):
             e.mem[DRIVERS + DRIVER_STRIDE * int(t[1]) + DRV_SKILL] = (
                 int(t[2]) & 0xff)
         elif c == "ct":
-            # 11d-3b's from here: a collision's time and contact point.
+            # GetUnstuck's and AvoidRoadBlock's from here: a collision's time
+            # and contact point.
             a = COLLS + COLL_STRIDE * (NCOLLS * int(t[1]) + int(t[2]))
             e.put32(a + CO_TIME, int(t[3], 16))
             e.put32(a + CO_CONTACT, int(t[4], 16))
@@ -6695,7 +6692,7 @@ MUTATIONS = [
       "        &dc, list->MyCar, 0, list);",
       ""),
     M("fu-no-choice", "    drivingchoice_set_choice_location(&dc, loc);\n", ""),
-    # -- 11b-3's literals and globals ----------------------------------
+    # -- BuildDriveTarget's literals and globals ----------------------------------
     M("k-extra-lateral", "#define DC_EXTRA_LATERAL     4.0f",
       "#define DC_EXTRA_LATERAL     3.0f"),
     M("k-far-off-road", "#define DC_FAR_OFF_ROAD      5.0f",
@@ -6979,7 +6976,7 @@ MUTATIONS = [
       "        d, list->MyCar, 0, list);\n    return built;", "    return built;"),
     M("bd-fixup-check", "        d, list->MyCar, 0, list);\n    return built;",
       "        d, list->MyCar, 1, list);\n    return built;"),
-    # -- CarCollisionPredict (11b-4a): the constants -------------------
+    # -- CarCollisionPredict: the constants -------------------
     M("ck-no-hit", "#define CCP_NO_HIT          99999.0f",
       "#define CCP_NO_HIT          9999.0f", rel=CCP),
     M("ck-still", "#define CCP_STILL           0.00100000005f",
@@ -7388,7 +7385,7 @@ MUTATIONS = [
     M("cn-hi", "*hi = e[2];", "*hi = e[3];", rel=CCP),
     M("cn-ret", "        return 1;\n    }\n    return 0;",
       "        return 0;\n    }\n    return 0;", rel=CCP),
-    # -- IsDriveable (11b-4b) -------------------------------------------
+    # -- IsDriveable -------------------------------------------
     M("id-score-init", "    *score = -1.0f;\n    *hitCar = NULL;",
       "    *score = 0.0f;\n    *hitCar = NULL;"),
     M("id-hitcar-init",
@@ -7719,7 +7716,7 @@ MUTATIONS = [
       "d, list->MyCar, 0, list);\n    return done;"),
     M("ta-ret", "*out, list);\n    return done;\n}",
       "*out, list);\n    return !done;\n}"),
-    # -- step 11d-1's: the five actions ------------------------------------
+    # -- the five actions ------------------------------------
     AM("aa-tick", "0.000250000012f  // gp-28708", "0.00026f  // gp-28708"),
     AM("aa-signed", "    return (float)(int32_t)((uint32_t)WorldTimer - t->PackedTime)",
        "    return (float)((uint32_t)WorldTimer - t->PackedTime)"),
@@ -8224,7 +8221,7 @@ MUTATIONS = [
     AM("vt-ac-name", "E(aiavoidcars_get_name),                    //  32", "E(aiaction_get_name),                    //  32"),
     AM("vt-ac-fail", "E(aiavoidcars_has_failed),                  //  48", "E(aiavoidcars_has_been_accomplished),                  //  48"),
     AM("vt-install-pa", "    vt_install(AIPASS_VTABLE, aipass_vt, AIACTION_VT_ENTRIES);\n", ""),
-    # -- Step 11d-3a's: PullOver -------------------------------------------
+    # -- PullOver -------------------------------------------
     AM("po-chop-k", "#define AIPO_CHOPPER_RANGE     150.0f", "#define AIPO_CHOPPER_RANGE     151.0f"),
     AM("po-lsec-k", "#define AIPO_LIGHTS_SECONDS    3.5f", "#define AIPO_LIGHTS_SECONDS    3.6f"),
     AM("po-lmin-k", "#define AIPO_LIGHTS_MIN        100.0f", "#define AIPO_LIGHTS_MIN        101.0f"),
@@ -8428,7 +8425,7 @@ MUTATIONS = [
        "    a->Base.PointsToDriveWillExecuteAction = 0;\n    a->Base.TimeToGetToDesiredSpeed = AIPO_TIME_TO_SPEED;"),
     AM("po-cp-tts", "    a->Base.TimeToGetToDesiredSpeed = AIPO_TIME_TO_SPEED;\n", ""),
     AM("po-name", "\"Pull over\"", "\"Pull Over\""),
-    # -- Step 11d-3a's: IJustGotHit ----------------------------------------
+    # -- IJustGotHit ----------------------------------------
     AM("ij-every-k", "#define AIIJ_REEVALUATE_EVERY  0.200000003f", "#define AIIJ_REEVALUATE_EVERY  0.3f"),
     AM("ij-brake-k", "#define AIIJ_BRAKE             0.200000003f", "#define AIIJ_BRAKE             0.3f"),
     AM("ij-overlap-k", "#define AIIJ_OVERLAP           2.79999995f", "#define AIIJ_OVERLAP           3.0f"),
@@ -8539,7 +8536,7 @@ MUTATIONS = [
     AM("vt-ij-exp", "E(aijustgothit_has_expired),", "E(aijustgothit_has_failed),"),
     AM("vt-install-po", "    vt_install(AIPULLOVER_VTABLE, aipullover_vt, AIACTION_VT_ENTRIES);\n", ""),
     AM("vt-install-ij", "    vt_install(AIIJUSTGOTHIT_VTABLE, aijustgothit_vt, AIACTION_VT_ENTRIES);\n", ""),
-    # -- step 11d-3b's: GetUnstuck and AvoidRoadBlock --------------------
+    # -- GetUnstuck and AvoidRoadBlock --------------------
     AM("k-gu-no-lifetime", "#define AIGU_NO_LIFETIME       (-1.0f)",
        "#define AIGU_NO_LIFETIME       (-2.0f)"),
     AM("k-gu-lifetime-eps", "#define AIGU_LIFETIME_EPSILON  0.00100000005f",
@@ -8978,7 +8975,7 @@ EQUIVALENT = {
     "ta-second-restore":
         "IsDriveable's BuildDriveTarget copies the driver's own target over "
         "all of t before reading it (see ta-saved).",
-    # Step 11d-2's.
+    # Pass's and AvoidCars'.
     "pa-nohit":
         "IsDriveable's first lines store DC_NO_HIT in *hitTime before "
         "anything reads it, and Pass drops the time after.",

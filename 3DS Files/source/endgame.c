@@ -317,6 +317,7 @@ static const char *node_name(const bNode *n)
     return (const char *)((const bPNode *)n)->Object;
 }
 
+// Lists the screens this race's end shows, in order.
 void endgame_screens_build_screen_list(EndGameScreens *s)
 {
     if (endgame_should_see_points_reward_screen())
@@ -720,6 +721,7 @@ static int32_t has_lap_times(void)
     return !TheRaceParameters.BeACop;
 }
 
+// Adds a line to the End Game Menu.
 static void add_item(EndGameMenu *m, int32_t label, int32_t kind)
 {
     EndGameMenuItem *it = (EndGameMenuItem *)bMalloc(20, "EndGameMenuItem",
@@ -975,7 +977,8 @@ static void popup_dismissed(EndGameMenu *m, const BScreenCallbackData *data)
     set_screen_visibility(m->Base.ScreenHash, FLAILER_SCREEN_VISIBLE);
 }
 
-// tHighlightAnimation::HandleMessage (0x00248ae0).
+// Passes the menu's ticks and highlights to its bloom
+// (tHighlightAnimation::HandleMessage, 0x00248ae0).
 static void highlight_handle_message(BHighlightAnim *h, BScreenMessage msg,
                                      const BScreenCallbackData *data)
 {

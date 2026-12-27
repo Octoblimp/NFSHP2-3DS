@@ -18,7 +18,7 @@
 // Not here, as nothing in retail calls them: NearbyCar's operator=
 // (0x001937b0; the copies are bMemCpy), and the free
 // GetLateralOffsetFromCarInDrivingLineSpace (0x001cd5c8). The DoSnapshots
-// (0x001937e0, 0x00193ea0) are the replay's, since TASKS 72c.
+// (0x001937e0, 0x00193ea0) are the replay's.
 //
 // Checked against retail by tools/nearbycar_check.py. Written up in
 // docs/formats/ai-driving-info.md.
@@ -132,7 +132,7 @@ NearbyCar *nearbycarlist_get_car_ahead(NearbyCarList *l, const Car *c);
 // three words 0, inline.
 void drivinginformation_clear(DrivingInformation *d);
 
-// The replay's (TASKS 72c).
+// The replay's.
 //
 // 0x001937e0, a "NearbyCarList" section: NumCarsInArray as one signed
 // byte, MyHalfSizeD, MyHalfSizeL, then that many 28-byte records as they

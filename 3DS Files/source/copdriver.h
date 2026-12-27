@@ -1,16 +1,15 @@
 // copdriver -- CopDriver and CopMover, retail's copdriver.obj
 // (0x001a0dd8 .. 0x001a2eec).
 //
-// CopMover is the mover a cop car rides when no player is near: no
-// physics, just a speed and a heading (eCMS_STEERING) or a velocity
-// (eCMS_TRANSLATING) eased towards what the CopDriver asks for, held to the
-// ground under the car. CopDriver is the controller that asks: parked,
-// patrolling along the cop's own drive target, chasing (steering for a
-// point on the pursuit's targets, or translating alongside the chased car
-// when close and as fast), or backing up when stuck. Both are all here but
-// CopDriver's CollisionAvoidance, which nothing calls; the DoSnapshots are
-// the replay's, since TASKS 72c. See
-// docs/formats/cop-mover.md and docs/formats/cop-driver.md.
+// CopMover is the mover a cop car rides when no player is near: no physics,
+// just a speed and a heading (eCMS_STEERING) or a velocity (eCMS_TRANSLATING)
+// eased towards what the CopDriver asks for, held to the ground under the
+// car. CopDriver is the controller that asks: parked, patrolling along the
+// cop's own drive target, chasing (steering for a point on the pursuit's
+// targets, or translating alongside the chased car when close and as fast),
+// or backing up when stuck. Both are all here but CopDriver's
+// CollisionAvoidance, which nothing calls; the DoSnapshots are the replay's.
+// See docs/formats/cop-mover.md and docs/formats/cop-driver.md.
 
 #ifndef COPDRIVER_H
 #define COPDRIVER_H
@@ -212,13 +211,13 @@ void    copmover_set_desired_speed(CopMover *m, float s);
 void    copmover_set_desired_angle(CopMover *m, uint16_t a);
 void    copmover_set_state(CopMover *m, eCopMoverState s);
 
-// The replay's (TASKS 72c), slot 24 of each table. 0x001a0f20, a
-// "CopMover" section: CarMover's (nothing), the velocity, both angles, the
-// speeds, the wanted velocity, State's low byte, both accelerations, the
-// ground normal, the airborne flag, the transverse acceleration and the
-// braking ramp. 0x001a2b58, a "CopDriver" section begun with the object:
-// the TrackedController, the three states' low bytes, the three timers and
-// speed, the steer target and the cop index as one signed byte.
+// The replay's, slot 24 of each table. 0x001a0f20, a "CopMover" section:
+// CarMover's (nothing), the velocity, both angles, the speeds, the wanted
+// velocity, State's low byte, both accelerations, the ground normal, the
+// airborne flag, the transverse acceleration and the braking ramp.
+// 0x001a2b58, a "CopDriver" section begun with the object: the
+// TrackedController, the three states' low bytes, the three timers and speed,
+// the steer target and the cop index as one signed byte.
 struct ReplaySnapshot;
 void copmover_do_snapshot(CopMover *m, struct ReplaySnapshot *s);
 void copdriver_do_snapshot(CopDriver *c, struct ReplaySnapshot *s);

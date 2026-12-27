@@ -83,6 +83,7 @@ static void rdf32v(const uint8_t* p, float* out, int n)
 // pointer half is fixed up at load time and means nothing in a file.
 #define TABLE_ENTRY_SIZE   8
 
+// Skips the filler bytes at the front of a chunk.
 static void unfiller(const uint8_t** p, size_t* size)
 {
     const uint8_t* q = *p;
@@ -196,6 +197,7 @@ static int chunk_next(const uint8_t* base, size_t bytes, size_t* off,
 #define STRIP_LIGHT_MAT    0x1f
 #define STRIP_AABB_MAX     0x20
 
+// Reads a solid's header.
 static int read_solid_header(GeoSolid* s, const uint8_t* p, size_t size)
 {
     if (size < SOLID_SIZE) {
@@ -266,6 +268,7 @@ uint16_t geo_strip_flags(const GeoSolid* solid, int index, uint16_t otherwise)
 
 // ------------------------------------------------------------ the chunk tree
 
+// Finds a solid's chunks: header, strips, textures and materials.
 static int index_solid(GeoSolid* s, const uint8_t* payload, size_t size)
 {
     size_t   off = 0;
@@ -488,6 +491,7 @@ static int unpack_item_bytes(int vn, int vl)
     return (vn + 1) * (vl == 0 ? 4 : vl == 1 ? 2 : 1);
 }
 
+// Writes one VIF UNPACK element to its VU address.
 static void unpack_write(GeoVu* vu, int addr, int vn, int vl, int usn,
                          const uint8_t* p)
 {
@@ -643,6 +647,7 @@ static int adc_low_word(int numLoops)
     }
 }
 
+// Whether a vertex starts no triangle (the strip's ADC bit).
 static int adc_bit(const uint32_t adc[4], int numLoops, int numVerts, int v)
 {
     int bit;

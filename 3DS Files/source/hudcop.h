@@ -14,8 +14,8 @@
 // tCopManager::GetRadarDetectorIntensity (0x002274a8) walks the cops and
 // the track path; it is copmgr.c's, and main.c binds its seam (12n).
 //
-// Step 8m-4c-1. Written up in docs/formats/hud-cop.md; checked on
-// retail's image by tools/hudcop_check.py.
+// Written up in docs/formats/hud-cop.md; checked on retail's image by
+// tools/hudcop_check.py.
 
 #ifndef HUDCOP_H
 #define HUDCOP_H

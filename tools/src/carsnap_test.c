@@ -1,5 +1,5 @@
-// carsnap_test -- the harness of tools/carsnap_check.py (TASKS 72b): the
-// replay's DoSnapshots for the cars and their physics, over a script.
+// carsnap_test -- the harness of tools/carsnap_check.py: the replay's
+// DoSnapshots for the cars and their physics, over a script.
 //
 // tools/carsnap_check.py writes each record's field table in at the
 // marker below -- name, host offset, host size, kind -- from the port's

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cross-check 3DS Files/source/demomode.c and rcdemo.c, attract mode's race
 and the race coordinator's two demo states, against the retail image,
-SLES_507.31 (TASKS 72h-2b).
+SLES_507.31.
 
 **The model** is retail's BuildDemoTrackList (0x0016ec10), StartDemoMode
 (0x0016ecd8), FrontendDatabase::StartDemoMode (0x00184d48) and

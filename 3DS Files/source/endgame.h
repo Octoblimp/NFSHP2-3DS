@@ -178,8 +178,8 @@ int32_t endgame_should_see_tourney(void);               // 0x001dc990
 int32_t endgame_should_see_best_lap_times(void);        // 0x001dc9f0
 int32_t endgame_should_see_best_total_times(void);      // 0x001dca40
 int32_t endgame_should_auto_save(void);                 // 0x001dcaa8
-int32_t endgame_should_see_end_game(void);              // 0x001dcab8
-// 0x001dcac0: GameType is not 6. ShowPointsResults' (RE-2).
+int32_t endgame_should_see_end_game(void);  // 0x001dcab8
+// ShowPointsResults' test (0x001dcac0).
 int32_t endgame_is_not_game_type_6(void);
 
 // The constructor on `mem` (bMalloc(72, "EndGameScreens", 0, 16)): the

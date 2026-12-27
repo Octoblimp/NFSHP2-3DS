@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 """Checks a local wireless race in lockstep (`3DS Files/source/netstep.c`).
 
-TASKS 37d: from GO on, each console sends its pad for the frame
-NETSTEP_DELAY ahead, the host puts every place's pad and its own step
-into each frame's record and sends the records on, and every console runs
-each frame on its record alone. Nothing of retail's is ported here (the
-PS2's two players shared one console), so there is no model to diff
-against. tools/src/netstep_test.c runs up to eight consoles of it in one
-process over a fake link that loses, repeats and reorders, and checks
-each record each console runs (the harness's header has the list):
+From GO on, each console sends its pad for the frame NETSTEP_DELAY ahead, the
+host puts every place's pad and its own step into each frame's record and sends
+the records on, and every console runs each frame on its record alone. Nothing
+of retail's is ported here (the PS2's two players shared one console), so there
+is no model to diff against. tools/src/netstep_test.c runs up to eight consoles
+of it in one process over a fake link that loses, repeats and reorders, and
+checks each record each console runs (the harness's header has the list):
 
   - two consoles on a clean link, a lossy one, a slow one and one slower
     than the delay; the host slow, the client slow, the client's GO
@@ -17,10 +16,10 @@ each record each console runs (the harness's header has the list):
   - a client gone, of two and of three; the host gone, of two and of
     three; every client gone; a second with nothing through;
   - a checksum that differs, the host as fast and slower, and the
-    NetStepDifferFn told of each, as the line says (37e); a place not
+    NetStepDifferFn told of each, as the line says; a place not
     racing; junk of netstep's own types on the race's link, its lengths
     off;
-  - the end (37f): every console stopping on the same frame, on a clean
+  - the end: every console stopping on the same frame, on a clean
     link, a lossy one, the host or the client slow, eight at once; a
     loop held seconds after its stop (the save); a client gone, the link
     out at the stop, a console's link lost at its stop; the lobby's
@@ -29,7 +28,7 @@ each record each console runs (the harness's header has the list):
     alone, the client's first, the host's lobby before the client's
     stop); the client's stop unheard, given up on or heard by its
     lobby's message;
-  - the hold (37g): a console lost holds every console for the hold,
+  - the hold: a console lost holds every console for the hold,
     then is built without (a client, of two and of three, on a lossy
     link), each line and netstep_held checked every ms against it; a
     place gone at the start, and the host gone at the start, not held
@@ -37,7 +36,7 @@ each record each console runs (the harness's header has the list):
     5 s on a lossy link; place 2 lost to the host and then the host
     lost while it holds, the client held on its word, then for it, then
     alone; nothing sent over a lost link;
-  - back (37g-2): a client's link cut, each end on, re-peered in the hold
+  - back: a client's link cut, each end on, re-peered in the hold
     and the race on from the frame it held on; re-peered as the client's
     hold ends, the host's word waited for past it; the rejoin half up
     (the client sees the host, the host never sees it), the client alone
@@ -46,7 +45,7 @@ each record each console runs (the harness's header has the list):
     past the hold; the link cut twice, back each time; the rejoin too
     late; two links cut at once, back one after the other; place 2's on
     a lossy link;
-  - a restart (37g-3): a client's console off mid-race, its link and its
+  - a restart: a client's console off mid-race, its link and its
     netstep gone, back in from its menus while the host holds for it,
     loading, then running the race again from frame 0 on the host's
     records kept since GO, undrawn while they are well ahead, the race
@@ -86,8 +85,8 @@ import mutpar                           # noqa: E402
 HARNESS = "tools/src/netstep_test.c"
 NETSTEP = "3DS Files/source/netstep.c"
 SOURCES = [HARNESS, NETSTEP]
-# The history of records in 256-byte blocks, 16 KB in all (37g-3): records
-# across blocks, and eight consoles' race that outruns it.
+# The history of records in 256-byte blocks, 16 KB in all: records across
+# blocks, and eight consoles' race that outruns it.
 FLAGS = hostbuild.FLAGS + ["-DNETSTEP_HIST_BLOCK=256", "-DNETSTEP_HIST_MAX=64"]
 
 
@@ -259,7 +258,7 @@ MUTATIONS = [
       "            || (S->lost[p] && (!alive(p) || S->rejoin[p] == 1)))",
       "if (p == S->place\n"
       "            || (S->lost[p] && (!alive(p) || S->rejoin[p] == 1)))"),
-    # -- the hold (37g)
+    # -- the hold
     M("ns-start-hold", "    S->holdMs = holdMs;\n", ""),
     M("ns-poll-polled", "    S->polled = 1;\n", ""),
     M("ns-hostpoll-polled", "        } else if (!S->polled) {",
@@ -434,7 +433,7 @@ MUTATIONS = [
       "S->holdMs - since : 0;\n    return S->held;\n}"),
     M("ns-clientpoll-alone-return", "        aloneBuild();\n        return;\n",
       "        aloneBuild();\n"),
-    # -- back (37g-2)
+    # -- back
     M("ns-back-host-clear",
       "            S->lost[p] = 0;\n            say(\"netstep: place %d back",
       "            say(\"netstep: place %d back"),
@@ -469,7 +468,7 @@ MUTATIONS = [
     M("ns-takeframes-taken",
       "    while (recIn(S->built)) S->built++;\n    return 1;\n}",
       "    while (recIn(S->built)) S->built++;\n    return 0;\n}"),
-    # -- a restart (37g-3): every record kept
+    # -- a restart: every record kept
     M("ns-hist-byte", "S->hist[b][S->histLen % NETSTEP_HIST_BLOCK] = v;",
       "S->hist[b][S->histLen % NETSTEP_HIST_BLOCK] = (uint8_t)(v & 0xfe);"),
     M("ns-hist-len", "    S->histLen++;\n    return 1;", "    return 1;"),
@@ -689,11 +688,11 @@ EQUIVALENT = {
     # The peers past the consoles are never read: every loop over the
     # places goes by the places racing, which netrace gives inside them.
     "ns-start-peer",
-    # A place out of the live bits is one that left (the next test), one
-    # whose link was lost, held for and dropped, or one never racing, its
-    # link never up: alive() is 0 for the last two, as a link lost comes
-    # back only by a rejoin the host takes while it holds for that place
-    # (37g-2, main.c's lockRejoinOk), never once it has dropped it.
+    # A place out of the live bits is one that left (the next test), one whose
+    # link was lost, held for and dropped, or one never racing, its link never
+    # up: alive() is 0 for the last two, as a link lost comes back only by a
+    # rejoin the host takes while it holds for that place (main.c's
+    # lockRejoinOk), never once it has dropped it.
     "ns-serving-live",
     # A client's lost bits mark its host's place alone, which p <= 0
     # refuses: a client's netstep_rejoin is 0 with or without the host

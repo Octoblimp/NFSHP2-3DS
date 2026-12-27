@@ -109,7 +109,7 @@ up to 1478. All numbers are little-endian.
 | Offset | Size | What |
 |---|---|---|
 | 0 | 1 | magic, 0x48 (`H`) |
-| 1 | 1 | version, 2 (`WL_VERSION`; 1 before 37g-3, whose consoles do not meet these) |
+| 1 | 1 | version, 3 (`WL_VERSION`; 2 up to v1.0.6, 1 before 37g-3; consoles of different versions do not meet) |
 | 2 | 2 | ack: the next reliable number the sender has yet to deliver. Its top bit is 0. |
 | 4 | 1 | count: how many messages follow |
 | 5 | 2 | CRC |

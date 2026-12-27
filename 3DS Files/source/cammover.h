@@ -84,8 +84,8 @@ struct CameraMover {
 // eight bytes, a this-delta and the function, after an eight-byte head; the
 // offsets here are the function's. The demo had nine virtuals. Retail put
 // three new ones after GetPOV, made Enable and Disable virtual, and moved
-// GetCarToFollow up into the base. No retail symbols name the three new
-// ones; the names are the port's, from what DriveCameraMover's do (step 7).
+// GetCarToFollow up into the base. No retail symbols name the three new ones;
+// the names are the port's, from what DriveCameraMover's do.
 struct CameraMoverVtbl {
     void  (*Destroy)(CameraMover *m);              // +12  the destructor
     void  (*Update)(CameraMover *m);               // +20

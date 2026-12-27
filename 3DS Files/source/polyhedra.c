@@ -73,6 +73,7 @@ static VCPolyhedronNode *node(VCPolyhedron *p)
 
 #define LIST_HEAD ((VCPolyhedron *)(void *)&PipelinePolyhedronList)
 
+// A vertex's position as a vector.
 static bVector3 vertex_pos(const VCFeature *f)
 {
     const VCVertex *v = (const VCVertex *)f;
@@ -350,6 +351,7 @@ int loader_collision_volumes(uint8_t *chunk)
     return 1;
 }
 
+// Takes a chunk's collision shapes out as it unloads.
 int unloader_collision_volumes(uint8_t *chunk)
 {
     uint8_t *end, *c;

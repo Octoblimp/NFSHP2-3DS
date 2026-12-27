@@ -1,14 +1,14 @@
 // car -- Car.obj (0x0012f150 .. 0x00134f6c), plus six methods the compiler
 // emitted elsewhere.
 //
-// Car is the hub of task 25, not its physics. Eighty methods, 22876 bytes,
-// and a 2016-byte record -- but thirty-four of those methods make no call
-// outside the class at all, and ten of those thirty-four do nothing but
-// dispatch through a driver, controller or mover vtable. The simulation
-// itself lives in the movers: PhysicsCar,
-// MellowMover, BeltMover and the rest, which `SetMovementMode` constructs.
-// Car owns the state they write into, the lights, the horn, the wipers, the
-// blown tyres and the blinking, and it hands everything else off.
+// Car is the hub of the car simulation, not its physics. Eighty methods,
+// 22876 bytes, and a 2016-byte record -- but thirty-four of those methods
+// make no call outside the class at all, and ten of those thirty-four do
+// nothing but dispatch through a driver, controller or mover vtable. The
+// simulation itself lives in the movers: PhysicsCar, MellowMover, BeltMover
+// and the rest, which `SetMovementMode` constructs. Car owns the state they
+// write into, the lights, the horn, the wipers, the blown tyres and the
+// blinking, and it hands everything else off.
 //
 // **Car has no vtable.** Its one base is `bTNode<Car>` at offset 0, eight
 // bytes of intrusive list link. The `__pure_virtual` the map shows against
@@ -65,19 +65,15 @@
 // itself -- car.c does, for `pCarDriver->Steering`.
 //
 // drivetarget.h is the other end of that cycle and includes this file
-// outright. It used to carry a stand-in Car of its own -- the three fields
-// the DriveTarget slice read -- and while it did, which of the two headers
-// came first decided which Car a translation unit got. Nothing depends on
-// order now.
+// outright.
 typedef struct Car         Car;
 typedef struct CarTypeInfo CarTypeInfo;
 typedef struct CarDriver   CarDriver;
 
 // ------------------------------------------------------------ the strangers
 
-// Everything Car only ever holds a pointer to. None of these is task 25's:
-// they belong to the replay system, the cop manager, the effect system, the
-// render path and the sound mix, which are tasks 26, 27 and 29.
+// Everything Car only ever holds a pointer to: the replay system, the cop
+// manager, the effect system, the render path and the sound mix.
 // CarController and CarCollisionBody are not here: Car dispatches through
 // both vptrs and reads two of the body's fields, so the records are
 // carcontroller.h's and collisionbody.h's, included above.
@@ -544,7 +540,7 @@ void     car_get_car_space_bounding_box(Car *c, bVector3 *min, bVector3 *max);
 Timer    car_get_last_penetration_time(Car *c);          // 0x001334e0
 float    car_get_tracked_acceleration(Car *c);           // 0x0012ff40
 
-// Slice three: where the other cars are, the yaw, and the fake engine.
+// Where the other cars are, the yaw, and the fake engine.
 int32_t  car_is_car_to_left(Car *c, Car *other);         // 0x00131ca0
 int32_t  car_is_car_to_right(Car *c, Car *other);        // 0x00131ce8
 float    car_get_relative_car_position(Car *c, Car *other, float *lateral);
@@ -556,21 +552,22 @@ int32_t  car_is_drifting(Car *c);                        // 0x00134258
 float    car_smooth(float cur, float target, float rate); // 0x00134788
 void     car_compute_fake_rpm(Car *c);                   // 0x00131080
 
-// Slice four: the modes. carmodes.c, which carmodes.h describes.
+// The modes: who steers the car and what moves it (carmodes.c; carmodes.h
+// describes them).
 void     car_set_control_mode(Car *c, ControlMode mode); // 0x0012fb50
 void     car_set_movement_mode(Car *c, MovementMode mode); // 0x0012fd58
 void     car_set_to_physics_mode(Car *c, Car *other);    // 0x0012ff68
 void     car_set_friction_boost(Car *c, float f);        // 0x0012fd38
 
-// Slice five: on the track. cartrack.c, apart from car.c for the topology.
+// Standing the car on the track. cartrack.c, apart from car.c for the
+// topology.
 void     car_find_flat_on_track_position(Car *c, bMatrix4 *m, bVector3 *pos,
                                          uint16_t angle,
                                          TopologyCoordinate *tc);
                                                          // 0x00130c58
 void     car_put_flat_on_track(Car *c);                  // 0x00130e90
 
-// Slice six: the reset group. carreset.c, which reaches the modes and the
-// ground both.
+// The reset group. carreset.c, which reaches the modes and the ground both.
 void     car_reset_core(Car *c, const bVector3 *pos, float speed,
                         uint16_t angle);                 // 0x001312c0
 void     car_reset_to_position(Car *c, const bVector3 *pos, float speed,
@@ -582,22 +579,22 @@ void     car_reset_to_route_point(Car *c, TrackRoute *route,
 void     car_debug_set_position(Car *c, const bVector3 *pos, float speed,
                                 uint16_t angle);         // 0x001317d0
 
-// Slice seven: the air under a car and the start of its step. cartrack.c.
+// The air under a car and the start of its step. cartrack.c.
 float    car_average_air(Car *c, float *time, float *height);
                                                          // 0x00133e48
 void     car_begin_movement(Car *c, float dt);           // 0x001303a8
 
-// Slice eight: the step. carmove.c.
+// One step of the car. carmove.c.
 float    car_move(Car *c, float dt);                     // 0x00130200
 void     car_change_gear(Car *c, Gear gear);             // 0x00130ff8
 void     car_calculate_new_catchup_multipliers(Car *c);  // 0x001334f0
 void     car_update_position(Car *c, bVector3 *pos);     // 0x00130388
 
 // The three AnimatedDriver methods ChangeGear calls, and the Espresso link
-// UpdatePosition calls. AnimatedDriver is animdriver.c's (TASKS 83) and
-// Espresso a development tool the port has no side of, so each is a seam
-// in carmodes.h's style: NULL is a call the port cannot make, and
-// reaching it aborts. Nothing sets pCaffeineObj.
+// UpdatePosition calls. AnimatedDriver is animdriver.c's and Espresso a
+// development tool the port has no side of, so each is a seam in carmodes.h's
+// style: NULL is a call the port cannot make, and reaching it aborts. Nothing
+// sets pCaffeineObj.
 //
 //   BeginGearChange        0x001a9bb0  QueueAnimation(11)
 //   BeginDrivingBackwards  0x001a9bb8  byte 105 set, HandleDrivingBackwards
@@ -611,9 +608,9 @@ extern CarAnimatedDriverFn gAnimatedDriverBeginDrivingBackwardsFn;
 extern CarAnimatedDriverFn gAnimatedDriverEndDrivingBackwardsFn;
 extern CarEspSetObjectPositionFn gEspSetObjectPositionFn;
 
-// Slice nine: what the race, the AI and the pursuit ask of a car. carrace.c,
-// apart from car.c because DeliverMeFromEvil reaches SetMovementMode and
-// FixBlownTires RealDriver.
+// What the race, the AI and the pursuit ask of a car. carrace.c, apart from
+// car.c because DeliverMeFromEvil reaches SetMovementMode and FixBlownTires
+// RealDriver.
 float    car_get_distance_and_speed(float *speed, Car *a, Car *b);
                                                          // 0x001326b0
 void     car_fix_blown_tires(Car *c);                    // 0x00133450
@@ -656,20 +653,19 @@ typedef int32_t CarEffect;
 #define CARFX_BREAK_WINDOW_RIGHT_REAR   ((CarEffect)25)
 #define NUM_CARFX                       26
 
-// The five calls slice nine makes out of Car into classes the port does not
-// have yet. The three whose answer the car needs, or that move it, abort if
-// reached unset, in carmodes.h's style. The effect and the sound only show
-// and sound, and a NULL one is skipped, in RealDriver's.
+// Calls carrace.c makes into other classes, as seams main.c sets. The three
+// whose answer the car needs, or that move it, abort if reached unset. The
+// effect and the sound only show and sound, so a NULL one is skipped.
 //
-//   tCopManager::IsBeingPursued                 0x00213128  task 26, aborts
-//   AICarController::GetCurrentDrivingLineSpeed 0x0018ad18  task 26, aborts
-//   DeliveryMover::SetDestination               0x001f0ba0  task 26, aborts
-//   Car::TriggerEffect                          0x0011e328  task 29, skipped
-//   BaseCarSound::TriggerTireBlowOut            0x00185200  task 29, skipped
+//  tCopManager::IsBeingPursued 0x00213128 aborts
+//  AICarController::GetCurrentDrivingLineSpeed 0x0018ad18 aborts
+//  DeliveryMover::SetDestination 0x001f0ba0 aborts
+//  Car::TriggerEffect 0x0011e328 skipped
+//  BaseCarSound::TriggerTireBlowOut 0x00185200 skipped
 //
-// Car::TriggerEffect is Car's own, but it is not in Car.obj: it sits with
-// the effect system's code, and is that port's. Retail's is 0x0011e2b8,
-// ported since TASKS 60 (cartriggereffect.h); main.c sets it.
+// Car::TriggerEffect is Car's own, but it is not in Car.obj: it sits with the
+// effect system's code, and is that port's. Retail's is 0x0011e2b8, ported
+// (cartriggereffect.h); main.c sets it.
 typedef int32_t (*CarCopManagerIsBeingPursuedFn)(tCopManager *m, Car *c);
 typedef float   (*CarAIDrivingLineSpeedFn)(CarController *ctl);
 typedef void    (*CarDeliveryMoverSetDestinationFn)(CarMover *m, bVector2 *pos,
@@ -684,9 +680,9 @@ extern CarDeliveryMoverSetDestinationFn gDeliveryMoverSetDestinationFn;
 extern CarTriggerEffectFn               gCarTriggerEffectFn;
 extern CarBaseCarSoundFn                gBaseCarSoundTriggerTireBlowOutFn;
 
-// Slice ten: the effects the ground under a car makes. careffects.c, apart
-// from car.c because it reads the terrain table and the topology. The
-// effect goes through slice nine's gCarTriggerEffectFn.
+// The effects the ground under a car makes. careffects.c, apart from car.c
+// because it reads the terrain table and the topology. The effect goes
+// through gCarTriggerEffectFn.
 void     car_trigger_car_terrain_effects(Car *c, float distance);
                                                          // 0x00131db8
 
@@ -695,26 +691,25 @@ void     car_trigger_car_terrain_effects(Car *c, float distance);
 // BreakableCarItemDamageAmounts, item i at bit 2i.
 #define BREAKABLE_CAR_ITEM_RADIATOR 14
 
-// BaseCarSound::TriggerSplash, 0x00185038, task 29, skipped when NULL. On
-// the disc it is 24 bytes: `level` goes to SplashRight (40) if `right`,
-// and to SplashLeft (36) if not.
+// BaseCarSound::TriggerSplash, 0x00185038, skipped when NULL. On the disc it
+// is 24 bytes: `level` goes to SplashRight (40) if `right`, and to SplashLeft
+// (36) if not.
 typedef void    (*CarBaseCarSoundSplashFn)(BaseCarSound *s, int32_t right,
                                            int32_t level);
 extern CarBaseCarSoundSplashFn          gBaseCarSoundTriggerSplashFn;
 
-// Slice eleven: the end of a car's step. carfinish.c, apart from carmove.c
-// because it reaches Collision, the world's car table and the Player.
-// World::DoTimestep calls it for every car, through world.h's
-// gCarFinishMovementFn, after every car has moved.
+// The end of a car's step. carfinish.c, apart from carmove.c because it
+// reaches Collision, the world's car table and the Player. World::DoTimestep
+// calls it for every car, through world.h's gCarFinishMovementFn, after every
+// car has moved.
 void     car_finish_movement(Car *c, float dt);          // 0x00130480
 
-// The four Player methods FinishMovement calls, for the camera zones and
-// the jump cam. Player is task 26's. A zone is the camera's, but
-// RequestZone also sets the world's time scale or pauses it
-// (World::SetTimeScale, SetWorldPaused), and ClearZone puts the scale back
-// (ResetTimeScale). So each seam aborts if it is reached unset, in
-// carmodes.h's style. Only a car with a Player reaches them, and nothing
-// in the port builds a Player yet.
+// The four Player methods FinishMovement calls, for the camera zones and the
+// jump cam. A zone is the camera's, but RequestZone also sets the world's
+// time scale or pauses it (World::SetTimeScale, SetWorldPaused), and
+// ClearZone puts the scale back (ResetTimeScale). So each seam aborts if it
+// is reached unset, in carmodes.h's style. Only a car with a Player reaches
+// them.
 //
 //   Player::ClearZone(bool)             0x00171c70  `sound`: ClearZoneSound
 //   Player::RequestZone(int, 3 x bool)  0x00171610  answers whether it did
@@ -739,11 +734,11 @@ extern PlayerCleanUpJumpCamFn     gPlayerCleanUpJumpCamFn;
 #define PLAYER_ZONE_JUMP_CAM   6
 #define PLAYER_ZONE_AFTER_JUMP 7
 
-// TASKS 73: Car::TriggerEvents, retail 0x001335c0, in carevents.c, apart
-// from car.c because it reaches the event manager, the fern shaker, the
-// Player and the race. World::DoTimestep calls it through world.h's
-// gCarTriggerEventsFn for a car within 100 of a player: the bushes the
-// car is in shake, and a player's training line is shown.
+// Car::TriggerEvents, retail 0x001335c0, in carevents.c, apart from car.c
+// because it reaches the event manager, the fern shaker, the Player and the
+// race. World::DoTimestep calls it through world.h's gCarTriggerEventsFn for
+// a car within 100 of a player: the bushes the car is in shake, and a
+// player's training line is shown.
 void     car_trigger_events(Car *c);
 
 // Player::TriggerVisibleDrivingLine(int, float), retail 0x00180b78, in
@@ -769,18 +764,18 @@ struct ReplaySnapshot;
 void car_do_snapshot(Car *c, struct ReplaySnapshot *s);
 
 // AnimatedDriver::DoSnapshot (0x001a9770), a car's driver's arms and head;
-// TASKS 72d; animdriver.c's since TASKS 83. Car::DoSnapshot reaches it
-// only for a car that has one, and an unset seam reached aborts.
+// animdriver.c's. Car::DoSnapshot reaches it only for a car that has one, and
+// an unset seam reached aborts.
 typedef void (*AnimatedDriverDoSnapshotFn)(AnimatedDriver *d,
                                            struct ReplaySnapshot *s);
 extern AnimatedDriverDoSnapshotFn gAnimatedDriverDoSnapshotFn;
 
-// The port's own (TASKS 72h-2b). Retail's CarRenderInfo constructor gives
-// every car but traffic (UsageType 2) an AnimatedDriver, so the disc's
-// replays carry its section for each; the port builds none. While
-// *gCarSnapshotRetailDrivers (main.c points it at DemoModeReplayActiveFlag)
-// is set, a car with no driver moves that section anyway, so a disc
-// snapshot reads in step. NULL or 0, the port's own snapshots leave it out.
+// The port's own. Retail's CarRenderInfo constructor gives every car but
+// traffic (UsageType 2) an AnimatedDriver, so the disc's replays carry its
+// section for each; the port builds none. While *gCarSnapshotRetailDrivers
+// (main.c points it at DemoModeReplayActiveFlag) is set, a car with no driver
+// moves that section anyway, so a disc snapshot reads in step. NULL or 0, the
+// port's own snapshots leave it out.
 extern const int32_t *gCarSnapshotRetailDrivers;
 
 #endif // CAR_H

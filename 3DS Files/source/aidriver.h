@@ -13,8 +13,8 @@
 // and a five-sample average of its progress, every 1.5 s, keeps a car that
 // is stuck off the road in GetUnstuck for at least 1.6 s.
 //
-// DoSnapshot (0x00130108) is the replay's, since TASKS 72c.
-// Written up in docs/formats/ai-driver.md; checked against retail by
+// DoSnapshot (0x00130108) is the replay's. Written up in
+// docs/formats/ai-driver.md; checked against retail by
 // tools/aidriver_check.py.
 
 #ifndef AIDRIVER_H

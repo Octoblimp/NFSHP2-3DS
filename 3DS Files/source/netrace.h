@@ -1,4 +1,4 @@
-// netrace -- a local wireless race's setup, the port's (TASKS 37c).
+// netrace -- a local wireless race's setup, the port's.
 //
 // The lobby (lobby.c) ends with every console on its way to car select,
 // the link up and each with a place: the host's 0, the clients' 1 on.
@@ -14,7 +14,7 @@
 //   - The host builds the race: retail's StartRace (fred_start_race), with
 //     the first client's car and settings as the second player's and the
 //     rest of the clients' cars in AI racers' places (gFredNetRideFn), as
-//     many CPU racers as the host chose in the lobby (TASKS 37c-2) on top.
+//     many CPU racers as the host chose in the lobby on top.
 //     The CPU racers take the front of the grid by performance, as
 //     retail's AI racers do; the players start behind them in the order
 //     of their places.
@@ -29,7 +29,9 @@
 //
 // From the lobby's start on, a silent console is waited for
 // NETRACE_PATIENCE_MS, since the load and then the race's first frame
-// (its drawing's preparation) stop a console's loop for seconds. The race
+// (its drawing's preparation) stop a console's loop for seconds, and an
+// Old 3DS's for several times a New 3DS's: as long as the race's hold for
+// a lost console (NETSTEP_HOLD_MS). The race
 // (37d) gives the link its own timeout back once every console's frames
 // come in; going back to the lobby does too.
 //
@@ -40,18 +42,17 @@
 // have loaded, and a client that loses the host at the hold starts alone.
 // What a race does with a console gone is 37f's.
 //
-// A console back after a restart (37g-3): its lobby joined the racing
-// host into the place of one the race holds for (37g-2's rejoin, by its
-// name) and said so (LOBBY_MSG_REJOIN), which netstep leaves on the link
-// for the host's netrace. In the event's first race, the race lets it
-// back in (netstep_rejoin) and answers (LOBBY_MSG_RESUME: the place and
-// Start's mode) with the setup it built, again. The console takes it
-// from its lobby and loads (LobbyRace.resume); once it says it loaded,
-// the host sends it GO with the race's seed, and it runs the race from
-// its first frame on the host's records until it has caught up
-// (netstep.h). In a later race, the setup kept is the first's, so the
-// answer is empty: refused. Given up on as it loads (the hold over), it
-// is sent off the network.
+// A console back after a restart: its lobby joined the racing host into the
+// place of one the race holds for (by its name) and said so
+// (LOBBY_MSG_REJOIN), which netstep leaves on the link for the host's
+// netrace. In the event's first race, the race lets it back in
+// (netstep_rejoin) and answers (LOBBY_MSG_RESUME: the place and Start's mode)
+// with the setup it built, again. The console takes it from its lobby and
+// loads (LobbyRace.resume); once it says it loaded, the host sends it GO with
+// the race's seed, and it runs the race from its first frame on the host's
+// records until it has caught up (netstep.h). In a later race, the setup kept
+// is the first's, so the answer is empty: refused. Given up on as it loads
+// (the hold over), it is sent off the network.
 //
 // The race's end (37f): lockstep stops on every console after the same
 // frame (netstep.h) and netrace_end leaves the race NR_ENDED. From there
@@ -83,7 +84,7 @@
 typedef struct BGameFlow BGameFlow;
 
 #define NETRACE_SCREEN_NAME "Wireless Race"
-#define NETRACE_PATIENCE_MS 30000u
+#define NETRACE_PATIENCE_MS 90000u
 #define NETRACE_PIECE       (WL_MSG_MAX - 4)   // a SETUP piece's bytes
 #define NETRACE_SETUP_MAX   4096
 #define NETRACE_MAX_HUMAN_AI 6                 // AI racers' places taken
@@ -108,19 +109,19 @@ typedef struct NetRaceNet {
     // The last race's end still on the link (netstep_ending): nothing of
     // netrace's read or sent until it is through. NULL: never.
     int           (*busy)(void);
-    // The next message from peer i, left on the link (37g-3).
+    // The next message from peer i, left on the link.
     int           (*peek)(int i, WlMsg* out);
-    // A console back in place `p` after a restart (37g-3): netstep_rejoin,
-    // 1 when let in; the places still loading or catching up
-    // (netstep_rejoining); and peer i sent off the network
-    // (wireless_drop). NULL: no console comes back.
+    // A console back in place `p` after a restart: netstep_rejoin, 1 when let
+    // in; the places still loading or catching up (netstep_rejoining); and
+    // peer i sent off the network (wireless_drop). NULL: no console comes
+    // back.
     int           (*rejoin)(int p);
     uint8_t       (*rejoining)(void);
     void          (*drop)(int i);
-    // Peer i's link's own patience (37g-3), as setPatience's: a console
-    // back after a restart has netrace's from its RESUME until it has
-    // caught up, over its load and its first frame's long preparation; 0
-    // the link's own. NULL: none.
+    // Peer i's link's own patience, as setPatience's: a console back after a
+    // restart has netrace's from its RESUME until it has caught up, over its
+    // load and its first frame's long preparation; 0 the link's own. NULL:
+    // none.
     void          (*setPeerPatience)(int i, uint32_t ms);
 } NetRaceNet;
 
@@ -178,10 +179,10 @@ typedef struct NetRace {
     uint8_t      setup[NETRACE_SETUP_MAX];         // sent, or coming
     size_t       setupLen, setupGot;
     uint32_t     seed;                             // GO's
-    int          lastGone;                         // the place, or -1
-    // Back after a restart (37g-3): a client's, its race taken from its
-    // lobby; the host's, by place, the setup sent again and GO not yet,
-    // and its link on netrace's patience until it has caught up.
+    int          lastGone;                  // the place, or -1
+    // Back after a restart: a client's, its race taken from its lobby; the
+    // host's, by place, the setup sent again and GO not yet, and its link on
+    // netrace's patience until it has caught up.
     int          resumed;
     int          resuming[WIRELESS_MAX_CONSOLES];
     int          patient[WIRELESS_MAX_CONSOLES];
@@ -218,8 +219,8 @@ int netrace_driver(int p);
 // and this console's place.
 const LobbyRace* netrace_race(void);
 
-// 1 on a console back after a restart (37g-3), in the race it came back
-// into: from its GO it runs the race's past, undrawn, until it is in step.
+// 1 on a console back after a restart, in the race it came back into: from
+// its GO it runs the race's past, undrawn, until it is in step.
 int netrace_back_in(void);
 
 // Place `p`'s console name, Latin-1, once the race is built; else "".
@@ -235,10 +236,9 @@ void netrace_held_text(const BGameFlow* gf, uint8_t places, uint32_t msLeft,
 void netrace_cpu_text(const BGameFlow* gf, uint8_t places, char* out,
                       size_t cap);
 
-// Over a race held for consoles back after a restart (37g-3,
-// netstep_rejoining): that each of `places` is coming back, and how far
-// the furthest behind has got, `pct`; on the end of `out`, after a '@'
-// when it has a line already.
+// Over a race held for consoles back after a restart (netstep_rejoining):
+// that each of `places` is coming back, and how far the furthest behind has
+// got, `pct`; on the end of `out`, after a '@' when it has a line already.
 void netrace_back_text(const BGameFlow* gf, uint8_t places, int pct,
                        char* out, size_t cap);
 

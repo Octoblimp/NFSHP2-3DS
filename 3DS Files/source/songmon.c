@@ -16,8 +16,8 @@
 #define NO_START 0x7fffffffu
 
 // How long the box stays up. Retail's is 5.0; the port keeps it up a little
-// longer (the user, 2026-10-11: it went away too quickly). The checker
-// builds with -DCHYRON_SECONDS=5.0f to run against retail's.
+// longer, long enough to read. The checker builds with -DCHYRON_SECONDS=5.0f
+// to run against retail's.
 #ifndef CHYRON_SECONDS
 #define CHYRON_SECONDS 8.0f
 #endif
@@ -100,6 +100,7 @@ static void print_tune(BSongMonitor* m)
     }
 }
 
+// Notices a new song and shows its name a little after it starts.
 void bsm_update(BSongMonitor* m)
 {
     if (!H->isPlaying(H->user)) {

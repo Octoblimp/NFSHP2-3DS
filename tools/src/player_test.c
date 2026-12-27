@@ -908,8 +908,8 @@ int main(int argc, char **argv)
 }
 
 // ----------------------------------------------- the snapshots, unreached
-// playersettings.c's replay snapshot (TASKS 72d) calls these; nothing
-// here takes a snapshot.
+// playersettings.c's replay snapshot calls these; nothing here takes a
+// snapshot.
 
 static void snapshot_unreached_72d(const char *f)
 {

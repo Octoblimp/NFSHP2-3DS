@@ -15,8 +15,8 @@
 // nor over 10 m/s through a bend in its points of more than 50 degrees.
 // Which routes it may take, 50 to 59 or 60 to 69, is PickLowNumberedRoutes.
 //
-// DoSnapshot (0x0018c478) is the replay's, since TASKS 72c.
-// Written up in docs/formats/traffic-driver.md; checked against retail by
+// DoSnapshot (0x0018c478) is the replay's. Written up in
+// docs/formats/traffic-driver.md; checked against retail by
 // tools/trafficdriver_check.py.
 
 #ifndef TRAFFICDRIVER_H

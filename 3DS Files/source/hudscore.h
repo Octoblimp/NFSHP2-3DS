@@ -26,8 +26,8 @@
 // with no text set, has no caller and no data names it; the port leaves it
 // out.
 //
-// Step 8m-4b. Written up in docs/formats/hud-score.md; checked on retail's
-// image by tools/hudscore_check.py.
+// Written up in docs/formats/hud-score.md; checked on retail's image by
+// tools/hudscore_check.py.
 
 #ifndef HUDSCORE_H
 #define HUDSCORE_H

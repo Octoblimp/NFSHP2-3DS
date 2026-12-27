@@ -8,6 +8,7 @@
 #include "camera.h"
 #include "carinit.h"
 #include "collision.h"
+#include "edition.h"
 #include "eefpu.h"
 #include "eview.h"
 #include "race.h"
@@ -119,6 +120,43 @@ static float collision_age(const Collision *c)
            * 0.00025f;                          // gp-28200
 }
 
+// How old a collision is before its crash is heard: retail's tenth of a
+// second of the world's time, gp-28168.
+//
+// Under 20 frames a second the world runs slower than the clock on the wall,
+// and that tenth lasts a quarter of a second or more: on an Old 3DS the crash
+// came late. Its edition waits for the frame nearest a tenth of a second on
+// the wall instead, and never longer than retail. Only the sound asks: the
+// collision itself is the same in both editions.
+#if NFS_O3DS
+#include <3ds/svc.h>
+#include <3ds/os.h>
+
+static float s_crashAge = 0.1f;
+
+// Measures how the world's clock runs against the wall's, for a crash's age.
+static void crash_age_frame(void)
+{
+    static uint64_t lastTick;
+    static int32_t  lastWorld;
+    uint64_t now   = svcGetSystemTick();
+    float    wall  = (float)(now - lastTick) / (float)SYSCLOCK_ARM11;
+    float    world = (float)(int32_t)((uint32_t)WorldTimer
+                                      - (uint32_t)lastWorld) * 0.00025f;
+
+    lastTick  = now;
+    lastWorld = WorldTimer;
+    if (!(world > 0.0f) || !(world < wall)) {
+        s_crashAge = 0.1f;
+        return;
+    }
+    s_crashAge = wall < 0.2f ? (0.1f - wall * 0.5f) * (world / wall) : 0.0f;
+}
+#else
+#define s_crashAge 0.1f
+#define crash_age_frame() ((void)0)
+#endif
+
 // A new sample from the pool, a copy of `src`.
 static CollisionSample *new_sample(const BSample *src)
 {
@@ -175,6 +213,7 @@ BSample *collisionsounds_get_collision_sound_type(Collision *c)
     return library_next(&CollisionMetalSamples[idx]);
 }
 
+// Sets the crash sounds up: their pool and the names they look for.
 void collisionsounds_register(void)
 {
     CollisionSoundRegionsLoaded = 0;
@@ -187,6 +226,7 @@ void collisionsounds_register(void)
     }
 }
 
+// Loads each material's small, medium and hard crash samples.
 void collisionsounds_load_sample_table(void)
 {
     CollisionSampleTableLoaded = 1;
@@ -299,6 +339,7 @@ void collisionsounds_start_scraping(Collision *c)
     }
 }
 
+// Keeps a scrape's volume and direction with its contact.
 void collisionsounds_update_sample(Collision *c)
 {
     CollisionSample *s = c->Scrape;
@@ -325,6 +366,7 @@ void collisionsounds_update(void)
 
     if (pCurrentWorld == NULL)
         return;
+    crash_age_frame();
     if (!CollisionSoundRegionsLoaded
         && sound_is_region_loading_complete(sound_get())) {
         CollisionSoundRegionsLoaded = 1;
@@ -426,7 +468,7 @@ CollisionSample *collision_sound_create_sample(Collision *c)
     CollisionSample *s;
     float vol;
 
-    if (collision_age(c) < 0.1f)                // gp-28168
+    if (collision_age(c) < s_crashAge)          // gp-28168
         return NULL;
     src = collisionsounds_get_collision_sound_type(c);
     if (src == NULL)

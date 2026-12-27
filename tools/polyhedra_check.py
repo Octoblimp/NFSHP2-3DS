@@ -783,9 +783,9 @@ class Model(object):
             e.hook(a, vclip_ret)
         e.hook(self.fn["wit_dtor"], wit_dtor)
         e.hook(self.fn["poly_dtor"], poly_dtor)
-        # The port's VClip is retail's, with its restart (TASKS 73). The
-        # harness binds no World::Random, so a restart takes vertex 0 of
-        # each polyhedron; here too.
+        # The port's VClip is retail's, with its restart. The harness binds no
+        # World::Random, so a restart takes vertex 0 of each polyhedron; here
+        # too.
         vclip_check.install_retail_vclip(e, lambda n: 0)
 
     # ---- output

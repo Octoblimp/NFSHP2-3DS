@@ -30,8 +30,7 @@
 #include "trackpath.h"
 #include "vtable.h"
 
-// The DoSnapshots (TASKS 72c) call these; nothing here takes a
-// snapshot.
+// The DoSnapshots call these; nothing here takes a snapshot.
 static void snapshot_unreached(const char *f)
 {
     fprintf(stderr, "%s reached\n", f);

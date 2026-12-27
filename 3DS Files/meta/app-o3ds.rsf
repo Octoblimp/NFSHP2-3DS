@@ -1,0 +1,175 @@
+# The Old 3DS edition (make MODEL=o3ds). app.rsf is the New 3DS's; a service or
+# system call added to one belongs in the other.
+BasicInfo:
+  Title                   : "NFSHP2 O3DS"
+  ProductCode             : "NFHPO3D"
+  Logo                    : Homebrew # Nintendo / Licensed / Distributed / iQue / iQueForSystem / Homebrew
+
+# No RomFs section -- the CIA ships as an engine/launcher only, with zero
+# bundled game data. Real game assets are read at runtime from an external
+# SD-card directory named by nfshp2_config.txt (DirectSdmc access below).
+
+TitleInfo:
+  Category                : Application
+  UniqueId                : 0xEC54F # title ID 000400000EC54F00: its own, so both editions can be installed
+
+Option:
+  UseOnSD                 : true # install to SD card (via FBI)
+  FreeProductCode         : true # ProductCode above doesn't follow the retail CTR-P-XXXX pattern
+  MediaFootPadding        : false
+  EnableCrypt             : false
+  EnableCompress          : true
+
+AccessControlInfo:
+  CoreVersion                   : 2
+  DescVersion                   : 2
+  ReleaseKernelMajor            : "02"
+  ReleaseKernelMinor            : "33"
+
+  UseExtSaveData                : false
+
+  # The services the game uses are under ServiceAccessControl below.
+  FileSystemAccess:
+   - DirectSdmc
+
+  MemoryType                    : Application
+  # The Old 3DS's memory split. FCRAM is 128MB, in three regions:
+  #   64MB : 64MB app / 44MB system / 20MB base
+  #   72MB : 72MB app / 36MB system / 20MB base
+  #   80MB : 80MB app / 28MB system / 20MB base
+  #   96MB : 96MB app / 12MB system / 20MB base
+  # 96MB is not usable on a real console: the HOME Menu runs in the system
+  # region, asks for a 13MB heap as it starts, and crashes on a null pointer
+  # when it does not get it. Azahar runs no HOME Menu, so it does not show this.
+  # 80MB leaves it 28MB, and is the most the game can have.
+  SystemMode                    : 80MB
+  IdealProcessor                : 0
+  # 3: cores 0 and 1. Core 1 is the system's; the game gets the share of it
+  # that main.c's initPlatformPerf asks for.
+  AffinityMask                  : 3
+  Priority                      : 16
+  # The most APT_SetAppCpuTimeLimit may be asked for (initPlatformPerf).
+  MaxCpu                        : 80
+  HandleTableSize               : 0x200
+  DisableDebug                  : false
+  EnableForceDebug               : false
+  CanWriteSharedPage            : true
+  CanUsePrivilegedPriority      : false
+  CanUseNonAlphabetAndNumber    : true
+  PermitMainFunctionArgument    : true
+  CanShareDeviceMemory          : true
+  RunnableOnSleep               : false
+  SpecialMemoryArrange          : true
+
+  # A New 3DS running this edition gets what an Old 3DS has: the 80MB above,
+  # 268MHz, no L2 cache and no core 2. So a New 3DS shows how it runs on an
+  # Old one.
+  SystemModeExt                 : Legacy
+  CpuSpeed                      : 268MHz
+  EnableL2Cache                 : false
+  CanAccessCore2                : false
+
+  # The DSP's shared memory, 0x1FF50000 and 0x1FF70000, which ndsp writes. The
+  # kernel maps it only when it is listed here; without it the game crashes at
+  # its first write to it, on a real console and not in Azahar.
+  IORegisterMapping:
+   - 1ff00000-1ff7ffff # DSP memory
+
+  MemoryMapping:
+   - 1f000000-1f5fffff:r # VRAM
+
+  SystemCallAccess:
+    ArbitrateAddress: 34
+    Break: 60
+    CancelTimer: 28
+    ClearEvent: 25
+    ClearTimer: 29
+    CloseHandle: 35
+    ConnectToPort: 45
+    ControlMemory: 1
+    CreateAddressArbiter: 33
+    CreateEvent: 23
+    CreateMemoryBlock: 30
+    CreateMutex: 19
+    CreateSemaphore: 21
+    CreateThread: 8
+    CreateTimer: 26
+    DuplicateHandle: 39
+    ExitProcess: 3
+    ExitThread: 9
+    # 0x54: hangwatch.c's sends flush the linear heap with it themselves, not
+    # through GSP. A call not in this list ends the app.
+    FlushProcessDataCache: 84
+    GetCurrentProcessorNumber: 17
+    GetHandleInfo: 41
+    GetProcessId: 53
+    GetProcessIdOfThread: 54
+    GetProcessIdealProcessor: 6
+    GetProcessInfo: 43
+    GetResourceLimit: 56
+    GetResourceLimitCurrentValues: 58
+    GetResourceLimitLimitValues: 57
+    GetSystemInfo: 42
+    GetSystemTick: 40
+    GetThreadContext: 59
+    GetThreadId: 55
+    GetThreadIdealProcessor: 15
+    GetThreadInfo: 44
+    GetThreadPriority: 11
+    MapMemoryBlock: 31
+    OutputDebugString: 61
+    QueryMemory: 2
+    ReleaseMutex: 20
+    ReleaseSemaphore: 22
+    SendSyncRequest1: 46
+    SendSyncRequest2: 47
+    SendSyncRequest3: 48
+    SendSyncRequest4: 49
+    SendSyncRequest: 50
+    SetThreadPriority: 12
+    SetTimer: 27
+    SignalEvent: 24
+    SleepThread: 10
+    UnmapMemoryBlock: 32
+    WaitSynchronization1: 36
+    WaitSynchronizationN: 37
+    Backdoor: 123
+
+  # What the game asks of the system:
+  # - gfx, C3D and hid, with cfg, ac, ndm and ptm for their start;
+  # - dsp::DSP for the sound (ndspInit). Azahar does not need it listed; a
+  #   real console crashes without it;
+  # - ptm:sysm for osSetSpeedupEnable, and for APT to set the speed again each
+  #   time the app wakes. The boot log's `clock:` line says what it gave;
+  # - nwm::UDS for the local wireless (wireless.c). It takes ndm:u's exclusive
+  #   state too.
+  ServiceAccessControl:
+   - cfg:u
+   - gsp::Gpu
+   - hid:USER
+   - APT:U
+   - ac:u
+   - ndm:u
+   - ptm:u
+   - ptm:sysm
+   - dsp::DSP
+   - nwm::UDS
+
+SystemControlInfo:
+  SaveDataSize: 0KB
+  RemasterVersion: 0
+  # 256KB: the menus' loaders keep large frames on the stack, and running off
+  # it does not crash, it only gives wrong results.
+  StackSize: 0x40000
+
+  # Modules backing the services above.
+  Dependency:
+    ac: 0x0004013000002402
+    am: 0x0004013000001502
+    cfg: 0x0004013000001702
+    gsp: 0x0004013000001c02
+    hid: 0x0004013000001d02
+    ndm: 0x0004013000002b02
+    pdn: 0x0004013000002102
+    ptm: 0x0004013000002202
+    nwm: 0x0004013000002d02

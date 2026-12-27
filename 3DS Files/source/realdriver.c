@@ -115,6 +115,7 @@ Table SteeringInputTable;        // 0x002e88b0
 Table YawCoeffTable;             // 0x002e88e0
 Table BrakingCurve;              // 0x002e8910
 
+// Builds the steering's tables.
 void realdriver_static_init(void)
 {
     table_init(&SteeringWheelRangeTable, SteeringWheelRangeData, 10,
@@ -187,6 +188,7 @@ void realdriver_destroy(RealDriver *d, int32_t flags)
 
 // ---------------------------------------------------------- the handlers
 
+// Starts listening to the player's pad.
 void realdriver_add_joy_handlers(RealDriver *d)
 {
     JoystickPort p;
@@ -220,6 +222,7 @@ void realdriver_add_joy_handlers(RealDriver *d)
     d->HandlersAdded = 1;
 }
 
+// Stops listening to the pad, and lets go of the horn.
 void realdriver_remove_joy_handlers(RealDriver *d)
 {
     JoyEvent ev;
@@ -250,6 +253,7 @@ void realdriver_enable_start_line_state(RealDriver *d)
     d->StartLineState = 1;
 }
 
+// Sets the gearbox: automatic, manual or sport.
 void realdriver_set_manual_transmission(RealDriver *d, int32_t m)
 {
     if (m == RD_MANUAL) {
@@ -1032,6 +1036,7 @@ int32_t realdriver_nitro_available(RealDriver *d)
 
 // ----------------------------------------------------------- the replay
 
+// Saves or restores the driver for a replay snapshot.
 void realdriver_do_snapshot(RealDriver *d, ReplaySnapshot *s)
 {
     // Retail 0x0013aeb8. ForcedEBrakeStop goes after ManualTransmission,

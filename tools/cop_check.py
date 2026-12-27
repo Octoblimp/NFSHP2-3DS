@@ -147,8 +147,8 @@ S_REPAIR = 0x001b5c20                   # CarDamage's repair
 S_PTHINK = 0x0022d5c8                   # tPlayerCop::Think
 S_NDSPEED = 0x00136bd8                  # NullDriver::SetDesiredSpeed
 
-# 12g-2's: the radar trap's, roadblock's and patrol's logic, and coputil's
-# two it reaches.
+# The radar trap's, roadblock's and patrol's logic, and coputil's two it
+# reaches.
 F_TELE = 0x0022de70
 F_SETTRAP = 0x0022ded8
 F_SETRB = 0x0022df18
@@ -167,7 +167,7 @@ S_TWOCAR = 0x0021eb20                   # Collision::IsTwoCarCollision
 S_CARS = 0x0021eb48                     # Collision::GetCollidingCars
 S_INFRONT = 0x00133898                  # Car::IsCarInFront
 
-# 12g-3's: the chase, and what it reaches.
+# The chase, and what it reaches.
 F_HOT = 0x0022ff58                      # DoHotPursuitLogic
 F_CAUGHT = 0x002303c8                   # DoCaughtSpeederLogic
 F_RTP = 0x00230cb0                      # ReturnToPatrol
@@ -757,9 +757,9 @@ def think_script():
 
 
 def lprep():
-    """prep(), and 12g-2's world put back: the cars where they start, all
-    four counted, no queued distances, no pursuits granted, no
-    collisions, no pullovers, timers or player cop, nothing chased."""
+    """prep(), and logic_script's world put back: the cars where they start,
+    all four counted, no queued distances, no pursuits granted, no collisions,
+    no pullovers, timers or player cop, nothing chased."""
     s = prep()
     for j, (x, y) in enumerate(((10.0, 20.0), (-30.0, 5.5), (0.0, 0.0),
                                 (74.0, 0.0))):
@@ -775,11 +775,10 @@ def lprep():
 
 
 def logic_script():
-    """12g-2: Teleport, SetSpeedTrap and SetRoadBlock, IsValidPursuitTarget
-    and CanPatrollerSeeThisCar, the radar trap's, roadblock's and patrol's
-    logic, and coputil's CanTeleport and CarCausedRecentCollision. AI cop 0
-    drives world car A1 at (-30, 5.5), as in think_script; car indices
-    0, 3, 5 and 7."""
+    """Teleport, SetSpeedTrap and SetRoadBlock, IsValidPursuitTarget and
+    CanPatrollerSeeThisCar, the radar trap's, roadblock's and patrol's logic,
+    and coputil's CanTeleport and CarCausedRecentCollision. AI cop 0 drives
+    world car A1 at (-30, 5.5), as in think_script; car indices 0, 3, 5 and 7."""
     rnd = random.Random(1222)
     s = types() + fresh()
     s += ["wcar|0|0|%s|%s|1|2" % (F(10.0), F(20.0)),
@@ -1111,12 +1110,12 @@ def b2f(b):
 
 
 def chase_script():
-    """12g-3: the chase -- ReturnToPatrol, GetBestFlankSide, the hot
-    pursuit logic's way in and each of its ten sub-logics, the caught
-    speeder logic, and both through Think. Cop 0 drives A1, as in
-    logic_script; the chased car is A2 at the origin, and cop 0's car is
-    moved round it. Cop 1 is an AI cop in A3 and cop 2 a player's cop in
-    A0, each the chase's other cop when put in U0's Cops."""
+    """The chase: ReturnToPatrol, GetBestFlankSide, the hot pursuit logic's way
+    in and each of its ten sub-logics, the caught speeder logic, and both
+    through Think. Cop 0 drives A1, as in logic_script; the chased car is A2 at
+    the origin, and cop 0's car is moved round it. Cop 1 is an AI cop in A3 and
+    cop 2 a player's cop in A0, each the chase's other cop when put in U0's
+    Cops."""
     rnd = random.Random(1233)
     s = types() + fresh()
     s += ["wcar|0|0|%s|%s|1|2" % (F(10.0), F(20.0)),
@@ -2617,7 +2616,7 @@ def write_script(d, lines):
 C, M = COP, COPMGR
 CU = "3DS Files/source/coputil.c"
 MUTATIONS = [
-    # ---- 12g-2: Teleport, SetSpeedTrap, SetRoadBlock
+    # ---- Teleport, SetSpeedTrap, SetRoadBlock
     ("tele_no_null", C,
      "    if (car == NULL)\n        return;\n    car_set_movement_mode(car, COP_MOVEMENT);",
      "    car_set_movement_mode(car, COP_MOVEMENT);"),
@@ -3925,7 +3924,7 @@ MUTATIONS = [
     ("rad_ebrake_on", M,
      "car->pCarDriver,\n                                     0.0f);",
      "car->pCarDriver,\n                                     1.0f);"),
-    # 12g-3: the chase.
+    # The chase.
     ("rtp_ge", C, "COP_PATROL_RACING < c->Base.pMyCar->State.ForwardSpeed",
      "COP_PATROL_RACING <= c->Base.pMyCar->State.ForwardSpeed"),
     ("rtp_swap", C, "? LSS_PATROL_RACING : LSS_PATROL_ONCOMING;",

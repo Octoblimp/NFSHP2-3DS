@@ -127,6 +127,7 @@ const uint8_t *soundarea_initialize(SoundArea *a, const uint8_t *p)
     return p + 4 + 12 * a->NumAreaFaces;
 }
 
+// Whether a point is inside the area.
 int32_t soundarea_is_point_in_area(const SoundArea *a, const bVector2 *pt)
 {
     int32_t i;
@@ -167,6 +168,7 @@ struct Camera **soundarea_are_cameras_in_area(const SoundArea *a,
 
 // -------------------------------------------------------------- ReverbArea
 
+// Reads a reverb area and its sounds from a chunk.
 void reverbarea_initialize(ReverbArea *r, const uint8_t *c)
 {
     const uint8_t *p;
@@ -328,6 +330,7 @@ void loopingambient_update_using_sound_sphere(LoopingAmbient *l,
     }
 }
 
+// Keeps a looping sound of the track going.
 void loopingambient_update(LoopingAmbient *l, struct Camera **cams)
 {
     if (l->Sample == NULL) {
@@ -360,6 +363,7 @@ void loopingambient_mute(LoopingAmbient *l, int32_t on)
 
 // ---------------------------------------------------------- OneShotAmbient
 
+// Reads a now-and-then sound of the track from a chunk.
 void oneshotambient_initialize(OneShotAmbient *o, const uint8_t *c)
 {
     o->UpdateOneShotTime = 0.0f;
@@ -591,15 +595,16 @@ void soundscape_update_reverb_areas(void)
         bVector3 pos = car->State.Position;
         float here, top, under;
         int32_t below, onUnder;
+        TopologyCoordinate own;
+        TopologyCoordinate *tc =
+            topology_look(&car->TheTopologyCoordinate, &own);
 
-        here = topology_get_elevation(&car->TheTopologyCoordinate, &pos,
-                                      NULL, NULL, NULL);
+        here = topology_get_elevation(tc, &pos, NULL, NULL, NULL);
         pos.z = 99999.0f;                               // gp-28484
-        top = topology_get_elevation(&car->TheTopologyCoordinate, &pos,
-                                     NULL, NULL, NULL);
+        top = topology_get_elevation(tc, &pos, NULL, NULL, NULL);
         pos.z = top - 2.0f;
-        under = topology_get_elevation(&car->TheTopologyCoordinate, &pos,
-                                       NULL, NULL, NULL);
+        under = topology_get_elevation(tc, &pos, NULL, NULL, NULL);
+        topology_look_done(&car->TheTopologyCoordinate, tc);
         // Road over the car: the highest surface above it, or one just
         // under that still at or over it.
         below = here < top;

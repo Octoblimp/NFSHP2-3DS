@@ -2,14 +2,13 @@
 """Harvest and decode stab-syntax type strings embedded in NFSHP2.ELF's
 .mdebug section.
 
-Background (see HANDOFF.md Session 1): NFSHP2.ELF's small ELF .stab section
-only holds VU microcode line info. The real struct/class layouts and
-function signatures live in .mdebug, a MIPS ECOFF ("SGI symbolic debug")
-section, ~24.9MB. Properly parsing full ECOFF (HDRR/FDR/PDR/SYMR binary
-record tables) needs a MIPS-aware toolchain (gdb's mdebugread.c, or
-binutils' ecoff.c) that isn't installed on this machine, and hand-rolling an
-exact binary-compatible parser risks subtly wrong bitfield/offset decoding
-that would poison every struct layout downstream.
+Background: NFSHP2.ELF's small ELF .stab section only holds VU microcode line
+info. The real struct/class layouts and function signatures live in .mdebug, a
+MIPS ECOFF ("SGI symbolic debug") section, ~24.9MB. Properly parsing full ECOFF
+(HDRR/FDR/PDR/SYMR binary record tables) needs a MIPS-aware toolchain (gdb's
+mdebugread.c, or binutils' ecoff.c) that isn't installed on this machine, and
+hand-rolling an exact binary-compatible parser risks subtly wrong
+bitfield/offset decoding that would poison every struct layout downstream.
 
 This script sidesteps that: the local/aux string pool inside .mdebug stores
 its type descriptions using the *same plain-ASCII a.out/GDB stab string

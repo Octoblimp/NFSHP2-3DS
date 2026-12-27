@@ -1,7 +1,8 @@
-// The particles' packets and turns as they are now, held to what they were
-// before TASKS 46's rewrite of 2026-12-24: eSinCosBam to eSin for every
-// angle, and acid_system_render_effects' packets and
-// acid_system_do_time_step's particles to the old functions', kept here. tools/particle_cuts_check.py builds and runs it.
+// The particles' packets and turns as they are now, held to the plain versions
+// they replaced: eSinCosBam to eSin for every angle, and
+// acid_system_render_effects' packets and acid_system_do_time_step's particles
+// to the old functions', kept here. tools/particle_cuts_check.py builds and
+// runs it.
 
 #include <fenv.h>
 #include <stddef.h>

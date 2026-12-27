@@ -229,7 +229,7 @@ Shot "geo-untextured"
 [Hp2Geo]::PressKey($hwnd, $VK_Z)
 Start-Sleep -Milliseconds 500
 
-# ---- the camera (task 23).
+# ---- the camera.
 #
 # The viewer's own spherical orbit is gone: what frames the car now is the
 # ported Camera driven by a real CM_ORBIT_CAR CameraMover, so these shots

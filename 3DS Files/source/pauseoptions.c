@@ -61,6 +61,7 @@
 
 static PauseOptionsHooks sHooks;
 
+// A line for the log, when there is one.
 static void say(const char* fmt, ...)
 {
     char    line[160];
@@ -150,6 +151,7 @@ typedef struct {
     BArrows        arrows;    // +64
 } PauseBase;
 
+// Sets up what the three options pages share: the blooms.
 static void base_construct(PauseBase* b, uint32_t screen)
 {
     BAnim*  a = anim();
@@ -337,6 +339,7 @@ static const uint32_t kOptValues[6] = {
     OPT_OBJ_JUMP, OPT_OBJ_ZONE,
 };
 
+// Hides the vibration row and closes the gap; a 3DS has no rumble.
 static void hide_vibration(uint32_t screen)
 {
     static int     held;
@@ -374,6 +377,7 @@ static void opt_display_handling(PauseOptions* o)
                                 ? LANG_CLASSIC : LANG_EXTREME);
 }
 
+// Writes the player's gearbox.
 static void opt_display_transmission(PauseOptions* o)
 {
     int8_t t = o->player->PlayerSettings.TransmissionType;
@@ -436,6 +440,7 @@ static void opt_construct(PauseOptions* o, uint32_t screen, int32_t port)
     say("pause options: in, player %d", (int)o->player->PlayerNumber);
 }
 
+// The object that shows an item's value.
 static uint32_t opt_value_of(uint32_t item)
 {
     switch (item) {
@@ -492,6 +497,7 @@ static int opt_change(PauseOptions* o, uint32_t item, BScreenMessage msg)
     }
 }
 
+// The Options page's messages.
 static void opt_handle(PauseOptions* o, BScreenMessage msg,
                        BScreenCallbackData* data)
 {
@@ -618,6 +624,7 @@ static void aud_redraw_mode(PauseAudio* p, int mode)
     flailer_set_language_id(p->base.screen, AUD_OBJ_MODE_VALUE, id);
 }
 
+// Sets the Audio page up as it opens.
 static void aud_construct(PauseAudio* p, uint32_t screen)
 {
     int i;
@@ -721,6 +728,7 @@ static void aud_animate(BGameFlow* gf, uint32_t screen, PauseSlider* sl)
                            (int32_t)((float)l + sl->pos.val * (float)(r - l)));
 }
 
+// The Audio page's messages.
 static void aud_handle(BGameFlow* gf, PauseAudio* p, BScreenMessage msg,
                        BScreenCallbackData* data)
 {
@@ -974,6 +982,7 @@ static void dis_gray(PauseDisplay* d)
     gray_row(sc, DIS_ITEM_SCORE, DIS_OBJ_SCORE, !free_run && hud);
 }
 
+// Sets the Display page up as it opens.
 static void dis_construct(PauseDisplay* d, uint32_t screen, int32_t port)
 {
     memset(d, 0, sizeof *d);
@@ -1003,6 +1012,7 @@ static void dis_construct(PauseDisplay* d, uint32_t screen, int32_t port)
         (int)d->player->PlayerSettings.PlayersHudState);
 }
 
+// The object that shows an item's value.
 static uint32_t dis_value_of(uint32_t item)
 {
     switch (item) {
@@ -1062,6 +1072,7 @@ static int dis_toggle_feature(PauseDisplay* d, uint32_t object, uint32_t bit)
     return 1;
 }
 
+// Changes one display option a step either way.
 static int dis_change(PauseDisplay* d, uint32_t item, int dir)
 {
     cPlayerSettings*        s = &d->player->PlayerSettings;
@@ -1133,6 +1144,7 @@ static int dis_change(PauseDisplay* d, uint32_t item, int dir)
     }
 }
 
+// The Display page's messages.
 static void dis_handle(PauseDisplay* d, BScreenMessage msg,
                        BScreenCallbackData* data)
 {
@@ -1213,6 +1225,7 @@ static void blurb_show_paging(uint32_t screen, int32_t v)
     flailer_set_visibility(screen, STARTRACE_OBJ_NEXT, v);
 }
 
+// Sets up the page that tells the event's objective.
 static void objective_construct(PauseBlurb* b, uint32_t screen)
 {
     memset(b, 0, sizeof *b);
@@ -1318,6 +1331,7 @@ static const char* controls_text(int32_t page)
     return translate(id);
 }
 
+// Draws the controls page's text, with the player's own buttons.
 static void controls_render(PauseBlurb* b)
 {
     char        buf[512];
@@ -1379,6 +1393,7 @@ void pause_view_controls_callback(struct BGameFlow* gf, BScreenMessage msg,
 
 // ---------------------------------------------------------------- the init
 
+// Sets the pages up with the calls they need.
 void pause_options_init(const PauseOptionsHooks* hooks)
 {
     memset(&sHooks, 0, sizeof sHooks);

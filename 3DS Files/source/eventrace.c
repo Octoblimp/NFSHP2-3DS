@@ -96,6 +96,7 @@ void event_track_set_race(const EventTrack *t, RaceParameters *rp)
         rp->Point2Point = ti->Point2Point;
 }
 
+// Packs the race's track, laps, weather and time of day into an event track.
 void event_track_set_from_race(EventTrack *t, const RaceParameters *rp)
 {
     uint32_t w;

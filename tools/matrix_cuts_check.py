@@ -2,7 +2,7 @@
 """The model's matrices, planes and box test against what they replaced.
 
 bmatrix.c's bMulMatrix, geosolidunif.c's geosolid_model and geocull.c's
-geocull_planes and geocull_box_in were rewritten for the ARM11's VFP (TASKS 46, 2026-12-24).
+geocull_planes and geocull_box_in were rewritten for the ARM11's VFP.
 tools/src/matrix_cuts_test.c holds each to the old code, kept there, over
 random matrices and boxes, infinities, NaNs and signed zeros among them.
 

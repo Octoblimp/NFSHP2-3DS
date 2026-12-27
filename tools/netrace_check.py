@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 """Checks a local wireless race's setup (`3DS Files/source/netrace.c`).
 
-TASKS 37c: from the lobby's Start, each console's car goes to the host,
-the host builds the race with retail's StartRace and sends what it made
-to every client, each console loads and holds, and the host's GO starts
-them all on one seed. Nothing of retail's is ported here (the PS2's two
-players shared one console), so there is no model to diff against.
-tools/src/netrace_test.c runs up to eight consoles of it in one process,
-each with its own flow, popups and copy of the game's globals, over a
-fake link and a fake of StartRace and the load, and checks what each
-shows, sends and ends with (the harness's header has the list):
+From the lobby's Start, each console's car goes to the host, the host builds
+the race with retail's StartRace and sends what it made to every client, each
+console loads and holds, and the host's GO starts them all on one seed. Nothing
+of retail's is ported here (the PS2's two players shared one console), so there
+is no model to diff against. tools/src/netrace_test.c runs up to eight consoles
+of it in one process, each with its own flow, popups and copy of the game's
+globals, over a fake link and a fake of StartRace and the load, and checks what
+each shows, sends and ends with (the harness's header has the list):
 
   - two consoles; the host's start before the cars, A on its wait; a
     client's car taken back and sent again; the host back to track
@@ -21,13 +20,13 @@ shows, sends and ends with (the harness's header has the list):
   - Lap Knockout's event state; a setup from another build; French and
     names past ASCII; a console with no wireless race, which netrace
     leaves alone;
-  - the host's CPU racers (TASKS 37c-2): in front of two and three
+  - the host's CPU racers: in front of two and three
     consoles, one console gone before its car, and a Lap Knockout's laps;
-  - the race's end (TASKS 37f): a racing console out of the race, the
+  - the race's end: a racing console out of the race, the
     link's patience the race's again for the way back and the lobby told;
     a client racing alone after the host went the same; while loading,
     with no wireless race, or a second time, nothing;
-  - after the end (TASKS 37f-2): netrace off once the frontend loads (or
+  - after the end: netrace off once the frontend loads (or
     is in, the load between two frames), the lobby's message left to the
     lobby; the event's next race held and GO again on every console, the
     host's last frames or a client's stop still going long after the
@@ -35,7 +34,7 @@ shows, sends and ends with (the harness's header has the list):
     and a next race's end then the frontend. Nothing of netrace's is read
     or sent while the last race's end is on the link, and a client says
     LOADED once a race;
-  - a console back after a restart (TASKS 37g-3): in an AI racer's place
+  - a console back after a restart: in an AI racer's place
     and the second player's (Lap Knockout's state), let back in with the
     setup again and GO on the race's seed once it has loaded, the same
     race as the host's; refused by netstep, in the event's next race, and
@@ -456,7 +455,7 @@ MUTATIONS = [
       "                showWait(gf);", "                showWait(gf);"),
     M("nr-cb-stay", "                showWait(gf);\n            }\n",
       "            }\n"),
-    # -- the race's end (37f)
+    # -- the race's end
     M("nr-end-racing", "    if (R->stage != NR_RACING) return;\n"
       "    R->stage = NR_ENDED;\n", "    R->stage = NR_ENDED;\n"),
     M("nr-end-ended", "    R->stage = NR_ENDED;\n    memset",
@@ -470,7 +469,7 @@ MUTATIONS = [
     M("nr-end-say", "    say(\"netrace: the race is over; the lobby or the "
       "next race next\");\n", ""),
     M("nr-end-back", "    lobby_back_next();\n", ""),
-    # -- a console back after a restart (37g-3)
+    # -- a console back after a restart
     M("nr-init-drivers", "    for (p = 0; p < WIRELESS_MAX_CONSOLES; p++) "
       "R->driver[p] = -1;\n}", "}"),
     M("nr-resume-round", "if (R->round != 0 || !R->net.rejoin || "
@@ -571,7 +570,7 @@ MUTATIONS = [
       "LOBBY_SCREEN_NAME);\n", ""),
     M("nr-take-push-always", "    if (R->resumed) bgf_push_screen",
       "    if (1) bgf_push_screen"),
-    # -- the lines over a console coming back, and its own (37g-3)
+    # -- the lines over a console coming back, and its own
     M("nr-backtext-skip", "        if (!((places >> p) & 1)) continue;\n"
       "        fillTok(mid,", "        fillTok(mid,"),
     M("nr-backtext-order", "        fillTok(mid, sizeof mid, text(gf, "

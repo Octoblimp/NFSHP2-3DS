@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """Check munition.c against the retail image's munitions, line by line.
 
-The helicopter's armament (TASKS 39, 12k-6): Rocket, SmokeBomb and
-DroppedSpikes over Munition and DroppedBomb, which are Smokeables; the
-explosions' MunitionEffectsHandler; InitMunitions and CloseMunitions. The
-model runs the retail MIPS (0x001be4b8 .. 0x001bfe98) in mipsemu over the
-smokeable checker's model, which stubs what a smokeable calls; this one
-adds the munitions' pools, the effects handler's bMalloc, and stubs for
-what the munitions call beyond the smokeables:
+The helicopter's armament: Rocket, SmokeBomb and DroppedSpikes over Munition
+and DroppedBomb, which are Smokeables; the explosions' MunitionEffectsHandler;
+InitMunitions and CloseMunitions. The model runs the retail MIPS (0x001be4b8 ..
+0x001bfe98) in mipsemu over the smokeable checker's model, which stubs what a
+smokeable calls; this one adds the munitions' pools, the effects handler's
+bMalloc, and stubs for what the munitions call beyond the smokeables:
 
     hmalloc      bMalloc (0x002577c0), the handler; 8 bytes, named MEH%d
     bfree        __builtin_delete (0x00114e98)

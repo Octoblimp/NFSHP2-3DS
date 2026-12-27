@@ -1,5 +1,4 @@
-// carfinish -- Car.obj, slice eleven: Car::FinishMovement, the end of a
-// car's step.
+// carfinish -- part of Car.obj: Car::FinishMovement, the end of a car's step.
 //
 // World::DoTimestep calls it for every car once every car has moved and
 // the collisions are done (worldstep.c, through gCarFinishMovementFn). It

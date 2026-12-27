@@ -63,6 +63,7 @@ static void add4(bVector4 *out, const bVector4 *a, const bVector4 *b)
 
 // -------------------------------------------------------------- HudAnimator
 
+// An animation of nothing yet.
 void hudanim_init(HudAnimator *a)
 {
     a->New68 = 0;

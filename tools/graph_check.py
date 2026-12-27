@@ -1,9 +1,9 @@
 """Cross-check 3DS Files/source/graph.c against a model of Graph.
 
-Graph is the first of the two small prerequisites task 25 owes before Car:
-four Car methods build one, and eleven other call sites across PhysicsCar,
-MellowMover, Mellovator, the AI controller, the belt mover, the analog
-scanner and the preview comet read one.
+Graph is a small table lookup much of the car code leans on: four Car methods
+build one, and eleven other call sites across PhysicsCar, MellowMover,
+Mellovator, the AI controller, the belt mover, the analog scanner and the
+preview comet read one.
 
 It is two methods and eight bytes, and it would be dull except that four
 of its decisions are easy to transcribe wrongly and none of them is

@@ -258,6 +258,8 @@ void CloseAnimatedDriver(void)
 
 // --------------------------------------------------------- AnimatedDriver
 
+// Puts the driver's animation state back to nothing: no models, no
+// animations, no wiggle.
 static void animdriver_clear(AnimatedDriver *d)
 {
     int32_t i;
@@ -316,6 +318,7 @@ void animdriver_destroy(AnimatedDriver *d, int32_t flags)
         bFree(d);
 }
 
+// Makes the spline the steering animation's frame follows, resting at 30.
 void animdriver_setup_steering_frame(AnimatedDriver *d)
 {
     BSpline *s = (BSpline *)bMalloc(48, "..\\indep\\src\\animateddriver.cpp",
@@ -335,6 +338,8 @@ void animdriver_setup_steering_frame(AnimatedDriver *d)
     d->pSteeringFrame = s;
 }
 
+// Finds the driver's models and animations by character and body type,
+// letting go of any it had.
 void animdriver_initialize_artwork(AnimatedDriver *d)
 {
     CharacterInfo *ci;
@@ -575,6 +580,7 @@ int32_t animdriver_queue_animation(AnimatedDriver *d, int32_t type)
     return 1;
 }
 
+// How long until the last queued animation ends, in world time.
 int32_t animdriver_get_length_of_queued(AnimatedDriver *d)
 {
     int32_t best = 0, i;

@@ -8,7 +8,7 @@
 //
 //   0x0024ef88  the constructor: ten -1 ids, ten -1.0 timers
 //   0x0024efd8  the destructor: each barrel still there deleted
-//   0x0024f0a8  spawns a barrel (12i-2)
+//   0x0024f0a8  spawns a barrel
 //   0x0024f1e0  starts every barrel fading
 //   0x0024f268  counts the fades down (tPursuit::Update)
 //
@@ -76,8 +76,8 @@ void barricademanager_fade(BarricadeManager *b, float t);
 // deleted (as the destructor does) and its slot and timer set back to -1.
 void barricademanager_count_down(BarricadeManager *b, float dt);
 
-// 0x0024f358, the replay's (TASKS 72e-2, copsnap.c): in a section of its
-// own, each barrel's fade timer and then its id, a short.
+// 0x0024f358, the replay's (copsnap.c): in a section of its own, each
+// barrel's fade timer and then its id, a short.
 struct ReplaySnapshot;
 void barricademanager_do_snapshot(BarricadeManager *b,
                                   struct ReplaySnapshot *s);

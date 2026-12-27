@@ -2,12 +2,12 @@
 //
 // CollisionBody.obj's first stretch, 0x001ca170 .. 0x001cb4ec: Contact, a
 // pair of bodies VClip has found inside each other, backed up to the moment
-// they touched and pushed apart. Then the witness's three calls that make
-// one and its collision: GetCollision and BeginCollision (0x001cbde0,
-// 0x001cbe18) and TestForContact (0x001cc058; retail's 0x001d65f8, TASKS
-// 73). The fourteenth and fifteenth slices of task 27. The image's inline ~Contact (0x0014c188) and
-// operator delete (0x0014c330), which RemoveContacts reaches, are here too,
-// and bList::AddSorted (0x00238290), which TestForContact does.
+// they touched and pushed apart. Then the witness's three calls that make one
+// and its collision: GetCollision and BeginCollision (0x001cbde0, 0x001cbe18)
+// and TestForContact (0x001cc058; retail's 0x001d65f8). The image's inline
+// ~Contact (0x0014c188) and operator delete (0x0014c330), which
+// RemoveContacts reaches, are here too, and bList::AddSorted (0x00238290),
+// which TestForContact does.
 //
 // The vectors are the VU's quadwords: every add, subtract and scale here is
 // all four lanes, and a lane the code never writes on the stack is written
@@ -30,10 +30,9 @@
 
 BSlotPool *ContactSlotPool;
 
-float ContactThreshold            = 0.05f;  // 0x003243d8  3d4ccccd
-// Retail's WaferBias (gp-17844 of SLES_507.31, read only by FindWaferNormal
-// and never written) is 0; the demo's (0x003243e0) is 0.5, which the port
-// had until TASKS 73.
+float ContactThreshold            = 0.05f;
+// WaferBias is retail's (gp-17844, read only by FindWaferNormal); the demo's
+// is 0.5.
 float WaferBias                   = 0.0f;   // 0x003243e0  3f000000
 int32_t CrowbarSparesCars         = 1;      // the port's; see crowbar_moves
 float MinimumContactImpulseFactor = 0.3f;   // 0x003243ec  3e99999a
@@ -349,6 +348,7 @@ void contact_destroy(Contact *c, int32_t flags)
         contact_delete(c);
 }
 
+// Deletes every contact a body is in.
 void contact_remove_contacts(ContactNode *list, CollisionBody *b)
 {
     Contact *end = (Contact *)(void *)list;

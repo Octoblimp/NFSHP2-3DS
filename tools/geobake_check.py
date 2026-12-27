@@ -2,15 +2,15 @@
 """Checks the editable bake and its refresh (`3DS Files/source/geobake.c`)
 on the disc's cars.
 
-TASKS 51c: CarDamage's walk (estripdata.c) dents a car's vertices, steps
-their colours and shows or hides its scuff strips in the solid's packet,
-and the port draws a solid from a mesh baked out of the packet. A car's
-solid that BodyDamage walks is baked editable, and georender_refresh reads
-the packet back into the mesh. A refresh that missed a vertex, wrote it to
-the wrong place, or left a scuff strip drawn would show only as a car
-drawn wrong, so this builds geobake.c on the host with geometry.c,
-geocull.c and estripdata.c (tools/src/geobake_test.c) and runs it over
-every solid of every car's GEOMETRY.BIN under extracted-retail/CARS:
+CarDamage's walk (estripdata.c) dents a car's vertices, steps their colours and
+shows or hides its scuff strips in the solid's packet, and the port draws a
+solid from a mesh baked out of the packet. A car's solid that BodyDamage walks
+is baked editable, and georender_refresh reads the packet back into the mesh. A
+refresh that missed a vertex, wrote it to the wrong place, or left a scuff
+strip drawn would show only as a car drawn wrong, so this builds geobake.c on
+the host with geometry.c, geocull.c and estripdata.c (tools/src/geobake_test.c)
+and runs it over every solid of every car's GEOMETRY.BIN under
+extracted-retail/CARS:
 
   - with every scuff strip shown, the editable bake is the plain bake,
     byte for byte, and a refresh before any change changes nothing;

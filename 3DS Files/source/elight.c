@@ -109,6 +109,7 @@ static void unlink_node(bNode *n)
     n->next->prev = n->prev;
 }
 
+// Takes a track's lights and their tree from a chunk.
 static void load_light_pack(uint8_t *c)
 {
     uint8_t *g = c + 8;
@@ -135,6 +136,7 @@ static void load_light_pack(uint8_t *c)
         add_tail(&eLightPackList, &pack->Node);
 }
 
+// Takes a track's light flares from a chunk.
 static void load_light_flares(uint8_t *c)
 {
     uint8_t *g = c + 8;
@@ -253,6 +255,7 @@ static float bits_as_float(float f)
     return (float)u.i;
 }
 
+// Works out a light material's shine and gloss curves.
 void el_build_dma_data(eLightMaterialDma *o, const eLightMaterialData *d)
 {
     float m = d->SpecularMax * d->SpecularMaxScale;
@@ -323,6 +326,7 @@ int vaabb_contains(const vAABB *b, float x, float y, float z)
     return 1;
 }
 
+// The tree's leaf a point is in, or NULL.
 static vAABB *query_leaf_helper(const vAABBTree *t, const vAABB *node,
                                 float x, float y, float z)
 {

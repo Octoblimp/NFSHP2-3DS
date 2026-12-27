@@ -1,13 +1,12 @@
 // drivecam -- DriveCameraMover (CM_DRIVE), the chase camera a player drives
 // behind: CameraMover.obj's biggest class. The addresses are retail's.
 //
-// This is step 7b: the whole class -- the constructor, the destructor,
-// ResetState, the virtuals with Update (0x0015c880), GetLookbackCar, the
-// two retail-only wall helpers Update calls (0x00157930, 0x00157b60), the
-// corrections, CalculateLookbackAngle and the accessors. The demo's
-// GetBoomDistToWall and its two line-segment helpers are still in the image
-// with no caller. Nothing builds a drive camera before
-// Player::ChangeCameraMover (7d).
+// The whole class -- the constructor, the destructor, ResetState, the
+// virtuals with Update (0x0015c880), GetLookbackCar, the two retail-only wall
+// helpers Update calls (0x00157930, 0x00157b60), the corrections,
+// CalculateLookbackAngle and the accessors. The demo's GetBoomDistToWall and
+// its two line-segment helpers are still in the image with no caller. Nothing
+// builds a drive camera before Player::ChangeCameraMover.
 //
 // Retail against the demo:
 // - The TopologyCoordinate the mover carries is retail's 704 bytes, not the

@@ -1,7 +1,7 @@
-// terraineffect -- retail's TerrainEffectEmitters (0x00222248 ..
-// 0x00222594; the demo's InitTerrainEffectEmitters is 0x0020e448): the
-// particles the ground makes under a car's wheels and where something
-// hits it, by its terrain (TASKS 60).
+// terraineffect -- retail's TerrainEffectEmitters (0x00222248 .. 0x00222594;
+// the demo's InitTerrainEffectEmitters is 0x0020e448): the particles the
+// ground makes under a car's wheels and where something hits it, by its
+// terrain.
 //
 // Each terrain names an emitter group for each of seven effects
 // (terraintype.h): DriveOver, DriveOver2, SkidSmoke, TireSpew, BottomOut,

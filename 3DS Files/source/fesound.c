@@ -12,6 +12,7 @@ static BSample* s_sample[FESOUND_EVENT_COUNT];
 static BSample* s_lastSample;
 static uint32_t s_lastTime;
 
+// Finds the menu sounds that are always loaded.
 void fesound_init_global(void)
 {
     int i;
@@ -30,6 +31,7 @@ void fesound_init_global(void)
     }
 }
 
+// Finds the menu sounds in the frontend's own region.
 void fesound_init_frontend(void)
 {
     int i;

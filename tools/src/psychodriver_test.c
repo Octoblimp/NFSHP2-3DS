@@ -29,8 +29,7 @@
 int32_t WorldTimer;
 int32_t WorldLoopCounter;
 
-// The DoSnapshots (TASKS 72c) call these; nothing here takes a
-// snapshot.
+// The DoSnapshots call these; nothing here takes a snapshot.
 static void snapshot_unreached(const char *f)
 {
     fprintf(stderr, "%s reached\n", f);

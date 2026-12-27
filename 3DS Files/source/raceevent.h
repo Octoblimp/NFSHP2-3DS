@@ -1,12 +1,12 @@
 // raceevent -- RaceEvent, the event being raced: TheRaceEvent (0x0031b600).
 //
 // When the player starts an event of a tree (or a challenge knockout), the
-// event's details are copied into TheRaceEvent (EventTree::SetRace, RE-6c),
-// and its state, a few bytes of Fred (eventtree.h), is pointed at. The race
-// then reads the event's type and counts, records each racer's finish into
-// aResults, and the end of the race posts the results into the state,
-// judges the state against the event's objective, and says whether a
-// knockout or a tournament has another race.
+// event's details are copied into TheRaceEvent (EventTree::SetRace), and its
+// state, a few bytes of Fred (eventtree.h), is pointed at. The race then
+// reads the event's type and counts, records each racer's finish into
+// aResults, and the end of the race posts the results into the state, judges
+// the state against the event's objective, and says whether a knockout or a
+// tournament has another race.
 //
 // Retail has this in RaceEvent.obj: 0x00200ac8 .. 0x00200c38, 0x00200e30,
 // 0x00201478 and 0x002014e8 .. 0x002026f0. TheRaceEvent is zeroed BSS with
@@ -32,7 +32,7 @@ typedef struct EventResult {
 } EventResult;                         // 12
 
 // EventTrack, 4 bytes: one of the event's tracks, which EventTrack::SetRace
-// (0x001fec20, RE-6c) puts into TheRaceParameters.
+// (0x001fec20) puts into TheRaceParameters.
 typedef struct EventTrack {
     uint8_t b[4];
 } EventTrack;

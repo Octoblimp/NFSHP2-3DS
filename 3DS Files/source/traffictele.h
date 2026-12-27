@@ -27,7 +27,7 @@
 //   0x002231f0  RandomPlayerCar
 //   0x00223228  PickRandomSkin
 //   0x00223278  SwitchSkin
-//   0x00222780  DoSnapshot (TASKS 72d)
+//   0x00222780  DoSnapshot
 //
 // Written up in docs/formats/traffic-teleporter.md.
 

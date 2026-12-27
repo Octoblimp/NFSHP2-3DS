@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "bsnd.h"
+#include "edition.h"
 
 static uint32_t rd32(const uint8_t* p)
 {
@@ -178,6 +179,7 @@ double avimovie_duration(const AviMovie* m)
     return (double)m->info.frames * (double)m->info.scale / (double)m->info.rate;
 }
 
+// Reads one video chunk off the card and decodes it.
 static bool decode_chunk(AviMovie* m, const AviChunk* c)
 {
     int rc;
@@ -288,6 +290,7 @@ static const int8_t kSpuFilter[5][2] = {
     { 0, 0 }, { 60, 0 }, { 115, -52 }, { 98, -55 }, { 122, -60 },
 };
 
+// Makes room for `n` more bytes of sound.
 static bool grow(AviSound* s, uint32_t n)
 {
     uint32_t cap;
@@ -405,6 +408,7 @@ static void feed(AviPlayer* p)
     }
 }
 
+// Stops the movie's sound channel and waits for it to be quiet.
 static void stop_sound(AviPlayer* p)
 {
     int i;
@@ -432,6 +436,8 @@ static void queue_audio(void* user, FILE* f, const AviChunk* c)
     feed(p);
 }
 
+// Sets the movie's sound channel and wave buffers up. False when it has no
+// sound, or no memory for it.
 static bool start_sound(AviPlayer* p)
 {
     float mix[12];
@@ -561,10 +567,14 @@ static void worker_main(void* arg)
 }
 
 // A New 3DS's third core is the app's outright; the second is the system's,
-// of which the app has what APT_SetAppCpuTimeLimit gave it (main.c).
+// of which the app has what APT_SetAppCpuTimeLimit gave it (main.c). The
+// Old 3DS edition has next to nothing of that one (edition.h), so there the
+// worker is on the game's own core, below its thread and the log's: it
+// decodes in what the menus leave of each frame, and takes nothing from
+// them or from GSP.
 static bool start_worker(AviPlayer* p)
 {
-    static const int kCores[2] = { 2, 1 };
+    static const int kCores[3] = { 2, 1, 0 };
     bool  n3ds = false;
     s32   prio = 0x30;
     int   i;
@@ -581,9 +591,11 @@ static bool start_worker(AviPlayer* p)
     LightLock_Init(&p->lock);
     LightEvent_Init(&p->wake, RESET_ONESHOT);
     svcGetThreadPriority(&prio, CUR_THREAD_HANDLE);
-    if (prio < 0x3f) prio++;
+    prio += NFS_O3DS ? 2 : 1;
+    if (prio > 0x3f) prio = 0x3f;
     APT_CheckNew3DS(&n3ds);
-    for (i = n3ds ? 0 : 1; i < 2 && !p->worker; i++) {
+    for (i = NFS_O3DS ? 2 : n3ds ? 0 : 1; i < (NFS_O3DS ? 3 : 2) && !p->worker;
+         i++) {
         p->worker = threadCreate(worker_main, p, 32 << 10, prio, kCores[i], false);
         p->workerCore = kCores[i];
     }

@@ -699,6 +699,7 @@ void flailer_clear_text_format_option(uint32_t screen, uint32_t object,
     if (o) flailertext_clear_format_options(TEXT(o), f);
 }
 
+// Where an object's top left corner is; 0, 0 when there is no such object.
 void flailer_get_top_left_position(uint32_t screen, uint32_t object,
                                    float *x, float *y)
 {
@@ -1008,6 +1009,7 @@ void flailer_offset_group(uint32_t screen, uint32_t group, int32_t dx,
     }
 }
 
+// Has every object of a group draw on a polygon instead of the screen.
 void flailer_set_group_render_on_poly(uint32_t screen, uint32_t group,
                                       uint32_t poly)
 {

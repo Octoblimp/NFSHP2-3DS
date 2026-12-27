@@ -18,8 +18,7 @@
 //
 // The object is the demo's, with retail's DoSnapshot (0x00137450) and the
 // Timer retail added for it, kept after the demo's fields as Car keeps
-// retail's; retail's BottomOut, which runs that Timer, is not here yet
-// (TASKS 73).
+// retail's; retail's BottomOut, which runs that Timer, is not here yet.
 //
 // See docs/formats/physics-car.md.
 
@@ -106,11 +105,10 @@ typedef struct PhysicsCar {
     int32_t           ThrottleReleased;   // 100  bool, stored as a word
     int32_t           LurchsLeft;         // 104
     float             FrictionBoost;      // 108  retail's 112
-    float             YawControlMultiplier; // 112  retail's 116
-    // New in retail at 108, and the name is ours: the constructor zeroes
-    // it and retail's BottomOut (physicscar_bottom_out, TASKS 73) starts it
-    // when the body is stopped upside down, asking the Car to reset a
-    // second later; the replay moves it.
+    float             YawControlMultiplier; // 112, retail's 116
+    // New in retail at 108, and the name is ours: the constructor zeroes it and
+    // BottomOut (physicscar_bottom_out) starts it when the body is stopped
+    // upside down, asking the Car to reset a second later; the replay moves it.
     Timer             FlippedTimer;       // 116  retail's 108
 } PhysicsCar;                             // 120
 

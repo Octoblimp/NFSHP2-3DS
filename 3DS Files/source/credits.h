@@ -4,7 +4,7 @@
 #include "bmenu.h"
 #include "gameflow.h"
 
-// Options' Credits (TASKS 71a), retail's in three callbacks:
+// Options' Credits, retail's in three callbacks:
 //
 //   "Credits"               CreditsScreen (0x001f1f38 .. 0x001f21b0): the
 //                           menu. Electronic Arts, Black Box Games, View

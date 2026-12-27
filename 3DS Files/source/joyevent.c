@@ -31,6 +31,7 @@ static uint32_t pad_word(const uint32_t *data, uint32_t shift)
 
 // ---------------------------------------------------- QueuedJoystickEvents
 
+// Queues an event for its handler. A full queue drops it.
 void QueuedJoystickEvents_AddEvent(QueuedJoystickEvents *q, int32_t port,
                                    uint16_t value, const EventNode *node)
 {
@@ -376,6 +377,7 @@ void AddJoyHandler(JoystickPort port, JoyEvent ev, JoyHandler fn, void *obj)
     Joystick_ConnectEventNodeConfig(joy, node);
 }
 
+// Stops a pad's event being handled.
 void RemoveJoyHandler(JoystickPort port, JoyEvent ev)
 {
     Joystick *joy = &JoystickArray[port];
@@ -463,6 +465,7 @@ void TestJoystick(void)
 {
 }
 
+// Sets the pads and their event handlers up.
 void InitJoystick(void)
 {
     int32_t p;
@@ -496,6 +499,7 @@ const char *GetJoyEventName(JoyEvent ev)
 
 // ----------------------------------------------------------- the scanners
 
+// An event when a different kind of pad is plugged in.
 uint16_t Scanner_TypeChanged(EventNode *node, const uint32_t *data,
                              const uint32_t *data2, const ScannerConfig *cfg,
                              Joystick *joy)
@@ -513,6 +517,7 @@ uint16_t Scanner_TypeChanged(EventNode *node, const uint32_t *data,
     return 0;
 }
 
+// An event when any of a set of buttons goes down or up.
 uint16_t Scanner_DigitalAnyButton(EventNode *node, const uint32_t *data,
                                   const uint32_t *data2,
                                   const ScannerConfig *cfg, Joystick *joy)
@@ -570,6 +575,7 @@ static uint32_t digital_value(const uint32_t *data, const uint32_t *data2,
     return cfg->Param ? cfg->Param : 1;
 }
 
+// An event when a button goes down.
 uint16_t Scanner_DigitalDown(EventNode *node, const uint32_t *data,
                              const uint32_t *data2, const ScannerConfig *cfg,
                              Joystick *joy)
@@ -596,6 +602,7 @@ uint16_t Scanner_DigitalDownPlus(EventNode *node, const uint32_t *data,
     return Scanner_DigitalDown(node, data, data2, cfg, joy);
 }
 
+// An event when a button goes down or up.
 uint16_t Scanner_DigitalUpOrDown(EventNode *node, const uint32_t *data,
                                  const uint32_t *data2,
                                  const ScannerConfig *cfg, Joystick *joy)
@@ -899,6 +906,7 @@ const ScannerConfig *FindScannerConfig(JoyEvent ev, int32_t type,
     return NULL;
 }
 
+// Finds a button's scanner by name, for a kind of pad and a user's layout.
 const ScannerConfig *FindScannerConfigByName(const char *name, int32_t type,
                                              int32_t user)
 {
@@ -968,6 +976,7 @@ JoyEvent GetJoystickButtonEvent(JoystickPort port, const char *name)
     return s->Event;
 }
 
+// Whether the player may change the button of a racing event.
 int32_t IsConfigurableRacingEvent(JoyEvent ev)
 {
     switch (ev) {

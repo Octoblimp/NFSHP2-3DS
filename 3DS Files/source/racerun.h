@@ -12,9 +12,9 @@
 //   Race::SetRaceStage                    0x00147ef0   464 bytes
 //   Race::SortRacingCarsByLeadership      0x00148218   264 bytes
 //
-// Step 8d. Race's construction is racecore.c's (8c); RaceCoordinator::
-// InitForRace, which makes the Race and calls Init, is 8e's. Timer::Round,
-// which the times go through, is timer.c's.
+// Race's construction is racecore.c's; RaceCoordinator::InitForRace, which
+// makes the Race and calls Init, is racecoord.c's. Timer::Round, which the
+// times go through, is timer.c's.
 //
 // docs/formats/race.md has the decode.
 
@@ -108,10 +108,9 @@ void race_sort_racing_cars_by_leadership(Race *r);
 // -------------------------------------------------------------- the seam
 
 // FrontendDatabase::TheRaceIsLeaving (0x00187570), on TheFrontendDatabase
-// (0x002fc050), when the stage becomes RACING: the race event's results
-// are discarded if the race uses one (UseTheRaceEvent,
-// RaceEvent::MaybeDiscardResults). The frontend's race events are task
-// 26's. NULL skips it.
+// (0x002fc050), when the stage becomes RACING: the race event's results are
+// discarded if the race uses one (UseTheRaceEvent,
+// RaceEvent::MaybeDiscardResults). NULL skips it.
 extern void (*gRaceIsLeavingFn)(Race *r);
 
 #endif

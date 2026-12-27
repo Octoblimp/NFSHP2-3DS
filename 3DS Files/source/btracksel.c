@@ -185,7 +185,8 @@ static void fadeAdd(BTrackSelFade* f, uint32_t object)
     f->count++;
 }
 
-// SetAlphaScale (0x002484c0).
+// Shows every object in the group at `s` of its own alpha (SetAlphaScale,
+// 0x002484c0).
 static void fadeScale(BTrackSelFade* f, float s)
 {
     int32_t n, i;
@@ -255,7 +256,7 @@ static void slideSetup(BTrackSelSlide* a, float start, float end)
     slidePlace(a, ee_trunc_w(s->val), a->savedY);
 }
 
-// The constructor (0x00248568).
+// Sets up a group's slide, remembering where it was (0x00248568).
 static void slideInit(BTrackSelSlide* a, uint32_t screen, uint32_t group,
                       uint32_t master, float start, float end, float duration)
 {
@@ -353,7 +354,8 @@ static int scrollTimeOfDay(BTrackSelTrack* t, int32_t dir)
     return old != t->curTOD;
 }
 
-// The constructor (0x0019de58).
+// One entry of the list: a track, with the times of day it can be raced at
+// (0x0019de58).
 static void trackInit(BTrackSelTrack* t, TrackInfo* base, int32_t dir,
                       int32_t vis, float x, uint32_t thumb)
 {
@@ -556,6 +558,7 @@ static void showMaybeLoad(BTrackSelShow* s, const BTrackSelHooks* h)
     }
 }
 
+// Sets up the slideshow of the track's pictures.
 static void showInit(BTrackSelShow* s, const BTrackSelHooks* h,
                      uint32_t screen)
 {
@@ -581,6 +584,7 @@ static void showDestroy(BTrackSelShow* s, const BTrackSelHooks* h)
     fadeRestore(&s->front);
 }
 
+// Starts the slideshow over for another track.
 static void showSetCurrentTrack(BTrackSelShow* s, const BTrackSelHooks* h,
                                 BTrackSelTrack* t)
 {
@@ -782,6 +786,7 @@ static void recUpdate(BTrackSelRecords* r, const BTrackSelHooks* h)
 
 // ---------------------------------------------- TrackLockedDisplayer
 
+// Sets up the "locked" box, off to the side.
 static void lockedInit(BTrackSelLocked* l, uint32_t screen)
 {
     l->x     = flailer_get_top_left_x(screen, OBJ_LOCKED_MASTER);
@@ -794,6 +799,7 @@ static void lockedInit(BTrackSelLocked* l, uint32_t screen)
     l->blurb[0] = 0;
 }
 
+// Shows or hides the locked box for the track now selected.
 static void lockedSetCurrentTrack(BTrackSelLocked* l, const BTrackSelHooks* h,
                                   BTrackSelTrack* t)
 {
@@ -1052,7 +1058,7 @@ static SelectTrackScreen* screenNew(BScreenCallbackData* data)
     trace(h, "tracksel up, %d tracks, track %d", (int)p->mgr.count,
           (int)p->data[0]);
     if (h->trace) {
-        // The locked ones, for the career's unlock checks (TASKS 69g).
+        // The locked ones, for the career's unlock checks.
         char   line[160];
         size_t n = (size_t)snprintf(line, sizeof line, "tracksel locked:");
         for (i = 0; i < p->mgr.count && n < sizeof line - 8; i++)
@@ -1077,6 +1083,7 @@ static void screenDelete(SelectTrackScreen* p)
     mgrDestroy(&p->mgr);
 }
 
+// One frame of the screen: the thumbnails, the slides and the pulsing arrows.
 static void doTick(SelectTrackScreen* p)
 {
     const BTrackSelHooks* h = &g_m->hooks;
@@ -1133,6 +1140,7 @@ static void moved(SelectTrackScreen* p, BScreenCallbackData* data,
     data->noise = noise;
 }
 
+// The screen's messages while a track is being picked.
 static void normalCallback(SelectTrackScreen* p, BScreenMessage msg,
                            BScreenCallbackData* data)
 {
@@ -1192,6 +1200,7 @@ static void normalCallback(SelectTrackScreen* p, BScreenMessage msg,
     }
 }
 
+// The screen's messages while the number of laps is being picked.
 static void lapCallback(SelectTrackScreen* p, BScreenMessage msg,
                         BScreenCallbackData* data)
 {

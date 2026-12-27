@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Cross-check 3DS Files/source/rcauto.c, the race coordinator's auto
-replay, against the retail image, SLES_507.31 (TASKS 72g-4).
+"""Cross-check 3DS Files/source/rcauto.c, the race coordinator's auto replay,
+against the retail image, SLES_507.31.
 
 **The model** is retail's RaceCoordinator::RCStateAutoReplayCallback
 (0x0014b848), SetUpAutoReplay (0x0014c0f8), CleanUpAutoReplay

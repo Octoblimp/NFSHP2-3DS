@@ -190,10 +190,10 @@ void      cardriver_start_honk_horn(CarDriver *d);             // 0x00134d40
 void      cardriver_add_joy_handlers(CarDriver *d);            // 0x00134dd0
 void      cardriver_remove_joy_handlers(CarDriver *d);         // 0x00134dc8
 
-// Retail's DoSnapshot (0x00130958, the demo's 0x0012f150), for the replay
-// (TASKS 72c). Steering, Throttle, Brake, EBrake, DesiredGear as one signed
-// byte, then the DriveTarget, in a "CarDriver" section. SportGear and
-// NitroFlag are not saved. NullDriver's table has this one too.
+// Retail's DoSnapshot (0x00130958, the demo's 0x0012f150), for the replay.
+// Steering, Throttle, Brake, EBrake, DesiredGear as one signed byte, then the
+// DriveTarget, in a "CarDriver" section. SportGear and NitroFlag are not
+// saved. NullDriver's table has this one too.
 struct ReplaySnapshot;
 void cardriver_do_snapshot(CarDriver *d, struct ReplaySnapshot *s);
 

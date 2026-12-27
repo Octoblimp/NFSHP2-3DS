@@ -65,6 +65,7 @@ void uirender_init(UIRenderer* r, float targetW, float targetH)
     r->targetH = targetH;
 }
 
+// Reads a whole file into memory.
 static uint8_t* read_file(const char* path, size_t* outLen)
 {
     FILE* f = fopen(path, "rb");
@@ -100,6 +101,7 @@ static float widest_of(const BFont* font, const char* set)
     return widest;
 }
 
+// Keeps every font found in a bundle.
 static BChunkAction collect_font(uint32_t type, const uint8_t* payload,
                                  uint32_t size, int depth, void* user)
 {
@@ -415,13 +417,12 @@ static C3D_Tex* buttonsout_key(UIRenderer* r, unsigned char ch, BGlyph* g,
 // ---------------------------------------------------------------------------
 
 typedef struct {
-    // 640x480 -> the render target, and the two axes scale independently.
-    // The PS2 drew 4:3 and the 3DS top screen is 400x240, which is 5:3, so
-    // fitting the screen inside it preserving aspect -- which is what this
-    // used to do -- left 20 px of nothing down each side. Filling the
-    // screen instead is what was asked for. Nothing downstream knows:
-    // object positions, hit boxes and the menu all stay in the 640x480
-    // space the disc authored, and only the final quad is stretched.
+    // 640x480 -> the render target, and the two axes scale independently. The
+    // PS2 drew 4:3 and the 3DS top screen is 400x240, which is 5:3, so
+    // keeping the aspect would leave 20 px of nothing down each side; the
+    // picture fills the screen instead. Nothing downstream knows: object
+    // positions, hit boxes and the menu all stay in the 640x480 space the
+    // disc authored, and only the final quad is stretched.
     float scaleX, scaleY;
     float originX, originY;   // 0 but for a placement's move (UIPlacement)
     float alpha;              // the renderer's global fade
@@ -556,6 +557,19 @@ void uirender_forget_texture(UIRenderer* r, uint32_t hash)
     }
 }
 
+void uirender_drop_textures(UIRenderer* r)
+{
+    for (int i = 0; i < r->numTextures; i++) {
+        UITexture* t = &r->textures[i];
+        if (t->unused || t->override) continue;
+        if (t->valid) C3D_TexDelete(&t->tex);
+        memset(t, 0, sizeof(*t));
+        t->unused = true;
+    }
+    // A font finds its sheet by name again when it next draws.
+    for (int i = 0; i < r->numFonts; i++) r->fonts[i].sheet = -1;
+}
+
 // The two movie targets. RenderFlailerBitmap (0x00143078) never draws either
 // as a picture: a bitmap carrying one is drawn as the movie -- five passes
 // over MoviePlayer's MOVIE_<w>_<h>_Y / _UA / _VA / _US / _VS textures -- and
@@ -593,6 +607,7 @@ static ePoly* tach_add_poly(void* ctx)
     return &tp->polys[tp->n++];
 }
 
+// Draws the rev counter's bar.
 static void draw_tach(UIRenderer* r, const BUIObject* o, const UIView* v,
                       UITexture* t)
 {
@@ -1502,6 +1517,7 @@ static bool screen_placed(const UIRenderer* r, const BUIScreen* screen)
     return false;
 }
 
+// The port's own place for an object, or NULL.
 static const UIPlacement* placement_of(const UIRenderer* r,
                                        const BUIScreen* screen,
                                        const BUIObject* o)
@@ -1658,6 +1674,7 @@ float uirender_object_height(UIRenderer* r, const BUI* ui, uint32_t index)
     return 0.0f;
 }
 
+// How a screen's own size maps onto the target.
 static UIView screen_view(const UIRenderer* r, const BUIScreen* screen,
                           float alpha)
 {
@@ -1778,10 +1795,10 @@ void uirender_draw_screen(UIRenderer* r, BUI* ui, const BUIScreen* screen,
 // starts, screens in the order the bundles were added.
 //
 // Built as retail builds LayerRenderInfoTable: one walk of the screens'
-// objects appends each visible one to its Z's list, and the layers are
-// drawn from the lists (step 13b-4). Asking every object its Z once per
-// layer unpacked each of them 29 times a frame. Past UIR_LAYER_ITEMS the
-// walk goes a layer at a time, as it did.
+// objects appends each visible one to its Z's list, and the layers are drawn
+// from the lists. Asking every object its Z once per layer unpacked each of
+// them 29 times a frame. Past UIR_LAYER_ITEMS the walk goes a layer at a
+// time, as it did.
 #define UIR_LAYER_ITEMS 1024
 
 typedef struct {
@@ -1852,6 +1869,7 @@ static void draw_strips(UIRenderer* r, int layer, float alpha, int target)
     }
 }
 
+// Draws every visible object, layer by layer.
 static void draw_visible(UIRenderer* r, float alpha, int target, int from,
                          int to)
 {

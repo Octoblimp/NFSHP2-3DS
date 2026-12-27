@@ -2,11 +2,11 @@
 // the two RaceCoordinator calls around each race. The addresses are
 // retail's.
 //
-// This is step 8a: the constructor (0x001751d8), the destructor
-// (0x00175bf0), InitForRace (0x00181920), PredetermineNisNumbers
-// (0x001819e0), CleanupAfterRace (0x00181970) and CleanUpJumpCam
-// (0x00176ab0). RaceCoordinator::InitForRace builds both players
-// (bMalloc(2752) each), and InitPlayers hands each its car.
+// Here: the constructor (0x001751d8), the destructor (0x00175bf0),
+// InitForRace (0x00181920), PredetermineNisNumbers (0x001819e0),
+// CleanupAfterRace (0x00181970) and CleanUpJumpCam (0x00176ab0).
+// RaceCoordinator::InitForRace builds both players (bMalloc(2752) each), and
+// InitPlayers hands each its car.
 //
 // The HUD, the NIS managers, the samples and the joystick handlers are
 // seams, NULL until their classes are ported, and the port skips a NULL

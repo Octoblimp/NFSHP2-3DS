@@ -97,13 +97,6 @@ typedef char drivetarget_layout_check[
 
 // ------------------------------------------------------------------- Car
 //
-// This carried a stand-in Car for one slice: ten bytes of padding,
-// DriverNumber, pPlayer and the embedded CarState, guarded by its own
-// `#ifndef CAR_H` because the DriveTarget slice needed those three offsets
-// before `car.h` existed. `car.h` exists now -- all 2016 bytes of the real
-// record, 72 offsets, and an ARM build behind them -- so the stand-in is
-// gone and the real header comes in here.
-//
 // The three fields DriveTarget reads keep the names and the offsets they
 // had, which is why nothing below this line changed when the stand-in was
 // removed:
@@ -124,9 +117,9 @@ typedef char drivetarget_layout_check[
 
 // ------------------------------------------------ DrivingLocation, likewise
 //
-// Its own header since step 11a. The DrivingLocation overload of
-// AddPointToTarget (0x00208e60) reads three of its fields, with IsClear
-// (retail 0x00239c80) two instructions long:
+// Its own header. The DrivingLocation overload of AddPointToTarget
+// (0x00208e60) reads three of its fields, with IsClear (retail 0x00239c80)
+// two instructions long:
 //
 //     lw v0,0(a0) ; sltiu v0,v0,1        IsClear is `pRoute == NULL`
 //     lw v0,4(s0)                        pRoutePoint
@@ -276,9 +269,9 @@ void drivetarget_resample(DriveTarget *t, Car *car);
 // leaving it out would make the method count wrong.
 void drivetarget_dump(DriveTarget *t, Car *car, int checkCamera, int unused);
 
-// 0x0021ba50, the replay's (TASKS 72c): TType's low byte, NumPoints, the
-// pick and its two timers, Length and LastPointToScore, then each point's
-// position, route point number, speed, route and driving line.
+// 0x0021ba50, the replay's: TType's low byte, NumPoints, the pick and its two
+// timers, Length and LastPointToScore, then each point's position, route
+// point number, speed, route and driving line.
 struct ReplaySnapshot;
 void drivetarget_do_snapshot(DriveTarget *t, struct ReplaySnapshot *s);
 

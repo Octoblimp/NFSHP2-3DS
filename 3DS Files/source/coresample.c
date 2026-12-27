@@ -35,6 +35,8 @@ static const uint8_t kParted[] = {
     CS_STAGE_ENVMAP, CS_STAGE_MODELS, CS_STAGE_SCENERY, CS_STAGE_CARS,
 };
 
+// The sampling thread: notes which part of the draw is running, over and
+// over.
 static void sample_main(void* arg)
 {
     (void)arg;

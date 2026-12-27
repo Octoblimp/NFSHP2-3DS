@@ -11,11 +11,10 @@
 // RealController's base. TrackedController's record is below, so car.c
 // can reach that field; its methods are in realcontroller.{c,h}.
 //
-// The concrete controllers are AICarController (task 26, the race AI),
-// RealController (the pad) and NullController. The base's eight methods
-// and NullController are ported; the others are task 26's, and
-// Car::SetControlMode reaches their constructors through seams
-// (carmodes.h). `CarController:Tt742=s12`, and the vptr's place is the
+// The concrete controllers are AICarController (the race AI), RealController
+// (the pad) and NullController. The base's eight methods and NullController
+// are here; Car::SetControlMode reaches the others' constructors through
+// seams (carmodes.h). `CarController:Tt742=s12`, and the vptr's place is the
 // stab's own `$vf742:47,64`.
 #ifndef CARCONTROLLER_H
 #define CARCONTROLLER_H

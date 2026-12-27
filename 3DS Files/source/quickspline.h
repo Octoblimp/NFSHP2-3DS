@@ -23,8 +23,7 @@
 //
 // Nothing in the image calls the buffer-taking constructor; it is here
 // because it is in quickspline.cpp and costs five lines. DoSnapshot (retail
-// 0x0023d208) is the replay's, since TASKS 72c; BeltMover's is its one
-// caller.
+// 0x0023d208) is the replay's; BeltMover's is its one caller.
 //
 // See docs/formats/quickspline.md.
 

@@ -15,7 +15,7 @@
 // 24, with words. Every owner news its own (bMalloc(16, ...)), and
 // PsychoDriver news its PidErrors too (40 bytes).
 //
-// DoSnapshot (0x0018fe38, 0x0018ff98) is the replay's, since TASKS 72c.
+// DoSnapshot (0x0018fe38, 0x0018ff98) is the replay's.
 //
 // Written up in docs/formats/average.md.
 #ifndef AVERAGE_H

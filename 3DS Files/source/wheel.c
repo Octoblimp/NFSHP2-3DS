@@ -201,9 +201,8 @@ Wheel *wheel_init(Wheel *w, const WheelInfo *wi, const TireInfo *ti,
 
 // 0x0019b9e0. The image runs `_$_9SkidMaker(this + 384, 2)` and then
 // `_$_16PhysicsComponent(this, 0)`, the second argument in each being the
-// old-g++ "also free me" flag. What SkidMaker's destructor does with the
-// skid set is task 27's to say, so this does not guess at it -- the only
-// part of the chain that belongs to Wheel is the vtable handover, which
+// old-g++ "also free me" flag. The skid set is skids.c's; the only part of
+// the chain that belongs to Wheel is the vtable handover, which
 // PhysicsComponent's destructor performs.
 void wheel_fini(Wheel *w)
 {
@@ -352,17 +351,15 @@ void wheel_compute_auxiliaries(Wheel *w)
 
 // 0x0019a1c8.
 //
-// **This returns 0.0f and it is not an oversight of the port.** Both arms
-// end `mtc1 zero,$f0` before `jr ra`: the airborne arm stores a zero into
-// ZForce and returns the same register, and the loaded arm stores the real
-// force into ZForce and then clears $f0 on the way out.
-// Suspension::ResolveForces (0x0019c0e0) writes what comes back straight
-// into Suspension::GroundForce at offset 160, so that field is zero on
-// every frame of the shipped game. Nothing in Suspension reads it back --
-// the only two accesses to offset 160 in the whole class are this store
-// and a stack slot that happens to share the number. Whether Car or
-// PhysicsCar reads it is for those slices to find out; this one records
-// that the value they would read is zero.
+// **This returns 0.0f and it is not an oversight of the port.** Both arms end
+// `mtc1 zero,$f0` before `jr ra`: the airborne arm stores a zero into ZForce
+// and returns the same register, and the loaded arm stores the real force
+// into ZForce and then clears $f0 on the way out. Suspension::ResolveForces
+// (0x0019c0e0) writes what comes back straight into Suspension::GroundForce
+// at offset 160, so that field is zero on every frame of the shipped game.
+// Nothing in Suspension reads it back -- the only two accesses to offset 160
+// in the whole class are this store and a stack slot that happens to share
+// the number.
 float wheel_exchange_z_forces(Wheel *w, int32_t touching, float z)
 {
     w->TouchingGround = (uint8_t)touching;
@@ -404,7 +401,7 @@ float wheel_exchange_z_forces(Wheel *w, int32_t touching, float z)
     return 0.0f;
 }
 
-// 0x0019a2c8.
+// Finds the ground under a wheel (0x0019a2c8).
 float wheel_check_terrain(Wheel *w, bVector3 *normalOut, int32_t *terrainOut,
                           const bVector3 *pos, const bMatrix4 *r)
 {
@@ -946,10 +943,9 @@ bVector3 *wheel_get_horizontal_ground_force_car(Wheel *w, bVector3 *out)
                            w->GroundForce[1], out);
 }
 
-// 0x0019b2c8 and 0x0019b548. Both are `jr ra` in the shipped image: the
-// particle work they used to do was compiled out, unlike MaybeMakeSkids,
-// which still has a body, skids.c's skids_maybe_make_skids, through the
-// seam.
+// Both do nothing: `jr ra` in the shipped image (0x0019b2c8 and 0x0019b548),
+// the particle work compiled out. MaybeMakeSkids still has a body, skids.c's
+// skids_maybe_make_skids, through the seam.
 void wheel_maybe_make_smoke(Wheel *w, float v)
 {
     (void)w;

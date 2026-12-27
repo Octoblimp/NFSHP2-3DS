@@ -145,10 +145,10 @@ extern void (*gLoadSoundRegionsInGameFn)(void (*done)(intptr_t),
 // The HUD's textures go through carloader.h's gLoadTexturesFromFileFn
 // (TexturePack::LoadTexturesFromFile, 0x001acc98), on pHudTexturePack.
 
-// The port's: a local wireless race holds every console at the end of
-// its load until all have loaded (netrace.c, TASKS 37c). Part6 asks it
-// first; nonzero holds the LOADING_TRACK screen up, and the hold's owner
-// goes on with trackflow_go_racing. NULL holds nothing, as retail.
+// The port's: a local wireless race holds every console at the end of its
+// load until all have loaded (netrace.c). Part6 asks it first; nonzero holds
+// the LOADING_TRACK screen up, and the hold's owner goes on with
+// trackflow_go_racing. NULL holds nothing, as retail.
 extern int (*gTrackFlowHoldRaceFn)(void);
 
 // The port's: the race's view of the track (main.c, trackview.h) lets go

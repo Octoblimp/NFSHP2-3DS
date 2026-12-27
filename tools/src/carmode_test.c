@@ -1,7 +1,7 @@
-// Transcript harness for Car's fourth slice: carmodes, carcontroller,
-// collisionbody and NullDriver. Cross-checked by tools/carmode_check.py,
-// which runs the same scenarios on the image in mipsemu and compares the
-// two transcripts line for line.
+// Transcript harness for Car's movement and control modes: carmodes,
+// carcontroller, collisionbody and NullDriver. Cross-checked by
+// tools/carmode_check.py, which runs the same scenarios on the image in
+// mipsemu and compares the two transcripts line for line.
 //
 // This file is not compiled alone. The checker prepends a generated prefix
 // -- a dump function and a field table for every struct the four methods
@@ -9,11 +9,11 @@
 // each port function a table holds to the image's address for it -- and
 // compiles the two as one translation unit.
 //
-// The general heap is hooked (bSetMemoryHooks): every block is logged,
-// filled with 0xa5, and on free logged, filled with 0xdd and kept. The
-// eight classes task 26 owns are stand-ins behind the seams, with tables of
-// their own at fixed addresses, and the model stubs the image's
-// constructors with the same stand-ins.
+// The general heap is hooked (bSetMemoryHooks): every block is logged, filled
+// with 0xa5, and on free logged, filled with 0xdd and kept. The eight mover,
+// controller and driver classes are stand-ins behind the seams, with tables of
+// their own at fixed addresses, and the model stubs the image's constructors
+// with the same stand-ins.
 
 #ifndef CM_GENERATED
 #error "carmode_test.c is built by tools/carmode_check.py, which prepends the generated dumps"
@@ -59,7 +59,7 @@
 int32_t WorldTimer = 0;
 int32_t WorldTimeFrames = 0;
 float   WorldTimeElapsed = 0.0f;
-// FinishMovement's phase count: the disc's 100000 outside slice eleven.
+// FinishMovement's phase count: the disc's 100000 outside its own cases.
 int32_t WorldLoopCounter = 100000;
 
 static float fb(uint32_t b)
@@ -348,27 +348,27 @@ static void *hook_malloc(int size, const char *name, int flags, int pool)
         shown = CM_IMG_REALCONTROLLER;
     } else if (strcmp(name, "BeltMover") == 0
                && size == (int)sizeof(BeltMover)) {
-        // Ported too (11e-6), and a stand-in here like RealController.
+        // Ported too, and a stand-in here like RealController.
         shown = CM_IMG_BELTMOVER;
     } else if (strcmp(name, "TrafficCar") == 0
                && size == (int)sizeof(TrafficCar)) {
-        // Ported (11h-1), and a stand-in here too.
+        // Ported, and a stand-in here too.
         shown = CM_IMG_TRAFFICCAR;
     } else if (strcmp(name, "CopMover") == 0
                && size == (int)sizeof(CopMover)) {
-        // Ported (12c): retail's 128, the demo's 112, which this runs.
+        // Ported: retail's 128, the demo's 112, which this runs.
         shown = CM_IMG_COPMOVER;
     } else if (strcmp(name, "CopDriver") == 0
                && size == (int)sizeof(CopDriver)) {
-        // Ported (12d): 76 in both images.
+        // Ported: 76 in both images.
         shown = CM_IMG_COPDRIVER;
     } else if (strcmp(name, "AIDriver") == 0
                && size == (int)sizeof(AIDriver)) {
-        // Ported (11f-2): retail's 736, the demo's 720, which this runs.
+        // Ported: retail's 736, the demo's 720, which this runs.
         shown = CM_IMG_AIDRIVER;
     } else if (strcmp(name, "TrafficDriver") == 0
                && size == (int)sizeof(TrafficDriver)) {
-        // Ported (11h-2): retail's 736 and the demo's 720 too.
+        // Ported: retail's 736 and the demo's 720 too.
         shown = CM_IMG_TRAFFICDRIVER;
     }
     g_nalloc++;
@@ -473,8 +473,8 @@ void topology_set_interest_bbox3(TopologyCoordinate *tc, const bVector3 *pos,
     abort();
 }
 
-// FinishMovement's topology test: the answers slice eleven's case scripts,
-// in order. Reaching it with none left is a harness bug.
+// FinishMovement's topology test: the answers its case scripts, in order.
+// Reaching it with none left is a harness bug.
 static int32_t g_fm_topo[2];
 static int     g_fm_ntopo;
 
@@ -542,7 +542,7 @@ static void build_terrain(void)
     }
 }
 
-// ------------------------------------------------ task 26's eight classes
+// ------------------------------------------------ the eight stand-in classes
 
 static const char *const mover_cls[4] = {
     "TrafficCar", "DeliveryMover", "CopMover", "BeltMover",
@@ -1512,7 +1512,7 @@ static void s_move(void)
     car_set_movement_mode(g_car, eNO_MOVEMENT);
 }
 
-// ------------------------------------------------------------ slice nine
+// ------------------------------------------------------------ what the race, the AI and the pursuit ask of a car
 
 static float   g_dist;
 static char    g_snd[CM_SND_SIZE];
@@ -1659,7 +1659,7 @@ static void s_race(void)
     car_set_movement_mode(g_car, eNO_MOVEMENT);
 }
 
-// ------------------------------------------------------------ slice eleven
+// ------------------------------------------------------------ FinishMovement
 
 // FinishMovement's player: only the zone, the wrong way flag and the jump
 // cam's height are read, and the four Player calls are stand-ins that log.

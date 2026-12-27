@@ -446,6 +446,7 @@ void jb_set_volume(JBPlayer* p, float v)
     }
 }
 
+// A category's tune, or NULL (and a failure noted) when there is none.
 static JBTune* jb_tune_checked(JBPlayer* p, uint32_t cat, uint32_t tune,
                                int line)
 {
@@ -555,6 +556,7 @@ void jb_set_category(JBPlayer* p, uint32_t cat)
 // SaveVolumesForSpeech's list, 0x00313890.
 static const uint32_t kSavedCategory[5] = {0, 1, 2, 5, 4};
 
+// The music's state as the game starts.
 void jb_sound_init(JBSound* s, const JBHost* host, const JBWorld* world)
 {
     memset(s, 0, sizeof *s);
@@ -668,6 +670,7 @@ static uint32_t jb_genre_bit(int8_t genre)
     return 1u << ((uint32_t)genre & 31);
 }
 
+// Starts the music, unless it is off or already playing.
 void jb_music_start(JBSound* s, const uint8_t* ao, int arg)
 {
     (void)arg;
@@ -680,10 +683,10 @@ void jb_music_start(JBSound* s, const uint8_t* ao, int arg)
         return;
     }
     int idx = jb_first_pick(s);
-    // A change from retail, at the user's request: retail opens the first
-    // race of every boot with the same tune ("Going Down On It", or "One
-    // Little Victory (Inst)" with cops). With randomRaceOpener the racing
-    // list starts through the random skip below instead.
+    // PORT: retail opens the first race of every boot with the same tune
+    // ("Going Down On It", or "One Little Victory (Inst)" with cops). With
+    // randomRaceOpener the racing list starts through the random skip below
+    // instead.
     if (s->randomRaceOpener && s->jukebox.soundCategory == 4) {
         idx = -1;
     }
@@ -738,6 +741,7 @@ void jb_music_delayed_start(JBSound* s, float seconds)
     jb_music_stop(s);
 }
 
+// Whether music can be heard now.
 bool jb_music_is_playing(JBSound* s)
 {
     JBPlayer* p = &s->jukebox;
@@ -940,6 +944,7 @@ void jb_genre_populate(JBSound* s, JBGenreMgr* g, uint8_t* ao)
     }
 }
 
+// Fills the saved audio options with their defaults.
 void jb_audio_init_with_defaults(JBSound* s, uint8_t* ao, int audioMode)
 {
     JBGenreMgr genres;

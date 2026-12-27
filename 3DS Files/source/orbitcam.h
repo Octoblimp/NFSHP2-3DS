@@ -2,10 +2,10 @@
 // select, the replay orbit and Player::ChangeCameraMover's default use.
 // CameraMover.obj's; the addresses are retail's.
 //
-// This is step 7c, the retail pass: the constructor (0x00157e48), the
-// destructor (0x00158080), GetTarget (0x001580e0), GetCarToFollow
-// (0x0015fb18), AddJoyHandlers (0x00158100), RemoveJoyHandlers
-// (0x001581f8), Update (0x00158298) and JoyHandler (0x001586c8).
+// The constructor (0x00157e48), the destructor (0x00158080), GetTarget
+// (0x001580e0), GetCarToFollow (0x0015fb18), AddJoyHandlers (0x00158100),
+// RemoveJoyHandlers (0x001581f8), Update (0x00158298) and JoyHandler
+// (0x001586c8), all retail's.
 //
 // Retail against the demo:
 // - The mover follows a Car. The demo's port followed a stand-in with the

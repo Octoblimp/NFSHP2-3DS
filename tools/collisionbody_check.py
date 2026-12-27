@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cross-check 3DS Files/source/collisionbody.c against CollisionBody.obj in
-the image -- the first slice, everything in the object that does not move,
-the second, DynamicCollisionBody, CarCollisionBody, and the contacts.
+the image: everything in the object that does not move, DynamicCollisionBody,
+CarCollisionBody, and the contacts.
 
 The first is the NumberAllocator, InitCollisionBody and CloseCollisionBody, the
 statistics, the CollisionBody base class (its constructor and destructor,
@@ -123,8 +123,8 @@ port with ee_div: CollisionImpulse's friction divides by the slide, which is
 zero for a car dropped straight onto flat ground, and the script drops one.
 No other division or vrsqrt may see a zero.
 
-**The tables.** Every entry prints as the image names it; slot 16's
-DoSnapshot is ported since TASKS 72b, and carsnap_check runs it.
+**The tables.** Every entry prints as the image names it; slot 16's DoSnapshot
+is ported, and carsnap_check runs it.
 
     python tools/collisionbody_check.py
     python tools/collisionbody_check.py --mutate [--only NAME,...]
@@ -946,8 +946,8 @@ def boxes(sc, spec):
 
 
 def dyn_setup_section(sc):
-    # The first slice's teardown left CloseCollisionBody's state behind;
-    # the tree goes too, so the TrackPolygons start again at slot 0.
+    # The still bodies' teardown left CloseCollisionBody's state behind; the
+    # tree goes too, so the TrackPolygons start again at slot 0.
     sc.tag("DynamicCollisionBody: the constructor, the destructor, the table")
     sc.op(OP_TREE_CLOSE)
     sc.op(OP_STATIC_INIT)
@@ -2577,7 +2577,7 @@ class Model(object):
                          "19DriverAnimationTypei", begin),
                         ("StartForceImpact__3CarG8bVector3f", force)):
             e.stub(sym, fn)
-        # The port's VClip is retail's, with its restart (TASKS 73).
+        # The port's VClip is retail's, with its restart.
         vclip_check.install_retail_vclip(e, lambda n: 0)
 
         # Retail's TestForContact (0x001d65f8): slot 136 of the first body,
@@ -3961,11 +3961,11 @@ def build(tmp):
 def race_end_check(exe, tmp):
     """The port's own, with no image to hold it to: bodies of track polygons
     that no witness holds, at a race's end. The image leaves them on its list
-    after their pool is freed, and the next race walks into that memory (the
-    2026-12-24 crash). Two races, one after the other: the first ended by
+    after their pool is freed, and the next race walks into that memory. Two
+    races, one after the other: the first ended by
     trackpolygoncollisionbody_destroy_all, the second without it, so that
-    collisionbody_drop_left has something to drop, and a third to show the
-    list is good again."""
+    collisionbody_drop_left has something to drop, and a third to show the list
+    is good again."""
     chunk = poly_chunk()
     picks = pick_polys(chunk)
     words = struct.unpack("<%dI" % (len(chunk) // 4), chunk)

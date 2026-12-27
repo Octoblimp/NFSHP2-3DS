@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Cross-check 3DS Files/source/rcreplay.c, the race coordinator's instant
-replay, against the retail image, SLES_507.31 (TASKS 72g-3).
+replay, against the retail image, SLES_507.31.
 
 **The model** is retail's RaceCoordinator::RCStateInstantReplayCallback
 (0x0014b568) run in retail_model.RetailEmu. The harness

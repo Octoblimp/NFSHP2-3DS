@@ -718,9 +718,8 @@ static void scenario_compute_aux(void)
 
     gWheelFindDrivingSurfaceFn = NULL;
 
-    // And once with the seam left NULL, which is the state the handheld
-    // is in until the Wheel slice lands: the surface reads as zero and
-    // the rest of the pass still runs.
+    // And once with the seam left NULL: the surface reads as zero and the rest
+    // of the pass still runs.
     {
         Wheel *w = make_wheel(wi);
         RigidBody *b = make_body(0);

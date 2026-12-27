@@ -87,6 +87,7 @@ static int32_t egg_is_on(int32_t n)
 #define EVENT_TREE_HANDLES 8
 static EventTree *sTrees[EVENT_TREE_HANDLES];
 
+// A small number that stands for a tree in the saved record.
 static uint32_t tree_handle(EventTree *t)
 {
     uint32_t i;
@@ -682,6 +683,7 @@ int32_t event_info_get_race_count(const EventInfo *e)
     return 1;
 }
 
+// Clears what is kept of an event, by its type.
 void event_info_reset_state(EventInfo *e)
 {
     uint8_t *s = event_info_state(e);
@@ -709,6 +711,7 @@ void event_info_reset_state(EventInfo *e)
     }
 }
 
+// Opens an event, by its type.
 void event_info_unlock_state(EventInfo *e)
 {
     const EventGoal *goal = objective_goal(e);

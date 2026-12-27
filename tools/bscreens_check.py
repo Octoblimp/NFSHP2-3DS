@@ -221,7 +221,7 @@ OPTION_ITEMS = [
 
 
 def new_instance():
-    # The animation kit's members are filled in by kit_construct; until then
+    # The animation kit's members are zero until kit_construct fills them in:
     # the instance is the memset the constructors start with.
     return {"live": False, "screen": 0, "cur": 0, "blurb": 0,
             "transmission": 0, "ticks": 0, "exit": None, "exit_active": False,

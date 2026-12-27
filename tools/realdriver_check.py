@@ -48,16 +48,15 @@ DriveTarget calls silent), the setter and DoThrottleBrakeReverse run as
 shipped, and OP_EBDUMP prints what DoThrottleBrakeReverse reads and
 writes.
 
-The gearbox's sport entry, the horn and NitroAvailable are retail's too
-(TASKS 73): the first sport press starts from the car's gear capped at the
-top and floored at first; the horn holds a racer's headlights on and turns
-a cop's lights on at 2, reading them as a word; StartHonkHorn ends in
-Easter egg 5's chopper attack; and there is no nitro while the player
-watches a NIS. Those run on the retail image as well, with two seams the
-demo has no call for (Player::IsNisPlaying and the egg, 0x001ead40), and
-OP_HDUMP prints what they read and write. The demo run leaves both seams
-NULL, keeps the car's gear where the two sport entries agree, and leaves
-the horn and the shift buttons out of its fuzz.
+The gearbox's sport entry, the horn and NitroAvailable are retail's too: the
+first sport press starts from the car's gear capped at the top and floored at
+first; the horn holds a racer's headlights on and turns a cop's lights on at 2,
+reading them as a word; StartHonkHorn ends in Easter egg 5's chopper attack;
+and there is no nitro while the player watches a NIS. Those run on the retail
+image as well, with two seams the demo has no call for (Player::IsNisPlaying
+and the egg, 0x001ead40), and OP_HDUMP prints what they read and write. The
+demo run leaves both seams NULL, keeps the car's gear where the two sport
+entries agree, and leaves the horn and the shift buttons out of its fuzz.
 
 Scenarios: the tunables and tables as built, and the vtable slot by slot;
 GetValue and InverseLookup over every table; the constructor over two fills;
@@ -2184,7 +2183,7 @@ MUTATIONS = [
      + "            call_void_slot(d, CARDRIVER_VT_SET_LOW_GEAR);", ""),
     ("dtbr-state", RDC, "    car->State.Throttle = d->Base.Throttle;" + NL, ""),
 
-    # -- retail's e-brake timer (12i-3), which only the retail run reaches -----
+    # -- retail's e-brake timer, which only the retail run reaches -----
     ("ctor-feb", RDC, "    d->ForcedEBrakeStop   = 0.0f;" + NL,
      "    d->ForcedEBrakeStop   = 1.0f;" + NL),
     ("feb-set-int", RDC, "    d->ForcedEBrakeStop = t;" + NL,
@@ -2242,7 +2241,7 @@ MUTATIONS = [
      "            d->Base.SportGear += 2;"),
     ("down-sport-step", RDC, "            d->Base.SportGear--;",
      "            d->Base.SportGear++;"),
-    # -- retail's sport entry (TASKS 73), which only the retail run reaches --
+    # -- retail's sport entry, which only the retail run reaches --
     ("up-entry-demo", RDC,
      "(g < car->pCarTypeInfo->DriveTrain.NumGears + 1) ? g + 1 : g;",
      "g + 1;"),
@@ -2304,7 +2303,7 @@ MUTATIONS = [
     ("honk-siren-off", RDC, "        car->TheSirenMode = SIREN_MODE_NONE;",
      "        car->TheSirenMode = SIREN_MODE_01;"),
     ("honk-lights-off", RDC, "        set_cop_lights(car, 0);" + NL, ""),
-    # -- retail's horn (TASKS 73), which only the retail run reaches ----------
+    # -- retail's horn, which only the retail run reaches ----------
     ("honk-lights-2", RDC, "set_cop_lights(car, 2);", "set_cop_lights(car, 1);"),
     ("honk-lights-byte", RDC, "    return (p[0] | p[1] | p[2] | p[3]) != 0;",
      "    return p[0] != 0;"),
@@ -2353,7 +2352,7 @@ MUTATIONS = [
      "return NitrousActiveTime <= nitro_age(d);"),
     ("nitro-avail-invalid", RDC, "    if (!nitro_valid(d))" + NL + "        return 1;",
      "    if (!nitro_valid(d))" + NL + "        return 0;"),
-    # -- retail's NIS guard (TASKS 73), which only the retail run reaches -----
+    # -- retail's NIS guard, which only the retail run reaches -----
     ("nitro-nis", RDC, "    if (pl != NULL && gPlayerIsNisPlayingFn != NULL" + NL
      + "            && gPlayerIsNisPlayingFn(pl))" + NL + "        return 0;" + NL, ""),
     ("nitro-nis-player", RDC, "    if (pl != NULL && gPlayerIsNisPlayingFn != NULL",

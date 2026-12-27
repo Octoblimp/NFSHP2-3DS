@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The particles' drawing against what it replaced (TASKS 46, 2026-12-24).
+"""The particles' drawing against what it replaced.
 
 tools/src/particle_cuts_test.c holds eSinCosBam to eSin for every 16-bit
 angle, rounding to nearest and to zero, and the packets of

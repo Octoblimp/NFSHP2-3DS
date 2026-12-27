@@ -572,7 +572,7 @@ TrackRoutePoint *troute_find_closest_point_ahead(TrackRoute *r,
     return q_ahead[i];
 }
 
-// 12k-6's; here, what the run stands at when it fires.
+// The bombing run; here, what it stands at when it fires.
 void chopper_fire_salvo(struct Chopper *h)
 {
     printf("  fire_salvo %s %d %d %d\n", pname(h), h->BombRunType,

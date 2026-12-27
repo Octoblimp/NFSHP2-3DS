@@ -1,22 +1,18 @@
 // aicarcontroller -- AICarController, the controller of a car the AI
 // drives: retail's AICarController.obj, 0x00190140 to 0x00194058.
 //
-// The base of AIDriver's and TrafficDriver's controllers (steps 11f and
-// on). It keeps the car's DrivingInformation (its nearby cars, where on
-// the route it is and the choice it drives by), the AIAction it is
-// carrying out, and the timers and averages its Think reads. DrivingChoice
-// (step 11b) and the actions (11c, 11d) read and write it.
+// The base of AIDriver's and TrafficDriver's controllers. It keeps the car's
+// DrivingInformation (its nearby cars, where on the route it is and the
+// choice it drives by), the AIAction it is carrying out, and the timers and
+// averages its Think reads. DrivingChoice and the actions read and write it.
 //
-// Step 11e ports it in slices. 11e-1 has the record, the constructor and
-// destructor, the table, the route methods, JustReset, the action's
-// interruption and points, the physics mode, the line speed, the boosts
-// and the small accessors. 11e-2 has the sticky decisions and signposts,
-// SignPostDecision among them (main.c points drivingchoice.h's seam at
-// it). 11e-3 has the belt, the glue and the boost: whether the car may
-// go on the belt or glue itself to a player, the glued speed, and the
-// catchup boost. 11e-4 has the honking and ExecuteCurrentAction, which
-// hands the action's points and speed to the driver. Think is 11e-5's.
-// AIAction is in aiaction.h (11c).
+// Here: the record and its table, the route methods, the action's
+// interruption and points, the physics mode, the line speed, the boosts, and
+// the sticky signpost decisions (main.c points drivingchoice.h's seam at
+// SignPostDecision). Then whether the car may go on the belt or glue itself
+// to a player, the glued speed, the catchup boost, the honking,
+// ExecuteCurrentAction, which hands the action's points and speed to the
+// driver, and Think. AIAction is in aiaction.h.
 // docs/formats/ai-car-controller.md has the detail.
 //
 // The offsets are retail's. They agree with the demo's stab (type#1344,
@@ -43,7 +39,7 @@
 struct Player;
 
 // A sticky decision: what the car decided at a signpost, kept until it is
-// past it. Bit 0 says the slot is in use; the rest are 11e-2's.
+// past it. Bit 0 says the slot is in use.
 #define AICC_NUM_STICKY_DECISIONS 8
 
 typedef struct AICarController {
@@ -493,16 +489,15 @@ void aicarcontroller_set_car_to_exclude_from_collision_prediction(
 DrivingLocation *aicarcontroller_get_current_driving_location(
     AICarController *c);
 
-// 0x00190438, slot 24, the replay's (TASKS 72c), an "AICarController"
-// section: the CarController (the driver's), the driving information, the
-// forced action's low byte, the route number, the evaluation countdown,
-// the current action through its pointer snapshot, the lookahead, the car
-// to leave out by number, four timers, both Averages, the last line
-// point's 16 bytes, the glue car by number and the glue's state, the
-// pull-over timeout, the catch-up player by number (-1 none), the
-// signpost, the boost, the sticky decisions, the taken signpost and the
-// last non-GetUnstuck time. Not the three Current pointers, the brake
-// stand, fLastProgress or sGlueDebug.
+// 0x00190438, slot 24, the replay's, an "AICarController" section: the
+// CarController (the driver's), the driving information, the forced action's
+// low byte, the route number, the evaluation countdown, the current action
+// through its pointer snapshot, the lookahead, the car to leave out by
+// number, four timers, both Averages, the last line point's 16 bytes, the
+// glue car by number and the glue's state, the pull-over timeout, the
+// catch-up player by number (-1 none), the signpost, the boost, the sticky
+// decisions, the taken signpost and the last non-GetUnstuck time. Not the
+// three Current pointers, the brake stand, fLastProgress or sGlueDebug.
 struct ReplaySnapshot;
 void aicarcontroller_do_snapshot(AICarController *c, struct ReplaySnapshot *s);
 

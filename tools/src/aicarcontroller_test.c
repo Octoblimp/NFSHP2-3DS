@@ -1,31 +1,31 @@
-// Host harness for 3DS Files/source/aicarcontroller.c, the AI car
-// controller (steps 11e-1 to 11e-4). Runs the op script tools/aicarcontroller_check.py
-// writes and prints the transcript it diffs against the retail image, run
-// in mipsemu over the same script.
+// Host harness for 3DS Files/source/aicarcontroller.c, the AI car controller.
+// Runs the op script tools/aicarcontroller_check.py writes and prints the
+// transcript it diffs against the retail image, run in mipsemu over the same
+// script.
 //
-// It is drivingchoice_test.c with more: drivingchoice_world.inc is
-// included, so that harness's world (the cars, routes, signs, the list and
-// the test tables) and its ops are this one's too. A controller under test
-// is constructed in place of a car's own, in ctrls[]. On top of
+// It is drivingchoice_test.c with more: drivingchoice_world.inc is included,
+// so that harness's world (the cars, routes, signs, the list and the test
+// tables) and its ops are this one's too. A controller under test is
+// constructed in place of a car's own, in ctrls[]. On top of
 // drivingchoice_test.c's stubs it stands in for bMalloc and bFree (through
 // bmem.c's hooks: a block of 64 bytes each, named m0, m1, ...),
 // Car::SetMovementMode (carmodes.c's), the drivers' SetSteerToPoint and
-// ZeroSteeringMemory, a test controller table whose GetRouteNumbersToUse
-// and ChooseNewAction answer the script, and fake actions whose destructor
-// and CalculatePointsToDrive print, World::Random answering the script's
-// queue and GetTrackInfo a TrackInfo of the script's, each printing a line
-// as the checker's stubs do. drivingchoice_test.c's stand-in for the sign
-// decision gives way to the port's SignPostDecision, as main.c's seam
-// does. For 11e-3 it has full players (player.c's PlayerPlayersByNumber
-// with them), each car's RacingCar, a race coordinator, playercam.c's
-// SkipFE pointer and the drivers' GetDesiredSpeed, answering the script.
-// For 11e-4 it stands in for the drivers' SetDesiredSpeed, SetTarget,
-// StartHonkHorn, StopHonkHorn and IsHonking (the last answering the
-// script), World::Random(int) from the same queue as the float's, and
-// carcollisionbody.c's BoringAIForCameraTuningOn. For 11e-5 it stands in
-// for BeltMover::SetBelt (carmodes.h's seam), Car::DebugSetPosition,
-// DriveTargetRenderer::SetTargetToRender and the fake actions' three
-// tests, answering the script, and has realtime.c's WorldLoopCounter.
+// ZeroSteeringMemory, a test controller table whose GetRouteNumbersToUse and
+// ChooseNewAction answer the script, and fake actions whose destructor and
+// CalculatePointsToDrive print, World::Random answering the script's queue and
+// GetTrackInfo a TrackInfo of the script's, each printing a line as the
+// checker's stubs do. drivingchoice_test.c's stand-in for the sign decision
+// gives way to the port's SignPostDecision, as main.c's seam does. For the
+// belt, the glue and the boost it has full players (player.c's
+// PlayerPlayersByNumber with them), each car's RacingCar, a race coordinator,
+// playercam.c's SkipFE pointer and the drivers' GetDesiredSpeed, answering the
+// script. For the horn and the action it stands in for the drivers'
+// SetDesiredSpeed, SetTarget, StartHonkHorn, StopHonkHorn and IsHonking (the
+// last answering the script), World::Random(int) from the same queue as the
+// float's, and carcollisionbody.c's BoringAIForCameraTuningOn. For Think it
+// stands in for BeltMover::SetBelt (carmodes.h's seam), Car::DebugSetPosition,
+// DriveTargetRenderer::SetTargetToRender and the fake actions' three tests,
+// answering the script, and has realtime.c's WorldLoopCounter.
 //
 // A float prints as its bits, every NaN as "nan", and a pointer by what it
 // points at. The ops and every line's format are the checker's.
@@ -80,9 +80,9 @@ static float rq[NRANDOM];
 static uint32_t rqw[NRANDOM];   // the same words, for World::Random(int)
 static int nrq, irq;
 
-// 11e-3's: each car's player and its speed ratio's Average, its RacingCar,
-// the race coordinator (its state the first word), SkipFE's word and what
-// each driver's GetDesiredSpeed answers.
+// Each car's player and its speed ratio's Average, its RacingCar, the race
+// coordinator (its state the first word), SkipFE's word and what each driver's
+// GetDesiredSpeed answers.
 static struct Player plr[NCARS];
 static int plr_used[NCARS];
 static Average pavg[NCARS];
@@ -95,13 +95,12 @@ static float gds[NCARS];
 struct Player *PlayerPlayersByNumber[2];
 const int *gPlayerCamSkipFE;
 
-// 11e-4's: what each driver's IsHonking answers, and carcollisionbody.c's
-// switch.
+// What each driver's IsHonking answers, and carcollisionbody.c's switch.
 static int32_t ish[NCARS];
 int32_t BoringAIForCameraTuningOn;
 
-// 11e-5's: realtime.c's loop counter, carmodes.c's seam (below) and what
-// each fake action's HasExpired, HasFailed and HasBeenAccomplished answer.
+// realtime.c's loop counter, carmodes.c's seam (below) and what each fake
+// action's HasExpired, HasFailed and HasBeenAccomplished answer.
 int32_t WorldLoopCounter;
 static int32_t fa_test[NFACTS][3];
 
@@ -251,7 +250,7 @@ static int32_t fk_is_honking(void *self)
     return ish[k];
 }
 
-// 11e-5's.
+// Think's stand-ins.
 static void fk_set_belt(CarMover *m)
 {
     printf("  setbelt %s\n", nm(m));
@@ -386,8 +385,8 @@ static void ac_reset(void)
            sizeof TheDifficultyInfo.AISkillLevel);
     nrq = irq = 0;
     gAISignPostDecisionFn = aicarcontroller_sign_post_decision;
-    // 11e-3's: no players, RacingCars, catchup, SkipFE, race parameters,
-    // difficulty or player positions; the coordinator in state 0.
+    // No players, RacingCars, catchup, SkipFE, race parameters, difficulty or
+    // player positions; the coordinator in state 0.
     memset(plr, 0, sizeof plr);
     memset(plr_used, 0, sizeof plr_used);
     memset(pavg, 0, sizeof pavg);
@@ -411,13 +410,13 @@ static void ac_reset(void)
     TheRaceParameters.BoostScale[1] = 0.0f;
     memset(&TheDifficultyInfo, 0, sizeof TheDifficultyInfo);
     memset(world.PlayerPositions, 0, sizeof world.PlayerPositions);
-    // 11e-4's: no driver honking, both debug switches off.
+    // No driver honking, both debug switches off.
     memset(ish, 0, sizeof ish);
     SuperEasyAI = 0;
     BoringAIForCameraTuningOn = 0;
-    // 11e-5's: the loop counter 0, the default seed as bmath.c starts it,
-    // the debug reset off at its angle, an empty car list and car table,
-    // and no fake action expired, failed or accomplished.
+    // The loop counter 0, the default seed as bmath.c starts it, the debug
+    // reset off at its angle, an empty car list and car table, and no fake
+    // action expired, failed or accomplished.
     WorldLoopCounter = 0;
     bDefaultSeed = 0x12345678u;
     ResetThisCarsPosition = 0;
@@ -617,7 +616,7 @@ static DrivingLocation *hl_of(int k, const char *s)
     return h == 0 ? &loc : ctrls[k].CurrentDrivingLocation;
 }
 
-// 11e-4's ops; 0 for none of them.
+// The horn's and ExecuteCurrentAction's ops; 0 for none of them.
 static int ac_op4(const char *c, int k, AICarController *a, char **t)
 {
     Car *car = &cars[k];
@@ -705,7 +704,7 @@ static void dump_think(int k)
     dump_facts();
 }
 
-// 11e-5's ops; 0 for none of them.
+// Think's ops; 0 for none of them.
 static int ac_op5(const char *c, int k, AICarController *a, char **t, int n)
 {
     if (strcmp(c, "rs") == 0) {
@@ -994,7 +993,7 @@ static void ac_op(char **t, int n)
                nm(aicarcontroller_get_current_driving_location(a)));
     } else if (strcmp(c, "dd") == 0) {
         aicarcontroller_debug_display(a);
-    // 11e-2's.
+    // The signposts and sticky decisions.
     } else if (strcmp(c, "rnd") == 0) {
         int i;
 
@@ -1046,7 +1045,7 @@ static void ac_op(char **t, int n)
         aicarcontroller_get_current_track_route_point(a, &cars[k]);
         dump_signs(k);
         dump_where(k);
-    // 11e-3's.
+    // The belt, the glue and the boost.
     } else if (strcmp(c, "P") == 0) {
         struct Player *p = &plr[k];
         Average *v = &pavg[k];

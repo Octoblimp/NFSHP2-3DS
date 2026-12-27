@@ -1,6 +1,5 @@
 // nfsrewards -- the cars Challenge Mode and You're The Cop unlock: retail's
-// two reward tables and what car select says about a locked car (step 16,
-// SC-1).
+// two reward tables and what car select says about a locked car (SC-1).
 //
 // What is ported, retail's addresses (SLES_507.31):
 //

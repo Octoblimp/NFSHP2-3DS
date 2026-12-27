@@ -361,6 +361,7 @@ static void validate(void)
         sSet.opponents = 1;
 }
 
+// The menu's settings as they start out.
 static void defaults(void)
 {
     memset(&sSet, 0, sizeof sSet);
@@ -416,6 +417,7 @@ static int rowAt(const Page* p, int i)
     return i >= 0 && i < p->numRows ? p->rows[i] : -1;
 }
 
+// Whether a row has a value beside its label.
 static int rowHasValue(int row)
 {
     switch (row) {
@@ -438,6 +440,7 @@ static int rowHasValue(int row)
     }
 }
 
+// Writes a row's value as text.
 static void valueText(int row, char* out, size_t cap)
 {
     const CarTypeInfo* ct;
@@ -603,6 +606,7 @@ static void fitWidth(const Page* p, uint32_t object, float maxW)
     }
 }
 
+// Draws the rows in view, scrolled to the highlight.
 static void showRows(const Page* p)
 {
     char value[64];
@@ -695,8 +699,8 @@ static int unlockShort(EventTree* t, int ultimate)
 // points reward taken. Unlock Everything: the events that fall short only.
 // Lock Everything: retail's LockEvents and the rewards cleared. Open the
 // Ultimates: the events that fall short but the two Ultimates, which are
-// cleared, the rewards left as they are (TASKS 69g). Each makes the car
-// lists again from that, and none touches the points.
+// cleared, the rewards left as they are. Each makes the car lists again from
+// that, and none touches the points.
 static void act(int row)
 {
     switch (row) {
@@ -864,6 +868,7 @@ static void raceAfterSave(void)
     if (sFlow) startRace(sFlow);
 }
 
+// What the save popup's answer does: save, drop the changes, or stay.
 static void answered(BGameFlow* gf, int answer)
 {
     showScreen(gf, sAsking, 1);

@@ -1,38 +1,35 @@
-// Host harness for a local wireless race in lockstep (netstep.c, TASKS 37d,
-// its end, 37f, and a console lost, 37g).
+// Host harness for a local wireless race in lockstep (netstep.c), its end, and
+// a console lost.
 //
-// Builds "3DS Files/source/netstep.c" and runs up to eight consoles of it
-// in one process, each with its own NetStep (netstep_bind), on one clock
-// in milliseconds. Console 0 hosts; console p is place p. Between them is
-// a fake of the link's unreliable messages: each takes the scenario's
-// latency and jitter (so they overtake each other), and some are lost or
-// come twice, and those that find WL_INBOX waiting are dropped, as the
-// link's inbox drops them; in one scenario junk of netstep's own types
-// goes with them. The host's peers are numbered the other way round from
-// the places, and the peers past the consoles are junk. A link is lost
-// once the console at its other end has not pumped it for the link's
-// timeout: the patience the race set, or its own 3 s once netstep gave it
-// back, or main.c's after the stop; or at once, both ways, where a
-// scenario has a console vanish at its stop or before the start. A link
-// lost stays lost, both ways, as wireless.c's does (the host sends the
-// client off), and has no inbox, until a scenario re-peers it (37g-2):
-// main.c's rejoin, tried each second while the client holds for its host
-// and the host for that place, the link new with nothing of the old on
-// it. A scenario can cut a client's link to the host: nothing goes over
-// it from then, so each end finds it lost by its timeout, as a console
-// out of range does. A console pumps every millisecond but when it is
-// gone, in its first frame's drawing, in a stall after its stop (its
-// save, its unload), or while its loop is frozen (it comes back after to
-// its link lost).
+// Builds "3DS Files/source/netstep.c" and runs up to eight consoles of it in
+// one process, each with its own NetStep (netstep_bind), on one clock in
+// milliseconds. Console 0 hosts; console p is place p. Between them is a fake
+// of the link's unreliable messages: each takes the scenario's latency and
+// jitter (so they overtake each other), and some are lost or come twice, and
+// those that find WL_INBOX waiting are dropped, as the link's inbox drops
+// them; in one scenario junk of netstep's own types goes with them. The host's
+// peers are numbered the other way round from the places, and the peers past
+// the consoles are junk. A link is lost once the console at its other end has
+// not pumped it for the link's timeout: the patience the race set, or its own
+// 3 s once netstep gave it back, or main.c's after the stop; or at once, both
+// ways, where a scenario has a console vanish at its stop or before the start.
+// A link lost stays lost, both ways, as wireless.c's does (the host sends the
+// client off), and has no inbox, until a scenario re-peers it: main.c's
+// rejoin, tried each second while the client holds for its host and the host
+// for that place, the link new with nothing of the old on it. A scenario can
+// cut a client's link to the host: nothing goes over it from then, so each end
+// finds it lost by its timeout, as a console out of range does. A console
+// pumps every millisecond but when it is gone, in its first frame's drawing,
+// in a stall after its stop (its save, its unload), or while its loop is
+// frozen (it comes back after to its link lost).
 //
-// A scenario can restart a client (37g-3): its loop, its link and its
-// netstep gone at once, as a console turned off. From its menus it asks
-// back in each second (netrace's rejoin, netstep_rejoin on the host)
-// while the host holds for it; let in, on a link new, it loads the race,
-// its netrace saying so to the host's (a reliable message netstep leaves
-// for it, read after the host's poll), and then runs the race again from
-// frame 0 with a NetStep new, each frame undrawn and fast while it is
-// more than NETSTEP_BEHIND records behind.
+// A scenario can restart a client: its loop, its link and its netstep gone at
+// once, as a console turned off. From its menus it asks back in each second
+// (netrace's rejoin, netstep_rejoin on the host) while the host holds for it;
+// let in, on a link new, it loads the race, its netrace saying so to the
+// host's (a reliable message netstep leaves for it, read after the host's
+// poll), and then runs the race again from frame 0 with a NetStep new, each
+// frame undrawn and fast while it is more than NETSTEP_BEHIND records behind.
 //
 // Each console does what main.c's frame does: at the frame's start it
 // puts its pad for the frame NETSTEP_DELAY ahead with the step it
@@ -70,11 +67,11 @@
 //     what the host said or its host lost, the time left never more than
 //     the hold, and every console still on held for each place lost,
 //     and alone for none;
-//   - a link re-peered while both ends held (37g-2): back said once on
+//   - a link re-peered while both ends held: back said once on
 //     each end, by the host no later than the hold, by the client no
 //     later than NETSTEP_BACK_MS past it; neither end gone nor alone, and
 //     no record without the place; one re-peered too late never back;
-//   - a restart (37g-3): let back in only while the host holds for it,
+//   - a restart: let back in only while the host holds for it,
 //     its hold begun again, and once for each restart; asking for any
 //     other place refused with nothing said; refused, said once, only
 //     past the records kept; caught up once, on the frame it was let in
@@ -167,7 +164,7 @@ typedef struct {
     int         freezeAt[MAXC];     // ms its loop stops, 0: never
     int         freezeFor[MAXC];    // ms it stays stopped
     int         dropAt[MAXC];       // ms a client's link to the host is
-                                    // cut, 0: never (37g-2)
+                                    // cut, 0: never
     int         repeerAt[MAXC];     // ms from which its rejoin is tried,
                                     // each second, 0: never
     int         dropAgain[MAXC];    // ms its link is cut again, once
@@ -183,8 +180,8 @@ typedef struct {
                                     // and it hears nothing and sends no
                                     // pads (one restarted), a bit each
     int         restartAt[MAXC];    // ms a client restarts: its loop, its
-                                    // link and its netstep gone at once
-                                    // (37g-3), 0: never
+                                    // link and its netstep gone at once, 0:
+                                    // never
     int         rejoinAt[MAXC];     // ms from which it asks back in, each
                                     // second while the host holds for it
     int         loadMs[MAXC];       // ms its race takes to load once let
@@ -227,7 +224,7 @@ static const Scenario kScenarios[] = {
       .period = { 33, 30, 36, 33, 40, 28, 33, 35 } },
     { .name = "three, place 2 gone", .consoles = 3, .frames = 500,
       .latency = 5, .goneAt = { 0, 0, 3000 }, .hold = 5000 },
-    // Held for netstep's own 1:30 (37g).
+    // Held for netstep's own 1:30.
     { .name = "two, the client gone", .consoles = 2, .frames = 500,
       .latency = 5, .goneAt = { 0, 4000 } },
     { .name = "two, the host gone", .consoles = 2, .frames = 500,
@@ -265,8 +262,8 @@ static const Scenario kScenarios[] = {
     { .name = "two, the client's loop frozen 2 s", .consoles = 2,
       .frames = 400, .latency = 5, .freezeAt = { 0, 4000 },
       .freezeFor = { 0, 2000 }, .hold = 8000 },
-    // A link cut, each end on (37g-2): lost to both at 7 s, re-peered at
-    // 9 s, and on from the frame it held on.
+    // A link cut, each end on: lost to both at 7 s, re-peered at 9 s, and on
+    // from the frame it held on.
     { .name = "two, the client's link cut, back in the hold", .consoles = 2,
       .frames = 500, .latency = 5, .dropAt = { 0, 4000 },
       .repeerAt = { 0, 9000 }, .hold = 20000 },
@@ -284,9 +281,9 @@ static const Scenario kScenarios[] = {
     { .name = "two, the client's link cut twice, back each time",
       .consoles = 2, .frames = 700, .latency = 5, .dropAt = { 0, 4000 },
       .repeerAt = { 0, 9000 }, .dropAgain = { 0, 14000 }, .hold = 20000 },
-    // The host's end on the link again, no pad ever from it (as a
-    // console restarted and joined, 37g-3's): the host waits past the
-    // hold for its pads, then it is gone.
+    // The host's end on the link again, no pad ever from it (as a console
+    // restarted and joined): the host waits past the hold for its pads, then
+    // it is gone.
     { .name = "two, the client's link cut, back with no pads",
       .consoles = 2, .frames = 400, .latency = 5, .dropAt = { 0, 4000 },
       .repeerAt = { 0, 9000 }, .repeerMute = 0x02, .hold = 8000 },
@@ -301,10 +298,10 @@ static const Scenario kScenarios[] = {
       .consoles = 3, .frames = 500, .latency = 4, .jitter = 15,
       .lossPct = 15, .dupPct = 5, .dropAt = { 0, 0, 3000 },
       .repeerAt = { 0, 0, 7000 }, .hold = 10000 },
-    // -- a restart (37g-3): a client's console off mid-race and on again,
-    // back in from its menus. It runs the race again from frame 0 on the
-    // host's records, kept from GO, undrawn while they are well ahead;
-    // the race held until it has caught up.
+    // -- a restart: a client's console off mid-race and on again, back in from
+    // its menus. It runs the race again from frame 0 on the host's records,
+    // kept from GO, undrawn while they are well ahead; the race held until it
+    // has caught up.
     { .name = "two, the client restarts, back in and caught up",
       .consoles = 2, .frames = 600, .latency = 5, .restartAt = { 0, 8000 },
       .rejoinAt = { 0, 11000 }, .hold = 20000 },
@@ -385,8 +382,8 @@ static const Scenario kScenarios[] = {
     { .name = "three, junk on the race's link", .consoles = 3,
       .frames = 300, .latency = 5, .jitter = 10, .junk = 7 },
 
-    // -- the end (37f). Every console of a race stops on the same frame,
-    // as main.c stops each where the end's save is asked for.
+    // -- the end. Every console of a race stops on the same frame, as main.c
+    // stops each where the end's save is asked for.
     { .name = "two, both stop", .consoles = 2, .frames = 300,
       .latency = 5, .stopAt = { 300, 300 } },
     { .name = "two, both stop, a lossy link", .consoles = 2, .frames = 300,
@@ -511,14 +508,14 @@ typedef struct {
     uint32_t     lostAt[MAXC];
     uint8_t      lostNow;
     uint8_t      heldSeen;
-    int          backSaid[MAXC]; // back as said, by place (37g-2)
+    int          backSaid[MAXC]; // back as said, by place
     int          repeered;       // its link to the host, a client's
     int          halfUp;         // and that only at its own end
     int          hostUp;         // or only at the host's
     int          frozen;         // its loop stopped, a scenario's freeze
-    // A restart (37g-3): on the host, each place's lines, by place, and
-    // when it asked back in; the places rejoining as the log said, and as
-    // netstep_rejoining said, now and ever, and how far.
+    // A restart: on the host, each place's lines, by place, and when it asked
+    // back in; the places rejoining as the log said, and as netstep_rejoining
+    // said, now and ever, and how far.
     int          restartSaid[MAXC], caughtSaid[MAXC], refusedSaid[MAXC];
     int          keptEndSaid;
     uint32_t     askedAt[MAXC], backAt[MAXC];
@@ -534,9 +531,9 @@ typedef struct {
     uint8_t      q[MAXFRAMES + NETSTEP_DELAY + 2];   // its steps put
 } Console;
 
-// A client's restart (37g-3): out, its loop in the menus; loading, let
-// back in; on again, its race run from the first frame. Kept apart from
-// its Console, which its run again starts new.
+// A client's restart: out, its loop in the menus; loading, let back in; on
+// again, its race run from the first frame. Kept apart from its Console, which
+// its run again starts new.
 enum { R_NONE, R_OUT, R_LOADING, R_AGAIN };
 
 typedef struct {
@@ -604,12 +601,11 @@ static int bitsOf(uint8_t v)
 
 // ------------------------------------------------------------ the pads
 
-// Place 0's (and 4's) new each frame; the others' held for 2, 4 or 8
-// frames, as a stick or a button is, and changing between the keys, for
-// the host's records kept, which keep a pad once until it changes and
-// each at a key (37g-3). Of every three, the second differs from the
-// first in its presses alone and the third from the second in its last
-// byte alone.
+// Place 0's (and 4's) new each frame; the others' held for 2, 4 or 8 frames,
+// as a stick or a button is, and changing between the keys, for the host's
+// records kept, which keep a pad once until it changes and each at a key. Of
+// every three, the second differs from the first in its presses alone and the
+// third from the second in its last byte alone.
 static void padOf(int place, uint32_t n, NetStepPad* pad)
 {
     uint32_t m = (n + (uint32_t)place * 3u) >> (place & 3);
@@ -781,8 +777,8 @@ static int fSend(int i, uint8_t type, const void* data, size_t n)
     checkSend(type, (const uint8_t*)data, n);
     // A console loading after its restart hears the race's netrace alone.
     if (g_restart[t] == R_LOADING) fault("sent to console %d, loading", t);
-    // To a client, records no further than its ring holds past the frame
-    // it runs: one catching up is sent no more (37g-3).
+    // To a client, records no further than its ring holds past the frame it
+    // runs: one catching up is sent no more.
     if (g_cur == 0 && n >= HEADER && !C[t].gone) {
         const uint8_t* d = (const uint8_t*)data;
 
@@ -796,8 +792,8 @@ static int fSend(int i, uint8_t type, const void* data, size_t n)
     if (g_sentTo[g_cur][t] >= WL_UNREL_MAX) return 0;
     if (++g_sentTo[g_cur][t] > NETSTEP_BURST)
         fault("%d messages to console %d at once", g_sentTo[g_cur][t], t);
-    // To a place catching up after a restart, a few at once (37g-3): not
-    // the race's rate.
+    // To a place catching up after a restart, a few at once: not the race's
+    // rate.
     if (g_cur == 0 && C[0].ns.rejoin[t] == 2) C[0].catchSends++;
     else C[g_cur].sends++;
     if (C[t].gone) return 1;
@@ -865,10 +861,10 @@ static int fPeek(int i, WlMsg* out)
     return 1;
 }
 
-// Junk of netstep's own types on the race's link, its length not what
-// its count says, which netstep drops whole: to the host a client's pads,
-// to a client the host's records. From a console loading after a restart
-// too, which the host must not take for its pads (37g-3).
+// Junk of netstep's own types on the race's link, its length not what its
+// count says, which netstep drops whole: to the host a client's pads, to a
+// client the host's records. From a console loading after a restart too, which
+// the host must not take for its pads.
 static void junk(int from, int to)
 {
     uint8_t d[WL_MSG_MAX];
@@ -899,8 +895,8 @@ static void fSetPatience(uint32_t ms)
     C[g_cur].patienceSets++;
 }
 
-// A place back, as the log said (37g-2): one lost, after as long as it
-// was, within NETSTEP_BACK_MS past the hold.
+// A place back, as the log said: one lost, after as long as it was, within
+// NETSTEP_BACK_MS past the hold.
 static void backOf(Console* k, int p, unsigned long ms)
 {
     uint32_t most = holdOf() + HOLD_SLACK + NETSTEP_BACK_MS;
@@ -954,8 +950,8 @@ static void fLog(const char* line)
             k->rejoinNow &= (uint8_t)~(1u << p);
         }
     }
-    // A restart (37g-3): let back in, its hold begun again; or not, its
-    // records not all kept.
+    // A restart: let back in, its hold begun again; or not, its records not
+    // all kept.
     if (sscanf(line, "netstep: place %d restarted and asks back in at frame "
                "%lu; held", &p, &n) == 2 && p > 0 && p < MAXC) {
         k->restartSaid[p]++;
@@ -1310,8 +1306,8 @@ static void runFrame(int c)
     k->waiting = 0;
     k->startAt = g_now + (uint32_t)(k->ran == 1 && firstStallOf(c)
                                         ? firstStallOf(c) : periodOf(c));
-    // Run again after a restart (37g-3): undrawn, as main.c runs it, while
-    // the records in are well ahead.
+    // Run again after a restart: undrawn, as main.c runs it, while the records
+    // in are well ahead.
     if (g_restart[c] == R_AGAIN && netstep_behind() > NETSTEP_BEHIND) {
         k->startAt = g_now + (uint32_t)(S->catchMs ? S->catchMs : 4);
         k->fastFrames++;
@@ -1378,7 +1374,7 @@ static void checkHeld(int c)
     if (c != 0 && !(k->lostNow & 1u) && (m & (uint8_t)~C[0].heldSeen))
         fault("held for %02x, which the host never held for", m);
     // A place let back in after its restart has its hold begun again: the
-    // host's word of it comes a little later (37g-3).
+    // host's word of it comes a little later.
     if (c != 0 && !(k->lostNow & 1u) && m && C[0].lostNow
         && left < leftOf(C[0].lostNow, C[0].lostAt)
         && !(g_rejoinedAt && g_now - g_rejoinedAt < 500u))
@@ -1386,9 +1382,9 @@ static void checkHeld(int c)
               (unsigned long)leftOf(C[0].lostNow, C[0].lostAt));
 }
 
-// What netstep_rejoining says (37g-3): on the host, the places the log
-// said restarted and not yet caught up or gone, how far never back while
-// they stay the same; on a client, places the host said.
+// What netstep_rejoining says: on the host, the places the log said restarted
+// and not yet caught up or gone, how far never back while they stay the same;
+// on a client, places the host said.
 static void checkRejoining(int c)
 {
     Console* k = &C[c];
@@ -1450,8 +1446,8 @@ static void tick(int c)
 
 // ------------------------------------------------------------ a scenario
 
-// A client's cut link re-peered while both ends hold for it: its rejoin
-// tried from well within the hold (37g-2).
+// A client's cut link re-peered while both ends hold for it: its rejoin tried
+// from well within the hold.
 static int repeers(int p)
 {
     return S->dropAt[p] && S->repeerAt[p]
@@ -1459,8 +1455,8 @@ static int repeers(int p)
         && S->repeerAt[p] < S->dropAt[p] + (int)holdOf();
 }
 
-// A client restarted that asks back in while the host holds for it, and
-// is let in (37g-3).
+// A client restarted that asks back in while the host holds for it, and is let
+// in.
 static int rejoins(int p)
 {
     return S->restartAt[p] && S->rejoinAt[p]
@@ -1516,9 +1512,9 @@ static int heardHold(int c, int p)
     return !repeers(p) || S->repeerAt[c] < S->repeerAt[p];
 }
 
-// Client c, restarted, run again while the host still holds for place p
-// (37g-3): one restarted too, held until its own race loaded again; one
-// gone, its link lost LINK_MS on and held for the hold.
+// Client c, restarted, run again while the host still holds for place p: one
+// restarted too, held until its own race loaded again; one gone, its link lost
+// LINK_MS on and held for the hold.
 static int heardAgain(int c, int p)
 {
     uint32_t until;
@@ -1694,9 +1690,9 @@ static void finish(void)
         if (S->maxRun && k->doneAt - 1000u > (uint32_t)S->maxRun)
             fault("its frames took %lu ms",
                   (unsigned long)(k->doneAt - 1000u));
-        // A restart (37g-3): on the host, each place let back in once and
-        // caught up once, or refused once; on every console still on but
-        // one run again, each place let in seen rejoining.
+        // A restart: on the host, each place let back in once and caught up
+        // once, or refused once; on every console still on but one run again,
+        // each place let in seen rejoining.
         for (p = 1; c == 0 && p < S->consoles; p++) {
             int in = rejoins(p) * restarts(p);
             int no = S->restartAt[p] && ((S->refused >> p) & 1);
@@ -1750,11 +1746,10 @@ static void finish(void)
     }
 }
 
-// main.c's rejoin (37g-2): a client holding for its host finds it again,
-// and the host lets it back into its place while it holds for it; late,
-// only in the hold's last 2 ms. The link is new: nothing of the old one's
-// is on it. Half up, only the client's end comes up; mute, only the
-// host's.
+// main.c's rejoin: a client holding for its host finds it again, and the host
+// lets it back into its place while it holds for it; late, only in the hold's
+// last 2 ms. The link is new: nothing of the old one's is on it. Half up, only
+// the client's end comes up; mute, only the host's.
 static void repeer(int c)
 {
     uint32_t left;
@@ -1783,9 +1778,8 @@ static void repeer(int c)
     C[c].repeered = 1;
 }
 
-// A client's restart (37g-3): its loop, its link and its netstep gone at
-// once, as a console turned off or crashed; then its menus, until it asks
-// back in.
+// A client's restart: its loop, its link and its netstep gone at once, as a
+// console turned off or crashed; then its menus, until it asks back in.
 static void restart(int c)
 {
     C[c].gone    = 1;

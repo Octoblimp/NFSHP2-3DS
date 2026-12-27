@@ -16,7 +16,7 @@
 //     Y          Circle    menu help
 //     -- in the frontend, with no race, B and X swap: B is Triangle and
 //        X Square, car select's orbit view, as main.c's own menu keys
-//        have B as back, X as Square and Y as help (2026-10-16).
+//        have B as back, X as Square and Y as help.
 //     L / R      L1 / R1
 //     ZL / ZR    L2 / R2
 //     D-pad      D-pad     menus
@@ -44,12 +44,15 @@
 //     roadblock     Triangle+R2   --        L
 //     helicopter    Triangle+L2   --        R
 //
-// The user's map: the horn on X (2026-10-09), the cop's calls on L and R
-// (2026-10-11), the cop's boost on ZL (2026-10-16), and every key
-// changeable (Options' Controller). Racing or not, D-pad Left and Right
-// steer, START pauses, SELECT is SELECT, the Circle Pad is the left stick
-// (steering) and the C-Stick the right (alternate throttle up, brake
-// down). Camera held with shift down or up is retail's combo, the zone
+// An Old 3DS has no ZL or ZR, so its edition's defaults (edition.h) have the
+// racer's gears on D-pad Up and Down and no key for the HUD, and the cop's
+// nitro on D-pad Down and no key for his gears.
+//
+// The user's map: the horn on X, the cop's calls on L and R, the cop's boost
+// on ZL, and every key changeable (Options' Controller). Racing or not, D-pad
+// Left and Right steer, START pauses, SELECT is SELECT, the Circle Pad is the
+// left stick (steering) and the C-Stick the right (alternate throttle up,
+// brake down). Camera held with shift down or up is retail's combo, the zone
 // freeze and zoom.
 //
 // A and B are throttle and brake because they sit next to each other, as
@@ -222,8 +225,8 @@ typedef struct JoyHidCop {
 uint32_t joyhid_cop_calls(JoyHidCop *c, uint32_t keys, int32_t on,
                           const uint8_t table[JOYHID_ACT_COUNT]);
 
-// The Circle Pad in the menus (TASKS 42), kept from one reading to the
-// next: the D-pad direction it holds, or 0.
+// The Circle Pad in the menus, kept from one reading to the next: the D-pad
+// direction it holds, or 0.
 typedef struct JoyHidMenuPad {
     uint32_t held;      // JOYHID_DUP, DDOWN, DLEFT or DRIGHT, or 0
 } JoyHidMenuPad;

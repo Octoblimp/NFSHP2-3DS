@@ -2,11 +2,11 @@
 // structs nested inside it.
 //
 // CarTypeInfo is the car type's data record: 1376 bytes of tuning and
-// presentation loaded from the car data, one per car in the game, shared
-// by every instance of that car. Nothing here simulates anything. Its
-// value to the rest of task 25 is the *layout* -- Wheel, Suspension,
-// Engine, DriveTrain, the tyre model and Car all index into it -- so this
-// header is mostly a map, and the seven functions are a thin edge.
+// presentation loaded from the car data, one per car in the game, shared by
+// every instance of that car. Nothing here simulates anything. What the rest
+// of the car code needs from it is the *layout* -- Wheel, Suspension, Engine,
+// DriveTrain, the tyre model and Car all index into it -- so this header is
+// mostly a map, and the seven functions are a thin edge.
 //
 // The prefix CarState already uses (CenterOfGravity at 272, Wheels at 288)
 // is re-declared here in full and agrees with carstate.h to the byte.
@@ -199,7 +199,7 @@ typedef struct CarTypeInfo {
     ControlInfo     Control;                             //  768
     SoundInfo       Sound;                               //  816
     CameraInfo      Camera;                              //  960
-    uint8_t         HudInfo[80];                         // 1232  task 21
+    uint8_t         HudInfo[80];                         // 1232
     uint8_t         LocationProb[20];                    // 1312
     int32_t         Type;                                // 1332
     int32_t         UsageType;                           // 1336

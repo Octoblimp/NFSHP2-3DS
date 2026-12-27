@@ -43,7 +43,12 @@ At GO (`netRaceGoRacing`, netrace's `goRacing`) the places racing are
 those netrace gave a driver, and this console's. The pad port 0 last
 read was this console's alone, so its ring's last entry is set to a pad
 at rest: the first frame's edges are then the same on every console.
-Port 1 has read nothing on any console before GO. The clocks at GO are
+Port 1's pad exists only in lockstep, and the pad-type detection wants 32
+readings before it calls a pad plugged in; a race in progress pauses for a
+port with none (`player_update_non_game_state`). Until 2026-12-25 a player
+on port 1 who skipped the pre-race within those readings paused the race
+for everyone, with no START pressed. `lockSettlePort` now makes the
+readings at GO, on a pad at rest, on every console. The clocks at GO are
 logged; they may differ between consoles (37e's).
 
 Lockstep stops (`netstep_stop`, "The end" below) after the frame that
@@ -328,6 +333,27 @@ differs from place p's"), and tells the `NetStepDifferFn` set with
 `netstep_on_differ`: main.c's has lockhash log the parts and draws of the
 16 frames up to it (37e, `lockhash.md`). Every 150 frames each logs its
 own ("frame n hash h").
+
+### What must not reach the simulation
+
+Two consoles draw different things, so nothing drawing does may change
+what the next step reads. Two ways it did, both fixed 2026-12-25, in both
+editions:
+
+- **A car's own ground record.** `topology_get_elevation` writes to the
+  `TopologyCoordinate` it is given: the last polygon, the table's order,
+  the boxes. A shadow and the tunnel echo passed the car's. In a wireless
+  race they look through a copy (`topology_look`, `TopologyPrivateLooks`).
+- **A ground polygon's plane.** `trackpolygon_init` works it out once and
+  everyone shares it. The step rounds toward zero (`stepRoundToZero`) and
+  the rest of the program to nearest, so the plane's last bits were those
+  of whoever asked first, a camera or a car. It always rounds toward zero
+  now (`ee_round_begin`).
+
+The second left no trace in any car: at the start of the step that split,
+every car, body, wheel, driver and contact was the same on both. With
+`DebugLog 1`, `lockhash.c` keeps that (`pre` and `deep` lines, a byte for
+every 16) for the 16 frames up to a split.
 
 ## The check
 

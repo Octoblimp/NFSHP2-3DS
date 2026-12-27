@@ -23,9 +23,8 @@ carries the same coefficient table, the SPU's five pairs scaled by 32. The
 discs keep to predictors 0..4 and shifts 0..12, which is all DSPADPCM can
 say; a frame outside that stops the pack rather than playing wrong.
 
-It was not always so: until 2026-09-27 the path went through PCM16 and
-`tools/bin/dspenc.exe`, which is lossy, and the worst patch came back at
-22.6 dB. `tools/sndbank_check.py --audio` now asks for every sample.
+The path never goes through PCM16, which is lossy; `tools/sndbank_check.py
+--audio` asks for every sample.
 
 Stereo pairs are joined the way the engine sees them: the 30 records with
 LoopChannel bit 4 set repeat the previous record's name and are its right

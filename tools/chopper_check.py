@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Cross-check 3DS Files/source/chopper.c, the police helicopter's object
-(12k-2), its chase logic (12k-3a), its plans (12k-3b) and its flying
-(12k-4a and 12k-4b), against the retail image, SLES_507.31, run in
-mipsemu.
+"""Cross-check 3DS Files/source/chopper.c, the police helicopter's object, its
+chase logic, its plans and its flying, against the retail image, SLES_507.31,
+run in mipsemu.
 
 **The model** is retail's own code: Chopper's constructor (0x001e7a90),
 destructor (0x001e7b80), ClearVariables (0x001e7c38), FollowThisCar
@@ -39,25 +38,22 @@ chopper.c, coputil.c, emath.c, bmath.c, bmatrix.c and bvector.c and
 prints the same lines.
 
 **The stubs**, logged and answered by the same rule on both sides: the
-TopologyCoordinate's constructor, destructor, SetInterestBBox (with the
-step it is given), ClearInterestBBox and GetElevation; the
-TrackPathCoordinate's constructor, ResetPosition and UpdatePosition, and
-the manager's CompareDistances; bOMalloc, __builtin_delete, and
-WorldObject's constructor and destructor; afxGetEmitters and
-afxDeleteEmitters, and AcidEffectSystem::TriggerEmitter, which logs the
-emitter's LocalWorld; HasSignposts; Car::GetRoute and
-GetRoutePoint; GuessTargetDestinations, GetNextRoutePoint and
-GetNearestRoutePoint; FindNearbySignpost and FindPointsToTarget;
-HeliSheet::FindZValue, answered per point or by boxes of the plane;
-TrackRoute::FindClosestPoint, FindClosestPointAhead and
+TopologyCoordinate's constructor, destructor, SetInterestBBox (with the step it
+is given), ClearInterestBBox and GetElevation; the TrackPathCoordinate's
+constructor, ResetPosition and UpdatePosition, and the manager's
+CompareDistances; bOMalloc, __builtin_delete, and WorldObject's constructor and
+destructor; afxGetEmitters and afxDeleteEmitters, and
+AcidEffectSystem::TriggerEmitter, which logs the emitter's LocalWorld;
+HasSignposts; Car::GetRoute and GetRoutePoint; GuessTargetDestinations,
+GetNextRoutePoint and GetNearestRoutePoint; FindNearbySignpost and
+FindPointsToTarget; HeliSheet::FindZValue, answered per point or by boxes of
+the plane; TrackRoute::FindClosestPoint, FindClosestPointAhead and
 GetRelativePoint; TrackRoutePoint::GetSignpost and GetPosition;
-Signpost::GetNewRoute and GetNewRoutePoint; Chopper::FireSalvo (12k-6's),
-which logs the run's type and counts, and MunitionEffectsHandler's
-DoTimestep (12k-6's too, a seam in the port that the harness sets); and
-sound::CreateChopperSound,
-whose sound's table is the checker's own, with a this-adjustment of 8.
-The routes' points are inside their tables, so BeginStakeout's indexes
-are the image's own.
+Signpost::GetNewRoute and GetNewRoutePoint; Chopper::FireSalvo, which logs the
+run's type and counts, and MunitionEffectsHandler's DoTimestep (a seam in the
+port that the harness sets); and sound::CreateChopperSound, whose sound's table
+is the checker's own, with a this-adjustment of 8. The routes' points are
+inside their tables, so BeginStakeout's indexes are the image's own.
 
 **The port's divergences**, which the model is made to share:
   - With no sound (gCreateChopperSoundFn NULL) the port skips every call
@@ -181,7 +177,7 @@ F_WOBJ = 0x001ea578
 F_MUTE = 0x001ead80
 F_USOUND = 0x001eadb0
 F_ABORT = 0x001eadf0
-# 12k-3a's chase logic.
+# The chase logic.
 F_START = 0x001e8590
 F_ENDCHASE = 0x001e8608
 F_FSPEED = 0x001e88c0
@@ -212,7 +208,7 @@ F_THINK = 0x001e9d48
 F_CALCROT = 0x001e9e40
 F_SUBYAW = 0x001e9e80
 F_RELANGLE = 0x00231478
-# 12k-4b's moving
+# The moving.
 F_MOVE = 0x001e9ee8
 F_DRAW = 0x001ea3b0
 F_DUST = 0x001ea5c0
@@ -570,7 +566,7 @@ class Model:
                                             e.u32(p + 4), n(r[6])))
             return self.ahead[i]
 
-        # 12k-6's; here, what the run stands at when it fires.
+        # The bombing run; here, what it stands at when it fires.
         def fire(e):
             h = r[4] & M32
             L("fire_salvo %s %d %d %d" % (n(h), s32(e.u32(h + 804)),
@@ -1322,7 +1318,7 @@ def matrices(rng):
     return out
 
 
-# ---- 12k-3a's chase logic --------------------------------------------------
+# ---- the chase logic --------------------------------------------------
 #
 # The points run along a line, P_i at (10i - 50, 3i + 1), so P_k is about
 # 10.44 * |k - j| from P_j. Signposts come from FindNearbySignpost's
@@ -1574,7 +1570,7 @@ def chase(rng):
             + chase_bounds(rng))
 
 
-# ---- 12k-3b's plans --------------------------------------------------------
+# ---- the plans --------------------------------------------------------
 #
 # P_i's direction is (cos 0.7i, sin 0.7i); a spot k to its right is
 # P_i + k * (dir.y, -dir.x), whose cross with the direction is k.
@@ -1836,7 +1832,7 @@ def plans(rng):
     return plans_clever() + plans_bombrun(rng) + plans_hlp(rng)
 
 
-# ---- 12k-4a's flying -------------------------------------------------------
+# ---- the flying -------------------------------------------------------
 
 NAN = float("nan")
 
@@ -2036,7 +2032,7 @@ def flying(rng):
             + fly_think(rng))
 
 
-# ---- 12k-4b's moving --------------------------------------------------------
+# ---- the moving --------------------------------------------------------
 
 def EASE():
     return ["set|dpitch|%s" % F(12.0), "set|pitch|%s" % F(-2.0),
@@ -3019,7 +3015,7 @@ MUTATIONS = [
     ("rv_bam", U, "(uint16_t)(ee_trunc_w(deg * 65536.0f) / 360)",
      "(uint16_t)(ee_trunc_w(deg * 65536.0f) / 361)"),
     ("rv_sc", U, "bSinCos(&s, &c,", "bSinCos(&c, &s,"),
-    # ---- 12k-3b: the plans' constants
+    # ---- the plans' constants
     ("hl_tick", C, "#define PLAN_TICK          0.1f",
      "#define PLAN_TICK          0.2f"),
     ("hl_lead", C, "#define PLAN_LEAD          0.3f",
@@ -3369,7 +3365,7 @@ MUTATIONS = [
      "    chopper_adjust_target_in_bounds(h, t);\n    return 0;"),
     ("hl_ret", C, "    chopper_adjust_target_local(h, t);\n    return 0;\n}",
      "    chopper_adjust_target_local(h, t);\n    return 1;\n}"),
-    # ---- 12k-4a: MakeRelativeAngle
+    # ---- MakeRelativeAngle
     ("ra_hi", U, "while (180.0f < deg)", "while (180.0f <= deg)"),
     ("ra_hi_val", U, "deg = deg - 360.0f;", "deg = deg - 361.0f;"),
     ("ra_hi_once", U, "    while (180.0f < deg)", "    if (180.0f < deg)"),

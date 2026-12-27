@@ -1,6 +1,6 @@
 // Drives pausereplay.c's HandlePauseMenuReplaySpecialEvents for
-// tools/pausereplay_check.py (TASKS 72h-1). A script of ops, one per line,
-// fields split on spaces; every number is decimal, taken mod 2^32:
+// tools/pausereplay_check.py. A script of ops, one per line, fields split on
+// spaces; every number is decimal, taken mod 2^32:
 //
 //   state DMG MODE JUMP ZONE EASY FPOS FPNUM S0 T0 S1 T1 M0 M1
 //         NCARS DMGMASK NULLMASK CAR0 CAR1 DRV0 DRV1 WORLD STUB

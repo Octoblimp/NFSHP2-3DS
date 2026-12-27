@@ -76,7 +76,7 @@ HELP = 0x75980cf0
 # The two screens the port adds, last, with their titles and rows.
 DEBUG_SCREENS = [(DEBUG_SCREEN, b"Debug Menu", 5),
                  (DEBUG_RACE, b"Debug Race", 7)]
-# The main menu's rows, top first, and their masks (TASKS 68).
+# The main menu's rows, top first, and their masks.
 ORDER = [MENUITEM_1, MENUITEM_2, MENUITEM_4, MENUITEM_3, MENUITEM_5]
 MASKS = [MI_1_MASK, MI_2_MASK, MI_4_MASK, MI_3_MASK, MI_5_MASK]
 SLOTS = 5

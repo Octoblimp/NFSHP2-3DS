@@ -1,5 +1,6 @@
 // carrender -- CarRenderInfo::Render and what it calls: see carrenderinfo.h.
 
+#include "edition.h"
 #include "carrenderinfo.h"
 
 #include <math.h>
@@ -532,6 +533,7 @@ static void shadow_edge_point(bVector3 *o, const bVector3 *p,
     o->pad = 0.0f;
 }
 
+// Two vertices of the shadow's soft edge: a point and one further out.
 static void shadow_edge_pair(const bVector3 *p, const bVector3 *c,
                              uint32_t colour)
 {
@@ -867,6 +869,7 @@ static float cop_flare(uint32_t hash, uint32_t frame, uint32_t broken,
     return table[fast ? (frame & 7) : ((frame >> 1) & 15)] ? 1.0f : 0.0f;
 }
 
+// Draws the glow of a car's headlights, brake lights and siren.
 static void render_light_flares(CarRenderInfo *ri, eView *view,
                                 bMatrix4 *local_world, Car *car,
                                 CarDriver *driver, uint32_t forced)
@@ -1062,7 +1065,7 @@ void carrenderinfo_render(CarRenderInfo *ri, eView *view,
     CarDriver *driver;
     CarDamage *car_damage;
     CarCollisionBody *colbody;
-    TopologyCoordinate *topo;
+    TopologyCoordinate *topo, look;
     Camera *camera;
     eLightContext *light_context;
     bMatrix4 *local_world, *biased_local_world, *biased_identity;
@@ -1127,6 +1130,13 @@ void carrenderinfo_render(CarRenderInfo *ri, eView *view,
                                     ri->pRideInfo->SkinNumber, 1);
 
     size = (float)pixels;
+#if NFS_O3DS
+    dx = camera->CurrentKey.Position.x - local_world->v3.x;
+    dy = camera->CurrentKey.Position.y - local_world->v3.y;
+    dz = camera->CurrentKey.Position.z - local_world->v3.z;
+    if (dx * dx + dy * dy + dz * dz > OLD3DS_CAR_NEAR * OLD3DS_CAR_NEAR)
+        size *= OLD3DS_PIXEL_SCALE;
+#endif
     disable_env = disable_env_tires = (EnableEnvMap == 0 || size < 18.0f);
 
     body_lod = tire_lod = 0;
@@ -1193,7 +1203,8 @@ void carrenderinfo_render(CarRenderInfo *ri, eView *view,
     // ---- the shadows
     body0_solid = ri->Body[0].Solid;
     hull_Origin = *position;
-    topo = car != NULL ? &car->TheTopologyCoordinate : NULL;
+    topo = car != NULL ? topology_look(&car->TheTopologyCoordinate, &look)
+                       : NULL;
     if (topo != NULL)
         hull_Origin.z = topology_get_elevation(topo, &hull_Origin, NULL,
                                                &hull_Normal, NULL);
@@ -1207,6 +1218,8 @@ void carrenderinfo_render(CarRenderInfo *ri, eView *view,
              && !ri->PartCuller[CULLABLE_CAR_PART_SHADOW].State[2]))
         render_grid_shadow(ri, position, local_world, biased_identity,
                            light_context, topo, fe);
+    if (topo != NULL)
+        topology_look_done(&car->TheTopologyCoordinate, topo);
     FRAMEPROF_CAR_PART(FRAMEPROF_C_SHADOWS, &prof_since);
 
     // ---- the body, the mirrors, the plates and the scuffs

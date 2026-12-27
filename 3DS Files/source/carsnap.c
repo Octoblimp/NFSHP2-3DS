@@ -1,5 +1,5 @@
-// carsnap -- Car::DoSnapshot, retail's 0x00130ff0: the car's part of a
-// replay snapshot (TASKS 72b).
+// carsnap -- Car::DoSnapshot, retail's 0x00130ff0: the car's part of a replay
+// snapshot.
 //
 // The car's own fields, its CarDamage, its modes and skin, then through
 // their tables the controller's, the mover's (PhysicsCar's tree) and the

@@ -80,6 +80,7 @@ static struct {
     float          uvScale[2];
 } s_run;
 
+// Forgets what the last batch left set, so the next sets everything.
 static void run_forget(void)
 {
     bool on = s_run.on;
@@ -189,8 +190,8 @@ static void fog_row(const C3D_Mtx* projection, float row[4]);
 typedef uint32_t __attribute__((may_alias)) GeoWord;
 
 // memcmp's equality, the bits, for `bytes` a multiple of four: a word at a
-// time and with no call, since a run asks it of each model's matrices
-// (TASKS 46). newlib's memcmp is a call and a loop either way.
+// time and with no call, since a run asks it of each model's matrices.
+// newlib's memcmp is a call and a loop either way.
 static inline bool same_bits(const void* a, const void* b, size_t bytes)
 {
     const GeoWord* x = (const GeoWord*)a;
@@ -300,12 +301,10 @@ bool georender_init(void)
     AttrInfo_Init(&s_attr);
     AttrInfo_AddLoader(&s_attr, 0, GPU_FLOAT,         3);   // position
     AttrInfo_AddLoader(&s_attr, 1, GPU_FLOAT,         2);   // ST
-    AttrInfo_AddLoader(&s_attr, 2, GPU_UNSIGNED_BYTE, 4);   // colour
-    // The normal is loaded as four bytes, the pad its w, which neither
-    // shader reads: the PICA freezes when a loader's attributes do not
-    // fill its stride (3dbrew's GPU/Pitfalls), and three would leave 27
-    // of the 28. Azahar draws either way; a New 3DS XL stopped at the
-    // first draw (2026-10-05).
+    // The normal is loaded as four bytes, the pad its w, which neither shader
+    // reads: the PICA freezes when a loader's attributes do not fill its
+    // stride (3dbrew's GPU/Pitfalls). Azahar draws either way.
+    AttrInfo_AddLoader(&s_attr, 2, GPU_UNSIGNED_BYTE, 4);  // colour
     AttrInfo_AddLoader(&s_attr, 3, GPU_BYTE,          4);   // normal, pad
 
     Mtx_Identity(&s_projection);
@@ -451,8 +450,8 @@ static void bind_mesh(const GeoMesh* mesh)
         || !same_bits(&s_run.projection, &s_projection, sizeof s_projection)) {
         float lightClr[4], ambientClr[4];
 
-        // With no light, geoflat puts out what geosolid does in two thirds
-        // of the instructions (TASKS 46). set_light clears `bound`.
+        // With no light, geoflat puts out what geosolid does in two thirds of
+        // the instructions. set_light clears `bound`.
         C3D_BindProgram(s_lightClr[0] == 0.0f && s_lightClr[1] == 0.0f
                         && s_lightClr[2] == 0.0f && ConfigFlatShader
                         ? &s_flatProgram : &s_program);
@@ -552,6 +551,7 @@ static void draw_id(GPU_Primitive_t prim, int first, int count,
     alpha_test(s_atOn, s_atRef);
 }
 
+// Draws a batch, or its id or its sharpest textures when a capture asks.
 static void draw_prims(GPU_Primitive_t prim, int first, int count,
                        const uint16_t* ibo, const C3D_Tex* tex,
                        const char* what)
@@ -852,12 +852,12 @@ static void fog_row(const C3D_Mtx* projection, float row[4])
 }
 
 // A model drawn through `projection` and `modelView`, with the fog's
-// view-space row `fog` and the light towards `lightVec` in view space
-// (NULL for none): geosolid_model's products, into the uniforms `mvp`,
-// `fogModel` and `light`, any of which may be -1 (TASKS 46). They are made
-// again only when what they are made of changes, since the strips set
-// them for each draw; each uniform is still handed over every time, as a
-// program's constants may have taken its register since (c3dwrap.c).
+// view-space row `fog` and the light towards `lightVec` in view space (NULL
+// for none): geosolid_model's products, into the uniforms `mvp`, `fogModel`
+// and `light`, any of which may be -1. They are made again only when what
+// they are made of changes, since the strips set them for each draw; each
+// uniform is still handed over every time, as a program's constants may have
+// taken its register since (c3dwrap.c).
 static void set_model(int mvp, int fogModel, int light,
                       const C3D_Mtx* projection, const C3D_Mtx* modelView,
                       const float fog[4], const float lightVec[3])
@@ -910,11 +910,11 @@ static void set_unlit(void)
 // worked out once. The PICA lays a texture out in 8 by 8 tiles, here one
 // row of them, each in Morton order, x in the even bits.
 //
-// The bytes are the fractions' alone, so fractions the same to the bit as
-// the last fill's are the bytes the texture holds: it is not written
-// again, nor flushed. The flush is a request to GSP's thread, and a race
-// made two a frame, the sky's fog and the scenery's, for a palette that
-// changes only with the weather (TASKS 46).
+// The bytes are the fractions' alone, so fractions the same to the bit as the
+// last fill's are the bytes the texture holds: it is not written again, nor
+// flushed. The flush is a request to GSP's thread, and a race made two a
+// frame, the sky's fog and the scenery's, for a palette that changes only
+// with the weather.
 bool georender_fog_fill(GeoFog* fog, const float keep[GEO_FOG_STEPS + 1])
 {
     uint8_t  col[GEO_FOG_TEX_W];
@@ -1024,6 +1024,7 @@ static bool same_pass(GeoPass a, GeoPass b)
            && a.noAlphaTest == b.noAlphaTest;
 }
 
+// Sets the blend, the depth test and the alpha test for a pass.
 static void set_pass(GeoPass pass)
 {
     s_passOpaque = pass.blend == GEO_BLEND_NONE && !pass.noDepthWrite
@@ -1033,11 +1034,11 @@ static void set_pass(GeoPass pass)
                   pass.noDepthWrite || !s_zwrite ? GPU_WRITE_COLOR
                                                  : GPU_WRITE_ALL);
     // AREF 0x30, doubled with the packs' alpha. A blend with no test and no
-    // depth write tests for an alpha over 0 (TASKS 46): each of set_blend's
-    // equations takes the source by its alpha and keeps the destination
-    // whole at 0, colour and alpha, so a fragment of alpha 0 changes nothing,
-    // and the test spares the GPU its depth read and its blend. A fragment
-    // that writes depth changes the buffer at any alpha, so it is left be.
+    // depth write tests for an alpha over 0: each of set_blend's equations
+    // takes the source by its alpha and keeps the destination whole at 0,
+    // colour and alpha, so a fragment of alpha 0 changes nothing, and the
+    // test spares the GPU its depth read and its blend. A fragment that
+    // writes depth changes the buffer at any alpha, so it is left be.
     if (pass.noAlphaTest) {
         alpha_test(pass.blend != GEO_BLEND_NONE
                        && (pass.noDepthWrite || !s_zwrite),
@@ -1102,13 +1103,12 @@ void georender_set_zwrite(bool on)
 
 // geolit's program, the mesh's vertices, and the batch's light.
 //
-// One shbin holds geolit and geosolid (Makefile), so the switch between
-// them sends no shader code, and the uniforms they share are in the same
-// registers. c3d_unif_* sends only what the GPU does not hold, and most of
-// a car's batches share their light. In a run the buffers, the cull, the
-// pass, the combiner and the texture stand; what bind_mesh and the strips
-// keep of the uniforms they send is forgotten, so they go through the
-// cache again (step 13b-5).
+// One shbin holds geolit and geosolid (Makefile), so the switch between them
+// sends no shader code, and the uniforms they share are in the same
+// registers. c3d_unif_* sends only what the GPU does not hold, and most of a
+// car's batches share their light. In a run the buffers, the cull, the pass,
+// the combiner and the texture stand; what bind_mesh and the strips keep of
+// the uniforms they send is forgotten, so they go through the cache again.
 static void bind_lit(const GeoMesh* mesh, const GeoLighting* L)
 {
     float fog[4];
@@ -1261,6 +1261,7 @@ void georender_draw_lit(const GeoMesh* mesh, const GeoTexture* textures,
 
 // --------------------------------------------------- the environment map
 
+// Frees the reflections' textures and targets.
 static void free_envmap(void)
 {
     int f;
@@ -1292,18 +1293,17 @@ static void free_envmap(void)
     s_envDone = 0;
 }
 
-// The cube in VRAM, where the GPU can draw on it, and a target with its
-// own depth buffer over each face; then the sphere map, with a target of
-// no depth, and the fold's triangles in linear memory. The sphere map is
-// 16 bits a texel, as retail's PSMCT16 targets are. The cube is RGBA8
-// over D24S8 depth, the top screen's pair. It was RGBA5551 until a New
-// 3DS XL stopped at a face's first draw (2026-10-05). The stop was not
-// the pair: it was the first draw through geosolid, where the PICA
-// freezes on two faults Azahar draws through, the vertex stride
-// (georender_init) and output components the shader left unwritten
-// (geosolid.v.pica). A 5551 face waits on a device run.
-// Six faces of 64 are 96 KB of colour and 96 KB of depth, and a map of
-// 256 is 128 KB.
+// The cube in VRAM, where the GPU can draw on it, and a target with its own
+// depth buffer over each face; then the sphere map, with a target of no
+// depth, and the fold's triangles in linear memory. The sphere map is 16 bits
+// a texel, as retail's PSMCT16 targets are. The cube is RGBA8 over D24S8
+// depth, the top screen's pair. It was RGBA5551 until a New 3DS XL stopped at
+// a face's first draw. The stop was not the pair: it was the first draw
+// through geosolid, where the PICA freezes on two faults Azahar draws
+// through, the vertex stride (georender_init) and output components the
+// shader left unwritten (geosolid.v.pica). A 5551 face waits on a device run.
+// Six faces of 64 are 96 KB of colour and 96 KB of depth, and a map of 256 is
+// 128 KB.
 bool georender_envmap_init(int size, int mapSize, const GeoFoldVertex* fold)
 {
     C3D_TexInitParams p = { (u16)size, (u16)size, 0, GPU_RGBA8,
@@ -1454,6 +1454,7 @@ void georender_envmap_face(int face, uint32_t clear, bool draw)
 
 // --------------------------------------------------------------- the mirror
 
+// Frees the rear view mirror's texture and target.
 static void free_mirror(void)
 {
     if (s_mirror) {
@@ -1515,8 +1516,19 @@ const C3D_Tex* georender_mirror_texture(void)
 
 // ------------------------------------------------------- the screen quads
 
-void georender_quads_rewind(void)
+// The frame's start, the rings' and the combiner's. The draws here set the
+// first stage and the fog's, the last, and take those between to pass the
+// colour on, but citro2d has its own in them from the frame before: what drew
+// before the environment map's fold, and all of a frame with neither fold nor
+// mirror, had its tint over the scene. On the Old 3DS edition that was every
+// other frame of the pause and of the race's opening shots.
+void georender_frame_begin(void)
 {
+    int i;
+
+    for (i = 1; i < 5; i++) {
+        C3D_TexEnvInit(C3D_GetTexEnv(i));
+    }
     s_numQuads      = 0;
     s_numStripVerts = 0;
     s_numSprites    = 0;
@@ -1536,6 +1548,7 @@ GeoRenderVertex* georender_skin_alloc(int n)
     return v;
 }
 
+// Draws a textured quad given in screen places.
 static bool draw_screen_quad(const GeoRenderVertex v[4], const GeoTexture* gt,
                              const C3D_Mtx* screen, uint8_t blend,
                              bool alphaTest, float depth, bool sourceAlpha,
@@ -1703,6 +1716,7 @@ bool georender_draw_mirror_quad(const GeoRenderVertex v[4],
 
 // ------------------------------------------------------- the depth of field
 
+// Frees the depth of field's texture and target.
 static void free_focus(void)
 {
     if (s_focus) {
@@ -2032,11 +2046,11 @@ bool georender_draw_focus_blur(const GeoRenderVertex v[4])
 
 // ------------------------------------------------------------- the strips
 
-// The strips' program, buffer, light and combiner. In a run the strips
-// after the first keep them, and send only their texture, uniforms and
-// pass where they differ from the last strip's: a car's shadow is some
-// eighteen strips (step 13b-5). What bind_mesh and bind_lit keep of the
-// program and the uniforms goes; the buffers stand.
+// The strips' program, buffer, light and combiner. In a run the strips after
+// the first keep them, and send only their texture, uniforms and pass where
+// they differ from the last strip's: a car's shadow is some eighteen strips.
+// What bind_mesh and bind_lit keep of the program and the uniforms goes; the
+// buffers stand.
 static void bind_strips(void)
 {
     C3D_TexEnv* env;

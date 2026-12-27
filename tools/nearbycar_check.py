@@ -25,24 +25,23 @@ answers the script's value for whichever car's mover it is handed. It
 prints nothing, because the image calls CalculateMaxAcceleration twice
 where its answer is dead and the port does not.
 
-Step 11c added AIPlan and the AIAction base (aiaction.c): InitAIPlans and
+AIPlan and the AIAction base (aiaction.c) are checked too: InitAIPlans and
 CloseAIPlans (0x001c6028, 0x001c6058), AIPlan's constructor, destructor,
 SetTimeout, TimeToChange and status tests (0x001cab48 .. 0x001cac70),
-AIAction's constructor (0x001c6118), destructor (0x001c6b30), new and
-delete, UpdateStatus (0x001c6a98), the three SetDesiredSpeeds (0x001c64e8,
-0x001c6530, 0x001c6588), GetHeadingClassification (0x001c65e0),
-GetCollisionClassification (0x001c69d8), ClearPointsToDrive and GetName,
-and the free CalculateMaxDeceleration (0x001ccf78). They run as shipped
-over retail's DriveTarget, WorldToCar, GetCarSpaceBoundingBox,
-IsPointAheadOfCar and the maths. Stubbed on both sides, each printing
-its arguments: the slot pool's bNewSlotPool, bDeleteSlotPool, bOMalloc
-and bFree, DestoryTargetMarkers and __builtin_delete; the three tests
-UpdateStatus asks through the vptr, answering the script's values from a
-table of the script's at 0x01210000 (with deltas 0, 8 and -4); and each
-car's driver's GetSteerToPoint (slot 160), answering the script's point.
-The model divides as the EE does, and the one divide by zero the script
-takes is SetDesiredSpeedSlowerThanThisCar's (0x001c6520), which the port
-spells ee_div.
+AIAction's constructor (0x001c6118), destructor (0x001c6b30), new and delete,
+UpdateStatus (0x001c6a98), the three SetDesiredSpeeds (0x001c64e8, 0x001c6530,
+0x001c6588), GetHeadingClassification (0x001c65e0), GetCollisionClassification
+(0x001c69d8), ClearPointsToDrive and GetName, and the free
+CalculateMaxDeceleration (0x001ccf78). They run as shipped over retail's
+DriveTarget, WorldToCar, GetCarSpaceBoundingBox, IsPointAheadOfCar and the
+maths. Stubbed on both sides, each printing its arguments: the slot pool's
+bNewSlotPool, bDeleteSlotPool, bOMalloc and bFree, DestoryTargetMarkers and
+__builtin_delete; the three tests UpdateStatus asks through the vptr, answering
+the script's values from a table of the script's at 0x01210000 (with deltas 0,
+8 and -4); and each car's driver's GetSteerToPoint (slot 160), answering the
+script's point. The model divides as the EE does, and the one divide by zero
+the script takes is SetDesiredSpeedSlowerThanThisCar's (0x001c6520), which the
+port spells ee_div.
 
 The cars are retail's at retail's offsets (docs/retail_layout.txt) and the
 port's by name: each car's position, velocity with its fourth lane,

@@ -1912,7 +1912,7 @@ class RetailMainMenu(object):
       - FrontendDatabase::MakeChallengeCarsAvailable and
         RaceParameters::InitWithDefaults.
     ConsiderStartDemoMode in OnTick runs, with the title's stubs for what
-    it calls (TASKS 72h-2b): `menuidle` spends forty seconds on the main
+    it calls : `menuidle` spends forty seconds on the main
     menu, and attract mode starts there.
     tHelpMenu::IsActive answers 0: no help menu is ported. The rest of
     OnTick shows the Easter egg group only once TheEasterEggs' +4 is set,

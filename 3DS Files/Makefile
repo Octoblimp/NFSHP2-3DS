@@ -17,6 +17,29 @@ TOPDIR ?= $(CURDIR)
 include $(DEVKITARM)/3ds_rules
 
 #---------------------------------------------------------------------------------
+# Two editions come from the one source folder. MODEL picks which:
+#   make cia                both (the default)
+#   make cia MODEL=n3ds     the New 3DS's alone:  NFSHP2-3DS.cia and .3dsx
+#   make cia MODEL=o3ds     the Old 3DS's alone:  NFSHP2-O3DS.cia
+# The Old 3DS's has no .3dsx: one gets the 64 MB of the title that started it,
+# and a race needs the 96 MB only a CIA can ask for.
+# The Old 3DS's is compiled with NFS_O3DS=1 (source/edition.h), into its own
+# object folder, so neither build ever links the other's objects.
+#---------------------------------------------------------------------------------
+MODEL	?=	all
+ifeq ($(filter $(MODEL),all n3ds o3ds),)
+$(error MODEL must be all, n3ds or o3ds, not "$(MODEL)")
+endif
+
+ifeq ($(MODEL),all)
+.PHONY: all cia clean
+# One after the other, whatever -j says: each has the whole -j to itself.
+all cia clean:
+	+@$(MAKE) --no-print-directory MODEL=n3ds $@
+	+@$(MAKE) --no-print-directory MODEL=o3ds $@
+else
+
+#---------------------------------------------------------------------------------
 # TARGET is the name of the output
 # BUILD is the directory where object files & intermediate files will be placed
 # SOURCES is a list of directories containing source code
@@ -25,8 +48,17 @@ include $(DEVKITARM)/3ds_rules
 # ROMFS is the directory which contains the RomFS, relative to the Makefile
 # APP_TITLE/APP_DESCRIPTION/APP_AUTHOR are stored in the SMDH file
 #---------------------------------------------------------------------------------
+ifeq ($(MODEL),o3ds)
+TARGET		:=	NFSHP2-O3DS
+BUILD		:=	build-o3ds
+RSF		:=	meta/app-o3ds.rsf
+EDITION		:=	-DNFS_O3DS=1
+else
 TARGET		:=	NFSHP2-3DS
 BUILD		:=	build
+RSF		:=	meta/app.rsf
+EDITION		:=	-DNFS_O3DS=0
+endif
 SOURCES		:=	source
 DATA		:=	data
 INCLUDES	:=	include
@@ -35,7 +67,7 @@ INCLUDES	:=	include
 # by nfshp2_config.txt at runtime (see source/main.c).
 ROMFS		:=
 
-APP_TITLE		:= Need for Speed: Hot Pursuit 2
+APP_TITLE		:= Need for Speed: Hot Pursuit 2$(if $(filter o3ds,$(MODEL)), (Old 3DS))
 # No description of its own: the HOME Menu's bubble shows the title and the
 # author.
 APP_DESCRIPTION	:= $(APP_TITLE)
@@ -45,7 +77,7 @@ APP_AUTHOR		:= Octoblimp
 # Menu read the icon and titles again instead of its cached ones.
 APP_VERSION_MAJOR	:= 1
 APP_VERSION_MINOR	:= 0
-APP_VERSION_MICRO	:= 6
+APP_VERSION_MICRO	:= 7
 
 # The HOME Menu banner (the logo as a spinning 3D badge), its sound (the
 # game's siren) and the icon are made from the retail files by
@@ -70,14 +102,12 @@ ARCH	:=	-march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 # items' types, as the image does (CollisionBodyList, an 8-byte node, as a
 # CollisionBody). Under strict aliasing GCC takes a write through an item
 # for one that cannot touch a smaller head, and keeps the head it read
-# before: clear_smokeables dropped its whole destroy loop, and once that
-# was mended, its first push onto CollisionBodyList linked a stale head
-# (Restart Race, TASKS 37f-2).
+# before.
 CFLAGS	:=	-g -Wall -O3 -mword-relocations \
 			-ffunction-sections -fno-strict-aliasing \
 			$(ARCH)
 
-CFLAGS	+=	$(INCLUDE) -D__3DS__
+CFLAGS	+=	$(INCLUDE) -D__3DS__ $(EDITION)
 
 CXXFLAGS	:= $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++11
 
@@ -200,7 +230,7 @@ endif
 
 #---------------------------------------------------------------------------------
 # CIA packaging. makerom/bannertool aren't in devkitPro's package repos, so
-# prebuilt binaries live in tools/3ds-bin (see HANDOFF.md). Requires
+# prebuilt binaries live in tools/3ds-bin. Requires
 # meta/hp2/banner.cgfx, banner.wav and icon.png, or the placeholders
 # meta/banner.png, meta/icon.png and meta/silence.wav (bannertool, see
 # BANNER_ART above), plus meta/app.rsf (makerom).
@@ -209,18 +239,18 @@ MAKEROM		:= $(TOPDIR)/../tools/3ds-bin/makerom.exe
 BANNERTOOL	:= $(TOPDIR)/../tools/3ds-bin/bannertool.exe
 
 cia: all
-	@"$(BANNERTOOL)" makebanner $(BANNER_ART) -o meta/banner.bnr
-	@"$(BANNERTOOL)" makesmdh -s "$(APP_TITLE)" -l "$(APP_DESCRIPTION)" -p "$(APP_AUTHOR)" -i $(BANNER_ICON) -o meta/icon.icn
+	@"$(BANNERTOOL)" makebanner $(BANNER_ART) -o $(BUILD)/banner.bnr
+	@"$(BANNERTOOL)" makesmdh -s "$(APP_TITLE)" -l "$(APP_DESCRIPTION)" -p "$(APP_AUTHOR)" -i $(BANNER_ICON) -o $(BUILD)/icon.icn
 	@"$(MAKEROM)" -f cia -o "$(TARGET).cia" -DAPP_ENCRYPTED=false -target t \
 		-ver $$(( ($(APP_VERSION_MAJOR) << 10) | ($(APP_VERSION_MINOR) << 4) | $(APP_VERSION_MICRO) )) \
-		-elf "$(BUILD)/$(TARGET).elf" -icon meta/icon.icn -banner meta/banner.bnr \
-		-rsf meta/app.rsf
+		-elf "$(BUILD)/$(TARGET).elf" -icon $(BUILD)/icon.icn -banner $(BUILD)/banner.bnr \
+		-rsf $(RSF)
 	@echo built ... $(TARGET).cia
 
 #---------------------------------------------------------------------------------
 clean:
 	@echo clean ...
-	@rm -fr "$(BUILD)" "$(TARGET).3dsx" "$(OUTPUT).smdh" "$(TARGET).cia" meta/banner.bnr meta/icon.icn
+	@rm -fr "$(BUILD)" "$(TARGET).3dsx" "$(OUTPUT).smdh" "$(TARGET).cia"
 
 #---------------------------------------------------------------------------------
 else
@@ -231,6 +261,12 @@ else
 # .cia. Nothing on the 3DS loads it, so it stays in build with the objects
 # and only the .3dsx, .smdh and .cia land beside the Makefile.
 ELFFILE	:=	$(CURDIR)/$(TARGET).elf
+
+# The first target is what `all` makes: the Old 3DS's stops at the .elf.
+ifeq ($(MODEL),o3ds)
+.PHONY: elf
+elf	:	$(ELFFILE)
+endif
 
 $(OUTPUT).3dsx	:	$(ELFFILE) $(_3DSXDEPS)
 	$(SILENTCMD)3dsxtool $< $@ $(_3DSXFLAGS)
@@ -281,7 +317,7 @@ endef
 
 # geolit.v.pica and geoflat.v.pica link into geosolid's shbin, after it: one DVLP for all,
 # so citro3d sends no shader code when the race switches between them, and
-# picasso gives the uniforms they share the same registers (step 13b-5).
+# picasso gives the uniforms they share the same registers.
 # DVLE 0 is geosolid's, 1 geolit's, 2 geoflat's.
 geosolid.shbin.o geosolid_shbin.h : geolit.v.pica geoflat.v.pica
 
@@ -290,3 +326,4 @@ geosolid.shbin.o geosolid_shbin.h : geolit.v.pica geoflat.v.pica
 #---------------------------------------------------------------------------------------
 endif
 #---------------------------------------------------------------------------------------
+endif # MODEL

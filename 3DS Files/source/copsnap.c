@@ -1,13 +1,12 @@
-// copsnap -- the cops' part of a replay snapshot (TASKS 72e). 72e-1: the
-// munitions' own DoSnapshots, DroppedSpikes' (retail's 0x001bef90) and
-// Rocket's (0x001bf910), slot 16 of their tables; tSpikeStrip's
-// (0x00241898); and the chopper's (0x001e7d08), which World's calls through
-// gChopperDoSnapshotFn. 72e-2: the cop manager's pursuit, cop and radar
-// trap pointers (0x002245b8, 0x00224648, 0x002243f8); tPursuit's
-// (0x0022a548) with its history's (0x0022d180), its roadblock state
-// machine's (0x0022ce60) and its barrels' (0x0024f358); and the cops',
-// tCop's (0x0022d440), tPlayerCop's (0x0022d7e8) and tAICop's (0x0022dd20),
-// slot 32 of the cops' tables.
+// copsnap -- the cops' part of a replay snapshot. The munitions' own
+// DoSnapshots, DroppedSpikes' (retail's 0x001bef90) and Rocket's
+// (0x001bf910), slot 16 of their tables; tSpikeStrip's (0x00241898); and the
+// chopper's (0x001e7d08), which World's calls through gChopperDoSnapshotFn.
+// Then the cop manager's pursuit, cop and radar trap pointers (0x002245b8,
+// 0x00224648, 0x002243f8); tPursuit's (0x0022a548) with its history's
+// (0x0022d180), its roadblock state machine's (0x0022ce60) and its barrels'
+// (0x0024f358); and the cops', tCop's (0x0022d440), tPlayerCop's (0x0022d7e8)
+// and tAICop's (0x0022dd20), slot 32 of the cops' tables.
 //
 // A file of its own, as worldsnap.c is: each reaches its class's own
 // functions (the strip's Init, the chopper's RemoveChopperFromWorld and

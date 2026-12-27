@@ -21,8 +21,8 @@
 //
 // Addresses are retail's, SLES_507.31, unless they say the demo's.
 //
-// There is no BootFlowManager class in the game -- that is what task 14 went
-// looking for and did not find. The sequence is a table plus a stack.
+// The game has no BootFlowManager class. The sequence is a table plus a
+// stack.
 //
 // Like bui.c and bmenu.c this is free of <3ds.h>: everything that touches a
 // screen, a movie, a texture or the clock goes through BGameFlowHooks, so
@@ -260,8 +260,8 @@ typedef struct {
     int (*gameType)(void* user);
     int (*raceDemo)(void* user);
     // The port's own: the screen the frontend comes back to after the race
-    // instead of the game type's, when it is on the stack (a wireless
-    // race's lobby, TASKS 37f), or NULL for retail's.
+    // instead of the game type's, when it is on the stack (a wireless race's
+    // lobby), or NULL for retail's.
     const char* (*raceReturn)(void* user);
     // TheEasterEggs (0x0031d7e8, eastereggs.h), the port's name: retail's
     // ELF has no symbols, and the class is not on the demo disc. Start
@@ -723,12 +723,11 @@ void bgf_language_screen_callback(BGameFlow* gf, BScreenMessage msg,
 #define BGF_BLURB_MENUITEM_2 10015
 #define BGF_BLURB_MENUITEM_3 10009
 // The port's own fourth and fifth items, which retail's screen does not
-// author: debugmenu_patch.c adds both to FRONTB at boot. The fourth is
-// "Local Wireless" (TASKS 63), always shown, with MI_4_MASK; it leads to
-// the lobby, lobby.h's LOBBY_SCREEN_NAME. The fifth is "Debug Menu",
-// hidden until revealed (the L + R + D-Pad Up chord, or "DebugMenu 1"),
-// with MI_5_MASK, the last of the constructor's five; it leads to the
-// port's own screen.
+// author: debugmenu_patch.c adds both to FRONTB at boot. The fourth is "Local
+// Wireless", always shown, with MI_4_MASK; it leads to the lobby, lobby.h's
+// LOBBY_SCREEN_NAME. The fifth is "Debug Menu", hidden until revealed (the L
+// + R + D-Pad Up chord, or "DebugMenu 1"), with MI_5_MASK, the last of the
+// constructor's five; it leads to the port's own screen.
 #define BGF_ITEM_MENUITEM_4  0x52e039f6u
 #define BGF_ITEM_MENUITEM_5  0x52e039f7u
 #define BGF_LOCAL_WIRELESS_NAME "Local Wireless"

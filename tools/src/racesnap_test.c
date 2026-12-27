@@ -1,7 +1,7 @@
-// racesnap_test -- the harness of tools/racesnap_check.py (TASKS 72d): the
-// replay's DoSnapshots for the race's setup, the clock, the joystick, the
-// camera shakers, the NIS manager, the traffic, the track graph, the race,
-// its racing cars and the players, over a script.
+// racesnap_test -- the harness of tools/racesnap_check.py: the replay's
+// DoSnapshots for the race's setup, the clock, the joystick, the camera
+// shakers, the NIS manager, the traffic, the track graph, the race, its racing
+// cars and the players, over a script.
 //
 // The same shape as aisnap_test.c, which it copies the ops of:
 // tools/racesnap_check.py writes each record's field table in at the marker

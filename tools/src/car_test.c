@@ -1,6 +1,6 @@
-// Transcript harness for Car, slices one to three. Cross-checked by
-// tools/car_check.py, which models the same methods from the disassembly
-// without reading this file or car.c.
+// Transcript harness for Car. Cross-checked by tools/car_check.py, which
+// models the same methods from the disassembly without reading this file or
+// car.c.
 //
 // Every fixture float is its own decimal literal and none is computed from
 // another: a sum rounds twice where a literal rounds once, and the fixtures
@@ -11,11 +11,11 @@
 // linking engine.c would drag Table, CarTypeInfo and Wheel in behind it, and
 // the point of the harness is to exercise Car.
 //
-// Slice two dispatches through vtables, so this file installs its own
-// tables at the image's addresses (vtable.h) and fills them with functions
-// that print what they were handed. What the transcript then shows is which
-// slot each dispatcher took, with which `this`, and in which order -- the
-// three things a virtual call can get wrong.
+// The dispatchers go through vtables, so this file installs its own tables at
+// the image's addresses (vtable.h) and fills them with functions that print
+// what they were handed. What the transcript then shows is which slot each
+// dispatcher took, with which `this`, and in which order -- the three things a
+// virtual call can get wrong.
 //
 // Run with one argument, it instead drives one of vt_slot's refusals and
 // prints "returned" if the refusal did not happen; car_check.py runs each
@@ -602,9 +602,9 @@ static void scenario_wipers(void)
 // --------------------------------------------------------- world to car
 //
 // Car::WorldToCar is `j CarState::WorldToCar; addiu a0,a0,64`. The numbers
-// belong to the CarState slice; what this scenario pins is the 64.
-// MatrixValid is printed because it is the part that shows the offset: the
-// transform sets it on whichever CarState it was handed.
+// belong to CarState; what this scenario pins is the 64. MatrixValid is
+// printed because it is the part that shows the offset: the transform sets it
+// on whichever CarState it was handed.
 static void scenario_world_to_car(void)
 {
     static const int      kAng[6] = { 0, 0, 16384, 8192, 0, 49152 };
@@ -657,7 +657,7 @@ static void scenario_steering(void)
     }
 }
 
-// ===================================================================== slice 2
+// ===================================================================== the vtable seam
 
 // ------------------------------------------------------- layout, continued
 
@@ -1191,8 +1191,8 @@ static void install_fakes(void)
     vt_install(DYNAMICCOLLISIONBODY_VTABLE, t_body12, 18);
 }
 
-// fresh() plus every object slice two dispatches to, each carrying the
-// delta-0 table unless a scenario swaps it.
+// fresh() plus every object the dispatchers reach, each carrying the delta-0
+// table unless a scenario swaps it.
 static void fresh2(void)
 {
     fresh();
@@ -1689,7 +1689,7 @@ static void scenario_tracked(void)
     }
 }
 
-// ===================================================================== slice 3
+// ===================================================================== the methods that call out
 
 // ComputeFakeRPM's tweakables, RPMTable and the yaw profile's points are
 // all writable globals, and four scenarios below poke one of them to make a

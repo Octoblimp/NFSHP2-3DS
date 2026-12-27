@@ -1,5 +1,5 @@
-// rcauto -- the race coordinator's auto replay. TASKS 72g-4; rcauto.h has
-// the map and docs/formats/replay.md the decode.
+// rcauto -- the race coordinator's auto replay. rcauto.h has the map and
+// docs/formats/replay.md the decode.
 #include "rcauto.h"
 
 #include <stddef.h>

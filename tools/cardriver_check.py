@@ -1,9 +1,9 @@
 """Cross-check 3DS Files/source/cardriver.c against a model of CarDriver.
 
-CarDriver is the fourth slice of task 25. It is the base of the driver
-hierarchy -- RealDriver, PsychoDriver and NullDriver all derive from it --
-and on its own it is an input record: a steering angle, three pedals, two
-gears, a nitro flag, and the DriveTarget it steers through.
+CarDriver is the base of the driver hierarchy -- RealDriver, PsychoDriver and
+NullDriver all derive from it -- and on its own it is an input record: a
+steering angle, three pedals, two gears, a nitro flag, and the DriveTarget it
+steers through.
 
 Most of its thirty-two out-of-line functions are empty virtual stubs, and
 that is the object rather than a gap in the port. The transcript calls
@@ -18,19 +18,17 @@ Three things this transcript exists to pin down.
 cover every input except byte 548. The transcript constructs over two
 different byte patterns and shows SportGear keeping both.
 
-**The vtable pointer is at 556, after the data.** This image is built
-with the old g++ ABI. Every class still to come in task 25 has the same
-shape, and the instinct is to look for it at offset 0.
+**The vtable pointer is at 556, after the data.** This image is built with the
+old g++ ABI. Every class of the car systems has the same shape; it is not at
+offset 0.
 
 **MyDriveTarget is at offset 0**, which is the only reason SetTarget can
 tail-call DriveTarget::operator= with a0 untouched and GetDriveTarget can
 be `move v0,a0`. The transcript shows the aliasing rather than asserting
 it.
 
-DriveTarget's own 28 methods are *not* ported -- they are ~8.6 KB
-reaching into Car, CarState and the collision predictor, and they are
-their own slice. Its layout and its assignment operator are, because
-CarDriver embeds one and copies it wholesale.
+DriveTarget's own 28 methods are not checked here. Its layout and its
+assignment operator are, because CarDriver embeds one and copies it wholesale.
 
     python tools/cardriver_check.py
     python tools/cardriver_check.py --mutate
@@ -51,10 +49,8 @@ import hostbuild
 ROOT = Path(__file__).resolve().parent.parent
 NL = chr(10)
 
-# drivetarget_assign used to be defined at the top of cardriver.c, because
-# SetDriveTarget tail-calls it and DriveTarget had no .c of its own yet. The
-# DriveTarget slice moved it to where it belongs, so the harness has to link
-# that file -- and, through it, everything drivetarget.c reaches.
+# SetDriveTarget tail-calls drivetarget_assign, so the harness links
+# drivetarget.c and, through it, everything that file reaches.
 SOURCES = [
     "tools/src/cardriver_test.c",
     "3DS Files/source/cardriver.c",
@@ -516,11 +512,9 @@ MUTATIONS = [
 
     # -- the target --------------------------------------------------------------
     #
-    # drivetarget_assign's body used to be mutated here, because it used to
-    # live at the top of cardriver.c. It is drivetarget.c's now, and
-    # drivetarget_check.py mutates it there (`as-copies-half`,
-    # `as-returns-src`). A checker mutates the file it owns; what is left
-    # here is the call site, which is CarDriver's.
+    # drivetarget_assign's body is mutated in drivetarget_check.py
+    # (`as-copies-half`, `as-returns-src`). A checker mutates the file it owns;
+    # what is here is the call site, which is CarDriver's.
     ("set-target-aliases-wrong", CD,
      "    drivetarget_assign(&d->MyDriveTarget, t);",
      "    (void)t;"),

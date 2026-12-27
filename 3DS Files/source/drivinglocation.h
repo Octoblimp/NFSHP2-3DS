@@ -4,12 +4,12 @@
 // 0x00239bb0 .. 0x00239f28 (the demo's 0x00223f18 ..), with Clear at
 // 0x001941e0.
 //
-// Every method the game calls is here. Six are not, because nothing in
-// retail calls them: GetLineSpeed (0x00239d90), GetLinePosition
-// (0x00239e50) and the DoesThisRoutePointMatchThisRoute they share
-// (0x00239c90), IsDrivingLineOkay (0x00239cc0), operator= (0x00239cc8;
-// the copies are inline) and GetTextDescription (0x00239f28, a debug
-// string). DoSnapshot (0x00239cf0) is the replay's, since TASKS 72c.
+// Every method the game calls is here. Six are not, because nothing in retail
+// calls them: GetLineSpeed (0x00239d90), GetLinePosition (0x00239e50) and the
+// DoesThisRoutePointMatchThisRoute they share (0x00239c90), IsDrivingLineOkay
+// (0x00239cc0), operator= (0x00239cc8; the copies are inline) and
+// GetTextDescription (0x00239f28, a debug string). DoSnapshot (0x00239cf0) is
+// the replay's.
 //
 // Checked against retail by tools/nearbycar_check.py. Written up in
 // docs/formats/ai-driving-info.md.

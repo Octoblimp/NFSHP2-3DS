@@ -1,7 +1,7 @@
-// copsnap_test -- the harness of tools/copsnap_check.py (TASKS 72e): the
-// cops' part of a replay snapshot -- DroppedSpikes', Rocket's, tSpikeStrip's
-// and the chopper's DoSnapshots (72e-1); tPursuit's, tPlayerCop's and
-// tAICop's with all they call in copsnap.c (72e-2) -- over a script.
+// copsnap_test -- the harness of tools/copsnap_check.py: the cops' part of a
+// replay snapshot -- DroppedSpikes', Rocket's, tSpikeStrip's and the chopper's
+// DoSnapshots; tPursuit's, tPlayerCop's and tAICop's with all they call in
+// copsnap.c -- over a script.
 //
 // The same shape as worldsnap_test.c, which it copies the ops of:
 // tools/copsnap_check.py writes each record's field table in at the marker

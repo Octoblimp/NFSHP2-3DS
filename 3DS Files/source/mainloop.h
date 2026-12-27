@@ -1,6 +1,6 @@
-// mainloop -- MainLoop's frame profiler (step 13b-2): the ten ticks it
-// stamps through a frame, and CalculateFrameRate, which turns two of them
-// into the frame rates Player::DisplayDebugInfo prints.
+// mainloop -- MainLoop's frame profiler: the ten ticks it stamps through a
+// frame, and CalculateFrameRate, which turns two of them into the frame rates
+// Player::DisplayDebugInfo prints.
 //
 //   CalculateFrameRate    retail 0x0012f090   demo 0x0012db20
 //   MaybePrintTiming      retail 0x0012f088   demo 0x0012db18 (`jr ra`)

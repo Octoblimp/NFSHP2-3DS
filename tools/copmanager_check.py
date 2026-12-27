@@ -140,7 +140,7 @@ S_GETCOLL = 0x001d6f38
 S_TWOCAR = 0x0021eb20
 S_DISABLE = 0x00230ac8
 
-# Think (12f), its pieces, and what it reaches that later slices port.
+# Think, its pieces, and what it reaches.
 F_THINK = 0x002246d0
 F_GLOBAL = 0x00227cf8
 F_TBS = 0x00225660
@@ -163,10 +163,9 @@ S_BEACOPTHINK = 0x00227f30
 S_DIST2D = 0x0014e3e8
 S_UNCLOAK = 0x0024e3b8
 S_THINKS = {0x0022df88: "aicop", 0x0022d5c8: "playercop"}
-# SpawnSpeedTraps (12j-1), run straight; what it reaches that is stubbed.
-# IsBeingPursued, Timer::SetTime, FindCopForSpeedTrap and tAICop's
-# SetSpeedTrap and Teleport, with tCop::SetDesiredLogicState, run as
-# shipped.
+# SpawnSpeedTraps, run straight; what it reaches that is stubbed.
+# IsBeingPursued, Timer::SetTime, FindCopForSpeedTrap and tAICop's SetSpeedTrap
+# and Teleport, with tCop::SetDesiredLogicState, run as shipped.
 F_SPAWN = S_SPAWNST
 F_FINDCOP = 0x00224838
 S_RANDOMI = 0x0014e520
@@ -489,7 +488,7 @@ NAN, INF = float("nan"), float("inf")
 
 
 def thinks(order):
-    """Think and what it runs (12f)."""
+    """Think and what it runs."""
     def pst(u, state, t1524=0.0, t1532=0.0, chopper=0):
         return "pst|%d|%d|%s|%s|%d" % (u, state, F(t1524), F(t1532),
                                          chopper)
@@ -680,10 +679,9 @@ def thinks(order):
 
 
 def spawns():
-    """SpawnSpeedTraps and FindCopForSpeedTrap (12j-1): the cops, each
-    filter on the cars, the roll, the chased car's test, the split, the
-    tickets, the trap, and Think's call; then a fuzz with no pursuits,
-    one and three."""
+    """SpawnSpeedTraps and FindCopForSpeedTrap: the cops, each filter on the
+    cars, the roll, the chased car's test, the split, the tickets, the trap,
+    and Think's call; then a fuzz with no pursuits, one and three."""
     def mf(name, f):
         return "mset|%s|%s" % (name, F(f))
 
@@ -983,8 +981,8 @@ def impacts():
 
 
 def radars():
-    """GetRadarDetectorIntensity (12n): the radar of A0, the player's car,
-    with the cops' cars A1 to A5 about it."""
+    """GetRadarDetectorIntensity: the radar of A0, the player's car, with the
+    cops' cars A1 to A5 about it."""
     def car(k, x, y):
         return "car|%d|%d|1|%s|%s" % (k, k, F(x), F(y))
 
@@ -1058,8 +1056,7 @@ def radars():
 
 
 def resets():
-    """GetResetDirection (TASKS 74): the player's cop C0 in A1, chasing
-    A2 in U0."""
+    """GetResetDirection: the player's cop C0 in A1, chasing A2 in U0."""
     def car(k, x, y):
         return "car|%d|%d|1|%s|%s" % (k, k, F(x), F(y))
 
@@ -1157,7 +1154,7 @@ class Model(object):
         self.cansupers = {}
         self.dist_bits = 0
         self.hidden_mgr = 0
-        # SpawnSpeedTraps's (12j-1).
+        # SpawnSpeedTraps's.
         self.rq, self.riq = [], []
         self.split = None
         self.freerun = 0
@@ -1209,14 +1206,14 @@ class Model(object):
         for a, fn in ((S_GETCOLL, self.s_getcoll), (S_TWOCAR, self.s_twocar),
                       (S_DISABLE, self.s_disable)):
             e.stub(a, fn)
-        # The radar's (12n).
+        # The radar's.
         self.infront = {}
         self.cmp = {}
         self.flag = e.alloc(16, align=16)
         for a, fn in ((S_INFRONT, self.s_infront),
                       (S_COMPARE, self.s_compare)):
             e.stub(a, fn)
-        # The reset direction's (TASKS 74).
+        # The reset direction's.
         self.routept = {}
         e.stub(S_ROUTEPT, self.s_routept)
         # InitSpeedTrapStructures never sets its route search's result
@@ -1343,7 +1340,7 @@ class Model(object):
         self.emit("  random %s %08x" % (self.sym(em.reg[4]), f))
         em.fpr[0] = self.rq.pop(0) if self.rq else f ^ 0x00300000
 
-    # ---- SpawnSpeedTraps's (12j-1)
+    # ---- SpawnSpeedTraps's
 
     def s_randomi(self, em):
         v = self.riq.pop(0) if self.riq else 0
@@ -1403,7 +1400,7 @@ class Model(object):
             em.fpr[12] & M32, em.reg[6] & 0xffff))
 
     def spawn_op(self, a, m):
-        """SpawnSpeedTraps's ops (12j-1); False for none of them."""
+        """SpawnSpeedTraps's ops; False for none of them."""
         e = self.e
         o = a[0]
         v = lambda j: int(a[j], 0) & M32        # noqa: E731
@@ -1867,7 +1864,7 @@ class Model(object):
         raise ValueError(f)
 
     def think_op(self, a, m):
-        """Think's ops (12f); False for none of them."""
+        """Think's ops; False for none of them."""
         e = self.e
         o = a[0]
         v = lambda j: int(a[j], 0) & M32        # noqa: E731
@@ -2843,7 +2840,7 @@ MUTATIONS = [
     ("gt_keep_going", C, "            trackgraph_uncloak_all_edges(TheTrackGraph);\n"
      "            return;",
      "            trackgraph_uncloak_all_edges(TheTrackGraph);"),
-    # ---- FindCopForSpeedTrap and SpawnSpeedTraps (12j-1)
+    # ---- FindCopForSpeedTrap and SpawnSpeedTraps
     ("fc_ds_any", C, "        if (c->DesiredLogicState == LS_LIMBO\n"
      "            && c->LogicSubState == LSS_LIMBO_READY)",
      "        if (c->LogicSubState == LSS_LIMBO_READY)"),
@@ -3055,7 +3052,7 @@ MUTATIONS = [
     ("ss_no_return", C, "        *timer = 20.0f;\n        return;",
      "        *timer = 20.0f;"),
 
-    # ---- GetRadarDetectorIntensity (12n)
+    # ---- GetRadarDetectorIntensity
     ("rd_nearest_200", C, "    float   nearest = 500.0f;",
      "    float   nearest = 200.0f;"),
     ("rd_zero_neg", C, "    float   intensity = 0.0f;",
@@ -3119,7 +3116,7 @@ MUTATIONS = [
      "                *flag = roadblock;\n                nearest = dist;",
      "                nearest = dist;\n            }\n            if (counts) {\n"
      "                *flag = roadblock;"),
-    # ---- GetResetDirection (TASKS 74)
+    # ---- GetResetDirection
     ("rs_none_minus", C,
      "    if (cop == NULL || (pu = cop->pMyPursuit) == NULL)\n"
      "        return 1.0f;",

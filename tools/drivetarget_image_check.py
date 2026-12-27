@@ -1,9 +1,8 @@
 """Cross-check 3DS Files/source/drivetarget.c against the shipped image.
 
-**The image is retail's.** Until step 11b-1 this ran the demo's
-NFSHP2.ELF. Retail changed DriveTarget (a byte at 516, a new accessor,
-CalculateMaxSpeed split in two and EstimateScore rebuilt on the halves), so
-the port took retail's and the check moved wholly onto SLES_507.31
+**The image is retail's.** Retail changed DriveTarget (a byte at 516, a new
+accessor, CalculateMaxSpeed split in two and EstimateScore rebuilt on the
+halves), and the port has retail's, so the check runs on SLES_507.31
 (retail_model.RetailEmu), called by the demo's names where a function has a
 twin and by retail's address where it is new:
 

@@ -5656,6 +5656,27 @@ phases.
               differ; `--mutate` 107, 104 caught, 3 equivalent. Azahar's
               attract demo blurred every frame at 30 FPS. Not run on a
               3DS yet.
+85. [x] **The Old 3DS edition** (2026-12-25 ask). Its own CIA from the
+        same source (`NFS_O3DS`, `edition.h`); the .3dsx stays New 3DS
+        only. `docs/formats/old3ds-mode.md`.
+        - [x] **85a, the build.** `build_cia.ps1 -Model all|n3ds|o3ds`,
+              all by default.
+        - [x] **85b, it fits and races** in Azahar's Old 3DS mode.
+        - [x] **85c, wireless with a New 3DS**, both ways round, in
+              Azahar.
+        - [x] **85d, on a real Old 3DS**: the install, the frame rate,
+              and a race against a New 3DS. Then the cuts it asks for.
+              First try, 2026-12-25: crashed on two consoles before the
+              game ran, the HOME Menu out of memory. 80 MB mode since;
+              tried again the same day: it runs, median 12.7 FPS on track
+              11. Then 14.9 FPS on 2026-12-26, with the GPU hand-over
+              and the mirror fixed. Wireless passed that day, hosting and
+              joining.
+              The flash (the HUD's colour stages left over the scene) and
+              the panel movies' speed: fixed, and the retest passed.
+              Shipped in v1.0.7. Left as they are: stalls of about 1 s on
+              entering a menu, Select Car at 40 FPS, and the intro movie
+              at 15.
 
 ### The retail frontend
 

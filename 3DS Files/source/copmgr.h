@@ -148,12 +148,11 @@ extern float fDisablingImpactMagnitudeTable[3];
 // aborts.
 extern void (*gAICopDisableMyCarFn)(tCop *cop, int32_t b);
 
-// ResetAllDamage, 0x00228750: `car` made whole -- its blown tires fixed,
-// its fCarDamage 0, fTractionBoostOverride 1, its CarDamage repaired, and
-// a player's RealDriver let off its e-brake stop. The repair is
-// CarDamage's 0x001b5c20 (BodyDamage::RepairAllDamage, then
-// RethinkDamage), cardamage.c's cardamage_repair_all through
-// gCarDamageRepairAllFn, which main.c binds (task 51).
+// ResetAllDamage, 0x00228750: `car` made whole -- its blown tires fixed, its
+// fCarDamage 0, fTractionBoostOverride 1, its CarDamage repaired, and a
+// player's RealDriver let off its e-brake stop. The repair is CarDamage's
+// 0x001b5c20 (BodyDamage::RepairAllDamage, then RethinkDamage), cardamage.c's
+// cardamage_repair_all through gCarDamageRepairAllFn, which main.c binds.
 void copmanager_reset_all_damage(tCopManager *m, struct Car *car);
 extern void (*gCarDamageRepairAllFn)(void *damage);
 
@@ -258,8 +257,7 @@ tCop *copmanager_find_cop_for_speed_trap(tCopManager *m);
 // (tAICop::SetSpeedTrap), and the car waits 20 s.
 void copmanager_spawn_speed_traps(tCopManager *m);
 
-// What Think reaches that later slices port. NULL seams do nothing, and
-// return 0.
+// What Think reaches through seams. A NULL one does nothing, and returns 0.
 //   - tPursuit::Update (0x00229288): nonzero when the pursuit is over.
 //     main.c binds tpursuit_update (pursuit.h).
 //   - 0x0022aaf0, the supervisor's test: the chased car can be told
@@ -271,10 +269,10 @@ void copmanager_spawn_speed_traps(tCopManager *m);
 //   - The speech manager's previousSedPlaybackState, its word at 1452:
 //     main.c binds speechmgr.h's (14-9).
 //   - SpawnSpeedTraps (0x00224a20): main.c binds
-//     copmanager_spawn_speed_traps (12j-1).
-//   - MonitorSpikeBelts (0x00227758), 12j-2; EndPullover (0x00225878),
+//     copmanager_spawn_speed_traps.
+//  - MonitorSpikeBelts (0x00227758); EndPullover (0x00225878),
 //     12l; BeACopThink (0x00227f30): main.c binds playercop.h's
-//     copmanager_be_a_cop_think (12m-2).
+//     copmanager_be_a_cop_think.
 extern int32_t (*gPursuitUpdateFn)(tPursuit *p);
 extern int32_t (*gPursuitCanSupervisorInitiateFn)(tPursuit *p);
 extern void    (*gPursuitSuperInitiatesFn)(tPursuit *p);
@@ -287,14 +285,13 @@ extern void    (*gCopManagerBeACopThinkFn)(tCopManager *m);
 
 struct ReplaySnapshot;
 
-// tCopManager::DoSnapshot, 0x00223b70 (copmgrsnap.c, TASKS 72e-3), a
-// section named "tCopManager", bound to world.h's gCopManagerDoSnapshotFn:
-// the three counts verified; on a restore the roadblocks' and radar
-// traps' cops emptied, every pursuit and spike strip deleted and made
-// again from the counts (the pursuits by their ids). Then each pursuit's,
-// each cop's and each strip's own, the pullovers, the chopper's flag, the
-// speakers, the timers, Be A Cop's damage and time while BeACop, and Be A
-// Cop's counts.
+// tCopManager::DoSnapshot, 0x00223b70 (copmgrsnap.c), a section named
+// "tCopManager", bound to world.h's gCopManagerDoSnapshotFn: the three counts
+// verified; on a restore the roadblocks' and radar traps' cops emptied, every
+// pursuit and spike strip deleted and made again from the counts (the
+// pursuits by their ids). Then each pursuit's, each cop's and each strip's
+// own, the pullovers, the chopper's flag, the speakers, the timers, Be A
+// Cop's damage and time while BeACop, and Be A Cop's counts.
 void copmanager_do_snapshot(tCopManager *m, struct ReplaySnapshot *s);
 
 // Registers tCopManager's table, 0x002bd280.

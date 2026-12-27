@@ -1,29 +1,27 @@
-# Boots NFSHP2-3DS.3dsx in Azahar and walks the career's event tree (TASKS
-# 69, eventtreeview.c): World Racing's World Championship, or with -CopsOn
-# Hot Pursuit's Ultimate Road Racer, to "View Event Tree"; then right,
-# right, down, up and left twice on the tree, A for the details, SQUARE for
-# the reward, B twice back to the tree, and A twice, which starts the event
-# at car select. -Back goes back to the tree from car select. -Race
-# instead races the event from car select: A picks the car, the race is
-# finished -FinishSeconds after its start with the player in place
-# -FinishPlace ("TestFinish" in sdmc:/nfshp2_config.txt, written for the
-# run and taken out after it), and A goes through the end screens to the
-# End Game Menu. There it takes Next Race while the event has one, and
-# races again, and Quit after the last race, until the tree is back (TASKS
-# 69f). Each autosave is answered Yes. A tournament or knockout saved
-# between its races resumes at its next race, without car select.
-# -LapSeconds gives the player that lap instead of the projected one, for
-# a time trial's goal. -Path then picks the event first: D-pad steps on
-# the tree ("down,right"), checked against -Event when it is given,
-# instead of the tour. -OpenUltimates first takes the debug menu's Open
-# the Ultimates ("DebugMenu 1" written for the run) and saves. The tree's
-# popup that says the Ultimate is open is closed whenever it shows (TASKS
-# 69g). -ViewReplay takes the last race's View Replay before Quit: the
-# race from its first lap on the replay screen (RC state 4), Y for its
-# help and Y again, then START back to the End Game Menu (TASKS 72g-3,
-# 72g-5). It captures each step and
-# reports the flow's and the view's lines. The capture and key methods
-# are run_azahar_test.ps1's; see its header for why each is the way it is.
+# Boots NFSHP2-3DS.3dsx in Azahar and walks the career's event tree
+# (eventtreeview.c): World Racing's World Championship, or with -CopsOn Hot
+# Pursuit's Ultimate Road Racer, to "View Event Tree"; then right, right, down,
+# up and left twice on the tree, A for the details, SQUARE for the reward, B
+# twice back to the tree, and A twice, which starts the event at car select.
+# -Back goes back to the tree from car select. -Race instead races the event
+# from car select: A picks the car, the race is finished -FinishSeconds after
+# its start with the player in place -FinishPlace ("TestFinish" in
+# sdmc:/nfshp2_config.txt, written for the run and taken out after it), and A
+# goes through the end screens to the End Game Menu. There it takes Next Race
+# while the event has one, and races again, and Quit after the last race, until
+# the tree is back. Each autosave is answered Yes. A tournament or knockout
+# saved between its races resumes at its next race, without car select.
+# -LapSeconds gives the player that lap instead of the projected one, for a
+# time trial's goal. -Path then picks the event first: D-pad steps on the tree
+# ("down,right"), checked against -Event when it is given, instead of the tour.
+# -OpenUltimates first takes the debug menu's Open the Ultimates ("DebugMenu 1"
+# written for the run) and saves. The tree's popup that says the Ultimate is
+# open is closed whenever it shows. -ViewReplay takes the last race's View
+# Replay before Quit: the race from its first lap on the replay screen (RC
+# state 4), Y for its help and Y again, then START back to the End Game Menu.
+# It captures each step and reports the flow's and the view's lines. The
+# capture and key methods are run_azahar_test.ps1's; see its header for why
+# each is the way it is.
 #
 # sdmc:/nfshp2_config.txt must not set SkipFE: the run needs the frontend.
 #
@@ -319,9 +317,9 @@ if ($booted) {
             Start-Sleep -Milliseconds 1500
         }
         if ($OpenUltimates) {
-            # Down four to the debug menu's item, the fifth (TASKS 68),
-            # and down five to its sixth row. B asks to save: Yes, then
-            # the card's own question, Left for its Yes.
+            # Down four to the debug menu's item, the fifth, and down five to
+            # its sixth row. B asks to save: Yes, then the card's own question,
+            # Left for its Yes.
             for ($i = 0; $i -lt 4; $i++) { Press $VK_G }
             if (Enter-Screen $VK_A "Port Debug Menu") {
                 for ($i = 0; $i -lt 5; $i++) { Press $VK_G }
@@ -599,8 +597,8 @@ if (($atCarSel -or $resumed) -and $Race) {
             Shot ("race{0}-replay-1" -f $races)
             Start-Sleep -Seconds $ReplaySeconds
             Shot ("race{0}-replay-2" -f $races)
-            # Y: the replay's help (802250..802257), its keys the 3DS's
-            # (72g-5); Y again puts it away.
+            # Y: the replay's help (802250..802257), its keys the 3DS's; Y
+            # again puts it away.
             [Hp2Cap]::PressKey($hwnd, 88)
             Start-Sleep -Seconds 2
             Shot ("race{0}-replay-help" -f $races)

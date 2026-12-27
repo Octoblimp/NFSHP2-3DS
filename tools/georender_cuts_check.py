@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Checks TASKS 46's cut to georender.c against the code it replaced.
+"""Checks georender.c's faster vertex and strip code against the plain code it
+replaced.
 
 georender.c draws through citro3d and does not build on the host, so the
 function is cut out of it, as it is now, into a program with a test body

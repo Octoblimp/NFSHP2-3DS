@@ -663,7 +663,7 @@ static void scenario_check_terrain(void)
         }
     }
 
-    // And with both seams gone, which is the handheld before task 27.
+    // And with both seams gone.
     clear_terrain_seams();
     {
         Wheel *w = fresh();
@@ -969,13 +969,10 @@ static void scenario_guess(void)
     // road speed, which is where dividing by the slide magnitude instead
     // of the road speed stops agreeing.
     //
-    // This comment used to claim vx 0.4 with spin 1.25 put the slip at
-    // exactly zero and so reached the zero-magnitude early-out. It does
-    // not: 1.25 * 0.32f is 0.399999976, which leaves a slip of -2.98e-08
-    // and a magnitude to match. The guard was never reached from here at
-    // all, and the mutation that deletes it survived the first full pass
-    // because of it. The pair that does reach it is in the `gm` block
-    // below.
+    // vx 0.4 with spin 1.25 does not put the slip at exactly zero: 1.25 *
+    // 0.32f is 0.399999976, which leaves a slip of -2.98e-08 and a magnitude
+    // to match. The pair that does reach the zero-magnitude early-out is in
+    // the `gm` block below.
     {
         static const float gvx[] = { 0.4f, 12.0f };
         static const float gvy[] = { 0.0f, -3.0f };
@@ -1159,7 +1156,7 @@ static void scenario_guess(void)
         }
     }
 
-    // And with no terrain table, the handheld's state before task 27.
+    // And with no terrain table.
     {
         Wheel *w = fresh();
         gTerrainTypeInfoTable = NULL;
@@ -1589,10 +1586,10 @@ static void scenario_accessors(void)
 
 // ---------------------------------------------------------- the snapshot
 
-// Through a real ReplaySnapshot since TASKS 72b, so the claims are the
-// bytes a take writes and a restore reads, the section DoSnapshot opens,
-// and what a take or a restore leaves of the record. carsnap_check pins
-// the same function inside the whole car against retail.
+// Through a real ReplaySnapshot, so the claims are the bytes a take writes and
+// a restore reads, the section DoSnapshot opens, and what a take or a restore
+// leaves of the record. carsnap_check pins the same function inside the whole
+// car against retail.
 
 static void snap_fixture(Wheel *w)
 {

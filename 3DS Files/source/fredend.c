@@ -188,6 +188,7 @@ void fred_award_points_to_player(FrontendDatabase *f, Race *r,
     fpi->AccumulatedPoints += fred_figure_out_bonus_points(f, r, rc) + cop;
 }
 
+// Notes whether the race ended with a player not finished.
 void fred_check_for_abortion(FrontendDatabase *f)
 {
     int32_t i;
@@ -347,6 +348,7 @@ int32_t nfs_get_task_reward_list(const NFSTaskParameters **list,
     return *n;
 }
 
+// Lists the rewards these points earn that are not taken yet.
 int32_t nfs_get_points_reward_list(const NFSPointsRewards **list,
                                    int32_t *n, int32_t points)
 {

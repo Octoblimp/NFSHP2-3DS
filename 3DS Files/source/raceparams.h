@@ -100,8 +100,8 @@ int32_t race_parameters_is_free_run(const RaceParameters *rp);
 
 // ------------------------------------------------------------ the replay's
 //
-// TASKS 72d. ReplayManager::HandleSnapshot takes the race's setup first,
-// and DemoModeReplay::RestoreRaceParametersSnapshot restores it alone.
+// ReplayManager::HandleSnapshot takes the race's setup first, and
+// DemoModeReplay::RestoreRaceParametersSnapshot restores it alone.
 
 struct ReplaySnapshot;
 

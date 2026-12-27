@@ -34,17 +34,15 @@ into it. Most resets follow a scribble over the words only Update writes.
 After each Update the mover, every word of its camera and the two tuning
 words Update writes print.
 
-**The divides are the EE's.** The image runs in
-`RetailEmu(ieee=True, eediv=True)`: a division by zero gives FLT_MAX, as on
-the console, where IEEE gives an infinity or a NaN. Update's outside view
-takes one. Below 8.32 m/s the swing toward the velocity has no weight, and
-it asks bNormalize2To (0x002588f8) for a vector of length zero, whose first
-divide is by that zero; for a car at rest the vector is zero too, 0/0. The
-console's FLT_MAX makes the vector the smallest of numbers, or zeroes, where
-IEEE's infinity makes zeroes and its NaN makes NaNs. The port spells that
-divide with ee_div since 11b-1, when retail's DriveTarget came to need it
-too. The run lists the divide sites that took the EE's path, and it must be
-these three:
+**The divides are the EE's.** The image runs in `RetailEmu(ieee=True,
+eediv=True)`: a division by zero gives FLT_MAX, as on the console, where IEEE
+gives an infinity or a NaN. Update's outside view takes one. Below 8.32 m/s the
+swing toward the velocity has no weight, and it asks bNormalize2To (0x002588f8)
+for a vector of length zero, whose first divide is by that zero; for a car at
+rest the vector is zero too, 0/0. The console's FLT_MAX makes the vector the
+smallest of numbers, or zeroes, where IEEE's infinity makes zeroes and its NaN
+makes NaNs. The port spells that divide with ee_div. The run lists the divide
+sites that took the EE's path, and it must be these three:
 
   - 0x00258914, that one;
   - 0x0015c5f8, CalculateLookbackAngle's reciprocal length, 1/0 for two
@@ -214,8 +212,8 @@ SLOTS = {
 DRIVE_FIELDS = {"want": 124, "lbp": 128, "pov": 120, "lba": 140}
 
 # The words only Update writes, which the constructor leaves at 0 or 1 and
-# nothing else in this slice moves: X scribbles over each, in this order, as
-# a frame of Update would, so that a ResetState that leaves one shows.
+# nothing else here moves: X scribbles over each, in this order, as a frame of
+# Update would, so that a ResetState that leaves one shows.
 UPDATE_WORDS = ([132, 136, 144, 148, 152, 156, 160, 164, 168, 172, 176]
                 + [892 + 4 * i for i in range(20)]
                 + [972, 976, 980, 984, 988])

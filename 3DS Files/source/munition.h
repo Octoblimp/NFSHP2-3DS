@@ -1,5 +1,5 @@
 // munition -- Munition.obj, retail 0x001be4b8 .. 0x001bfea0: what the
-// helicopter drops and fires (12k-6).
+// helicopter drops and fires.
 //
 // Every munition is a Smokeable with a word more, BackupDone, and comes
 // from a pool of its own. Three kinds, one creator each, registered on

@@ -1,18 +1,15 @@
 """Cross-check 3DS Files/source/cartypeinfo.c against a model of CarTypeInfo.
 
-CarTypeInfo is the third piece of task 25, after CarState and Engine. It is
-the car type's data record: 1376 bytes of tuning and presentation, one per
-car in the game, shared by every instance. Nothing in it simulates
-anything.
+CarTypeInfo is the car type's data record: 1376 bytes of tuning and
+presentation, one per car in the game, shared by every instance. Nothing in it
+simulates anything.
 
-That makes this slice unusual, and worth being explicit about. Seven
-functions is a thin edge, and they are all one-liners; what actually
-matters here is the **layout**, because Wheel, Suspension, DriveTrain,
-PhysicsCar and Car all index into this record and every one of them will
-inherit whatever is wrong with it. So the transcript spends most of its
-lines on offsets, and on reading values poked in at PS2 offsets back out
-through the host struct's named fields. A field in the wrong place moves a
-number, and the number is printed.
+Its seven functions are all one-liners; what actually matters here is the
+**layout**, because Wheel, Suspension, DriveTrain, PhysicsCar and Car all index
+into this record and every one of them will inherit whatever is wrong with it.
+So the transcript spends most of its lines on offsets, and on reading values
+poked in at PS2 offsets back out through the host struct's named fields. A
+field in the wrong place moves a number, and the number is printed.
 
 The size has an independent witness. `GetCarTypeInfo(CarType)` at
 0x001801c0 is
@@ -548,8 +545,8 @@ MUTATIONS = [
      "    uint8_t         Camera[256];                         //  960"
      + NL + "    uint8_t         _campad[16];"),
     ("off-hudinfo-block", CH,
-     "    uint8_t         HudInfo[80];                         // 1232  task 21",
-     "    uint8_t         HudInfo[64];                         // 1232  task 21"
+     "    uint8_t         HudInfo[80];                         // 1232",
+     "    uint8_t         HudInfo[64];                         // 1232"
      + NL + "    uint8_t         _hudpad[16];"),
     ("off-locationprob-block", CH,
      "    uint8_t         LocationProb[20];                    // 1312",
@@ -603,12 +600,10 @@ MUTATIONS = [
     ("drivetrain-finaldrive-one", CH,
      "    float   FinalDrive[2];   //  8",
      "    float   FinalDrive[1];   //  8" + NL + "    float   _fdpad;"),
-    # rigidbodyinfo-tensor-at-12 used to sit here. RigidBodyInfo moved out
-    # of this header into rigidbody.h during the RigidBody slice, and the
-    # mutation went with it -- a checker mutates the file it owns. The
-    # offsets are still claimed here: the harness prints
-    # Body.InertiaTensor's absolute offset, so rigidbody.h moving a field
-    # is caught by this transcript as well as by rigidbody_check's.
+    # RigidBodyInfo's own fields are mutated in rigidbody_check.py: a checker
+    # mutates the file it owns. The offsets are still claimed here: the harness
+    # prints Body.InertiaTensor's absolute offset, so rigidbody.h moving a
+    # field is caught by this transcript too.
     ("aeroinfo-order", CH,
      "    float FrontDownforce;       //  4" + NL
      + "    float RearDownforce;        //  8",

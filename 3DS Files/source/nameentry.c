@@ -107,6 +107,7 @@ void nameentry_init(const NameEntryHooks* hooks)
     memset(&sEntry, 0, sizeof sEntry);
 }
 
+// A line for the log, when there is one.
 static void say(const char* fmt, ...)
 {
     char    line[160];
@@ -197,10 +198,10 @@ static void hideKeyboard(NameEntry* e, int player)
     flailer_set_visibility(e->screen, player ? OBJ_P2_NAME : OBJ_P1_NAME, 1);
 }
 
-// The port's: Player 2's rows hidden, as the 3DS has no second player
-// (the user's word, 2026-10-13). GrayMenuItem's mode 2 disables and hides
-// each row's label, so the menu passes over them; their values, bars and
-// the "Player 2" label go too. Retail shows all four rows.
+// PORT: Player 2's rows hidden, as the 3DS has no second player .
+// GrayMenuItem's mode 2 disables and hides each row's label, so the menu
+// passes over them; their values, bars and the "Player 2" label go too.
+// Retail shows all four rows.
 static void hidePlayer2(BGameFlow* gf, uint32_t screen)
 {
     struct FlailerObjectChunk* o = NULL;
@@ -221,7 +222,7 @@ static void hidePlayer2(BGameFlow* gf, uint32_t screen)
             flailerobject_set_visibility(o, FLAILER_OBJECT_INVISIBLE);
 }
 
-// The constructor, 0x0024d408.
+// Sets the name screen up as it opens (0x0024d408).
 static void construct(BGameFlow* gf, NameEntry* e, uint32_t screen)
 {
     BAnim*  a = clock(gf);
@@ -330,13 +331,12 @@ static void dataPutBack(const NameEntryData* d)
 
 // ---------------------------------------------------------- the prompt
 //
-// The port's (the user's word, 2026-10-13): BACK with anything changed
-// asks "Save your changes to the SD Card?" in the screen's place, as the
-// debug menu does. Yes saves on the Autosave screen, in NameEntry's place,
-// so its end moves back to Options; No puts the names and genders back as
-// the screen found them and moves back; B on the popup stays. Retail's
-// BACK saves only with autosave on, and with it off leaves the changes
-// unsaved.
+// PORT: BACK with anything changed asks "Save your changes to the SD Card?"
+// in the screen's place, as the debug menu does. Yes saves on the Autosave
+// screen, in NameEntry's place, so its end moves back to Options; No puts the
+// names and genders back as the screen found them and moves back; B on the
+// popup stays. Retail's BACK saves only with autosave on, and with it off
+// leaves the changes unsaved.
 
 static void showScreen(BGameFlow* gf, uint32_t screen, int visible)
 {
@@ -344,6 +344,7 @@ static void showScreen(BGameFlow* gf, uint32_t screen, int visible)
         gf->hooks.setScreenVisible(gf->hooks.user, screen, visible);
 }
 
+// Puts up the "Save your changes?" popup in the page's place.
 static void askToSave(BGameFlow* gf, NameEntry* e)
 {
     BPopupConfig cfg;
@@ -374,6 +375,7 @@ static void askToSave(BGameFlow* gf, NameEntry* e)
     showScreen(gf, e->screen, 0);
 }
 
+// What the popup's answer does: save, put the name back, or stay.
 static void answered(BGameFlow* gf, NameEntry* e, int answer)
 {
     if (!e->asking) return;

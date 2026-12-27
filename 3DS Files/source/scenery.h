@@ -13,11 +13,9 @@
 // can be seen from inside it; the zones are one chunk (0x34106) of 288-byte
 // records. TRACKB12 has 122 sections and 23 zones.
 //
-// This slice is the data half: the loader and unloader, the three finds,
-// the zones' lookups, the backwards-track flip and the facade matrix. The
-// cull, DrawAScenery, StuffScenery and the debug views (UpdateCaffeine,
-// RenderBoundary, ScrollText, HandleTweakingVisibleZones) are the next.
-// RenderVisibleZones is `jr ra` in the image.
+// The data half: the loader and unloader, the three finds, the zones'
+// lookups, the backwards-track flip and the facade matrix. The cull and the
+// drawing are in scenerycull.c. RenderVisibleZones is `jr ra` in the image.
 //
 // eModel is the renderer's (eModel.obj), which the port does not have:
 // eModel::Init and its deleting destructor are the two seams below. The
@@ -95,8 +93,8 @@ typedef struct SceneryInstance {
 // ExcludeFlags' bit for an object turned round on a backwards track.
 #define SCENERY_FLIP_ON_BACKWARDS 0x0400
 
-// SceneryTreeNode, 24 bytes. A child code is an instance or a node; the
-// cull (the next slice) reads them.
+// SceneryTreeNode, 24 bytes. A child code is an instance or a node; the cull
+// reads them.
 typedef struct SceneryTreeNode {
     SceneryBoundingBox BBox;                //  0
     int16_t   NumChildren;                  // 12

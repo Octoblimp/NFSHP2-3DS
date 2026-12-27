@@ -468,9 +468,9 @@ int main(int argc, char **argv)
     return 0;
 }
 
-// ----------------------------------------------- the snapshots, unreached
-// The replay snapshot code in nismanager.c (TASKS 72d) calls these;
-// nothing here takes a snapshot.
+// ----------------------------------------------- the snapshots, unreached The
+// replay snapshot code in nismanager.c calls these; nothing here takes a
+// snapshot.
 
 World *pCurrentWorld;
 

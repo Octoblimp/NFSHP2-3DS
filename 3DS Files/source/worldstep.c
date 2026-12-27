@@ -120,6 +120,7 @@ static void prof_mark(int32_t part)
     ProfLast = now;
 }
 
+// Ends a step's timing.
 static void prof_end(void)
 {
     prof_mark(WSP_REST);
@@ -197,6 +198,7 @@ static int32_t fall_count(ContactNode *list, CollisionBody *fb)
     return n;
 }
 
+// Notes a contact of the car being watched for falling through the road.
 static WorldFallContact *fall_contact_begin(CollisionBody *fb, Contact *c,
                                             int32_t round)
 {
@@ -274,6 +276,7 @@ static int32_t finite3(const bVector3 *v)
     return isfinite(v->x) && isfinite(v->y) && isfinite(v->z);
 }
 
+// Notes the first car whose state stops being a number.
 static void nan_watch(World *w, int32_t part)
 {
     int32_t i;
@@ -656,6 +659,7 @@ static int32_t is_broken_smokeable(const CollisionBody *b)
         && ((const Smokeable *)(const void *)b)->BreakingStrength == -1.0f;
 }
 
+// Breaks a smokeable into its pieces.
 static int32_t break_smokeable(CollisionBody *b, CollisionBody **pieces,
                                int32_t n)
 {
@@ -672,6 +676,7 @@ static int32_t break_smokeable(CollisionBody *b, CollisionBody **pieces,
     return n + k;
 }
 
+// Adds a body, or the pieces it broke into, to a contact's list.
 static int32_t add_piece(CollisionBody *b, CollisionBody **pieces, int32_t n)
 {
     if (is_broken_smokeable(b))

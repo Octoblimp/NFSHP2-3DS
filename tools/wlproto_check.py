@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 """Checks the wireless link's protocol (`3DS Files/source/wlproto.c`).
 
-TASKS 37a: two consoles race over UDS, which loses, repeats and reorders
-frames. wlproto is the layer above it: reliable messages acked and resent
-and delivered once, in order; unreliable ones for the next packet only; a
-keepalive, a timeout, and a CRC. Nothing of retail's is ported here (the
-PS2 shared one console), so there is no model to diff against. Instead
-tools/src/wlproto_test.c runs two links over a simulated channel and
-checks what each side reads against what the other sent (the harness's
-header has the list), scenario by scenario:
+Two consoles race over UDS, which loses, repeats and reorders frames. wlproto
+is the layer above it: reliable messages acked and resent and delivered once,
+in order; unreliable ones for the next packet only; a keepalive, a timeout, and
+a CRC. Nothing of retail's is ported here (the PS2 shared one console), so
+there is no model to diff against. Instead tools/src/wlproto_test.c runs two
+links over a simulated channel and checks what each side reads against what the
+other sent (the harness's header has the list), scenario by scenario:
 
   - clean channels, at 0 to 40 ms of delay and 10 to 33 ms ticks, with
     messages of 0 to 240 bytes, packets that split, and a full queue;
@@ -18,7 +17,7 @@ header has the list), scenario by scenario:
     for up to ten seconds, so its inbox fills;
   - sequence numbers that wrap (over 32,768 messages a side);
   - traffic one way only, and none;
-  - and with each, a peek before each read (TASKS 37f), which must be the
+  - and with each, a peek before each read, which must be the
     message the read then takes.
 
 The harness prints "faults 0" when every property holds. A mutant is

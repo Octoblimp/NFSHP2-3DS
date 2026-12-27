@@ -1,8 +1,8 @@
-# Boots NFSHP2-3DS.3dsx in Azahar and summons the HELP panel (TASKS 48,
-# helpmenu.h) with Y on the main menu, Hot Pursuit's Mode Select and
-# Options, and checks that A does nothing while it is up. The capture and
-# key methods are run_azahar_test.ps1's; see its header for why each is the
-# way it is. NFSHP2/SAVES/settings.db and controls.bin are put back after.
+# Boots NFSHP2-3DS.3dsx in Azahar and summons the HELP panel (helpmenu.h) with
+# Y on the main menu, Hot Pursuit's Mode Select and Options, and checks that A
+# does nothing while it is up. The capture and key methods are
+# run_azahar_test.ps1's; see its header for why each is the way it is.
+# NFSHP2/SAVES/settings.db and controls.bin are put back after.
 #
 # Usage:
 #   powershell -File tools/run_azahar_help.ps1

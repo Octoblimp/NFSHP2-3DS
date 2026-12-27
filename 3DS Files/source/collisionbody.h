@@ -14,22 +14,18 @@
 //   StaticCollisionBody       84  a body that does not move
 //   TrackPolygonCollisionBody 1080 a TrackPolygon as a WaferPolyhedron
 //   DynamicCollisionBody     256  a body that moves
-//   CarCollisionBody         336  a car's (slice C)
+//  CarCollisionBody 336 a car's
 //   CollisionBodyWitness     112  a VCWitness for two bodies
 //   Contact                   64  two bodies VClip found overlapping
 //
-// This header has the eleventh slice of task 27 -- the NumberAllocator,
-// Init and Close, the stats, the base class, the static and track-polygon
-// bodies, the witness's constructor, destructor and bookkeeping, and the
-// static initialiser and destructor -- and the twelfth, DynamicCollisionBody
-// whole: its bounding volumes, its backup and interpolation, its physics
-// pass-throughs, and the search that makes its witnesses and the track
-// polygons' bodies near it -- and the thirteenth, CarCollisionBody whole,
-// in carcollisionbody.c because it needs car.h -- and the fourteenth and
-// fifteenth, in contact.c: the witness's TestForContact and its collision,
-// and Contact whole. The bodies' and the witness's DoSnapshots are
-// retail's (TASKS 72b), and the three SnapshotEverythings are too, in
-// bodysnap.c (TASKS 72d-2).
+// Here: the NumberAllocator, Init and Close, the stats, the base class, the
+// static and track-polygon bodies, the witness's constructor, destructor and
+// bookkeeping, and DynamicCollisionBody, with its bounding volumes, its
+// backup and interpolation, its physics pass-throughs, and the search that
+// makes its witnesses and the track polygons' bodies near it.
+// CarCollisionBody is in carcollisionbody.c because it needs car.h; the
+// witness's TestForContact, its collision and Contact are in contact.c; the
+// three SnapshotEverythings are in bodysnap.c.
 //
 // Every record is the image's layout on the handheld. On a 64-bit host the
 // pointers widen, and the asserts below allow for it: CB_AT(T, f, n, k) is
@@ -64,18 +60,17 @@
 #define VIRGIN_SMOKEABLE_COLLISION_BODY 2
 #define TRACK_POLYGON_COLLISION_BODY    3
 
-// The NumberAllocator's size, the table's length and the bit field's
-// stride. The image's is 206, hard-coded three times over in Init (206,
-// 824, 5304), which retail's pools fill exactly: 160 track polygons, 14
-// cars and 32 smokeables. The chopper's munitions take numbers on top,
-// from pools that grow, and GetNextID hands out the lowest free number
-// unchecked, so a smoke-bomb run could go past 205. A number past the end
-// wrote past the table and both bit fields, and pair bits aliased other
-// pairs: a car missed its witness with a wall, and the heap was corrupted
-// until freeing the table at the track's unload crashed (the user's
-// 2026-10-19 crash dump). The port allows 256, and refuses a body when no
-// number is left (collisionbody_id_available). The checkers that hold
-// this module to the image build it at 206.
+// The NumberAllocator's size, the table's length and the bit field's stride.
+// The image's is 206, hard-coded three times over in Init (206, 824, 5304),
+// which retail's pools fill exactly: 160 track polygons, 14 cars and 32
+// smokeables. The chopper's munitions take numbers on top, from pools that
+// grow, and GetNextID hands out the lowest free number unchecked, so a
+// smoke-bomb run could go past 205. A number past the end wrote past the
+// table and both bit fields, and pair bits aliased other pairs: a car missed
+// its witness with a wall, and the heap was corrupted until freeing the table
+// at the track's unload crashed. The port allows 256, and refuses a body when
+// no number is left (collisionbody_id_available). The checkers that hold this
+// module to the image build it at 206.
 #ifndef COLLISIONBODY_MAX_BODIES
 #define COLLISIONBODY_MAX_BODIES 256
 #endif
@@ -193,10 +188,10 @@ typedef char dynamiccollisionbody_layout_check[
 // Timer, the two stamps below, is timer.h's: Car's blink reaches
 // Timer::SetTime, and RacingCar holds thirty-seven of them.
 
-// Retail's order (TASKS 73). The demo has LastPenetrationTime at 260,
-// LastYawControlCollisionTime at 264 and the matrix's round-up at 268.
-// Retail put a third stamp first, and its TestForContact (0x001d65f8),
-// accessors (0x001d8e08 .. 0x001d8e48) and DoSnapshot all agree on it.
+// Retail's order. The demo has LastPenetrationTime at 260,
+// LastYawControlCollisionTime at 264 and the matrix's round-up at 268. Retail
+// put a third stamp first, and its TestForContact (0x001d65f8), accessors
+// (0x001d8e08 .. 0x001d8e48) and DoSnapshot all agree on it.
 typedef struct CarCollisionBody {
     DynamicCollisionBody Dynamic;               //   0
     struct Car *pCar;                           // 256
@@ -813,12 +808,11 @@ int32_t is_yaw_control_inducing_collision_body(const CollisionBody *b);
 // 0x001cc248. Destroys every witness.
 void cbwitness_eliminate_all(void);
 
-// The port's. Destroys every track polygon's body, and returns how many
-// there were. One lives while it has a witness, so after
-// cbwitness_eliminate_all there should be none; one that was made and never
-// got a witness has nothing to end it, and stayed on CollisionBodyList after
-// its pool was freed. The next race's bodies then sorted themselves through
-// that memory (the user's crash of 2026-12-24: 14 left by the race before).
+// The port's. Destroys every track polygon's body, and returns how many there
+// were. One lives while it has a witness, so after cbwitness_eliminate_all
+// there should be none; one that was made and never got a witness has nothing
+// to end it, and stayed on CollisionBodyList after its pool was freed. The
+// next race's bodies then sorted themselves through that memory and crashed.
 // The topology tree must still be open.
 int32_t trackpolygoncollisionbody_destroy_all(void);
 
@@ -838,18 +832,17 @@ int32_t cbwitness_does_witness_exist(const CollisionBody *a,
 // and an impulse on it is damage, a rumble, a flinch from the driver and a
 // jolt in the force feedback. Car's constructor makes one from the pool.
 
-// gp-23156 and gp-16016, 0x0032317c and 0x00324d60. The AI's tuning
-// switches: nothing on the disc writes either, and while one is set no car
-// collides. They are here until the AI (task 26), which reads them too.
+// gp-23156 and gp-16016, 0x0032317c and 0x00324d60. The AI's tuning switches:
+// nothing on the disc writes either, and while one is set no car collides.
+// The AI reads them too.
 extern int32_t BoringAIForCameraTuningOn;
 extern int32_t WilliamsAITuningMode;
 
 // What an impulse reaches through a seam. The damage, the pursuit and the
-// driver's animation change what happens next, so a NULL seam that is
-// reached aborts, as car.h's AnimatedDriver seams do; main.c binds the
-// damage to cardamage.c (task 51) and the driver to animdriver.c.
-// The rumble and the force feedback are only felt, so a NULL one is
-// skipped.
+// driver's animation change what happens next, so a NULL seam that is reached
+// aborts, as car.h's AnimatedDriver seams do; main.c binds the damage to
+// cardamage.c and the driver to animdriver.c. The rumble and the force
+// feedback are only felt, so a NULL one is skipped.
 //
 //   CarDamage::AddDamage           0x001aba30  BodyDamage, the markers, the
 //                                              glass, the effects, and
@@ -1055,13 +1048,12 @@ extern float MaxFrictionScrapeSpeed;        // 1.0
 
 // Not in the image: 1 (the port's default) has Crowbar and Resolve leave a
 // car where it is against a smokeable, and push the smokeable alone; 0 is
-// retail, where both are pushed apart along the line of their centres. A
-// sign stands taller than a car's centre, so retail's push on the car is
-// down: on track 62 (2026-10-20, "FallLog 1") a chevron sign the car had
-// landed on pushed it 0.43 down in one step, to 0.09 above the road's plane.
-// Past that plane WaferBias's 0 turns the road's normal round, and the
-// road pushes the car on through: the user drove through the ground there.
-// The retail checkers set it to 0.
+// retail, where both are pushed apart along the line of their centres. A sign
+// stands taller than a car's centre, so retail's push on the car is down: on
+// track 62 ("FallLog 1") a chevron sign the car had landed on pushed it 0.43
+// down in one step, to 0.09 above the road's plane. Past that plane
+// WaferBias's 0 turns the road's normal round, and the road pushes the car on
+// through the ground. The retail checkers set it to 0.
 extern int32_t CrowbarSparesCars;
 
 // Collision.obj's `new Collision(w, pt)` -- bOMalloc on CollisionSlotPool,
@@ -1172,8 +1164,7 @@ void cbwitness_begin_collision(CollisionBodyWitness *w, bVector3 *pt);
 // Collision's own snapshot follows.
 void cbwitness_do_snapshot(CollisionBodyWitness *w, struct ReplaySnapshot *s);
 
-// The three SnapshotEverythings World's DoSnapshot ends with, in bodysnap.c
-// (TASKS 72d-2).
+// The three SnapshotEverythings World's DoSnapshot ends with, in bodysnap.c.
 //
 // TrackPolygonCollisionBody's, 0x001d8980, section
 // "AllTrackPolygonCollisionBodies": the count checked, then each track

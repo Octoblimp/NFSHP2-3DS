@@ -1,7 +1,7 @@
 #ifndef GEOCULL_H
 #define GEOCULL_H
 
-// The triangles of a batch no view can show, left unsent (TASKS 46).
+// The triangles of a batch no view can show, left unsent.
 //
 // A model the cull passes is drawn whole, and a big one is mostly off the
 // view: on Azahar's track 12, of what an envmap face drew 72 to 90 per cent

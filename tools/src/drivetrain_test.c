@@ -1436,7 +1436,7 @@ static void s_sport_shift(void)
            (double)r.d.GearHoldTime,
            (double)(r.e.State.w * DRIVETRAIN_RADS_TO_RPM));
 
-    // Retail's sag test (TASKS 73), after the hold and the limiter.
+    // Retail's sag test, after the hold and the limiter.
     for (i = 0; i < 7; i++) {
         rig_make(&r, 1.0f, 6, 0.0f, sag[i].w, 0.0f, 0, 0);
         r.d.CurrentGear = sag[i].gear;

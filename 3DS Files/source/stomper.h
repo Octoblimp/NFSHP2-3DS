@@ -1,5 +1,5 @@
-// stomper -- the render eggs (TASKS 50b): the Stomper, retail 0x0024b918
-// to 0x0024c420, and the five picture codes it carries out.
+// stomper -- the render eggs: the Stomper, retail 0x0024b918 to 0x0024c420,
+// and the five picture codes it carries out.
 //
 // A Stomper "stomps" globals: a render egg is a list of StompEntry, each a
 // global and the value to put in it, or a function to call with 1 and a

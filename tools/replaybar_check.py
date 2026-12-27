@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Checks the replay bar's retouch (`3DS Files/source/replaybar.c`), the
-port's own: the five PS2 buttons of REPLAYBOTTOM_NEW drawn as the 3DS keys
-the replay hears (TASKS 72g-5).
+"""Checks the replay bar's retouch (`3DS Files/source/replaybar.c`), the port's
+own: the five PS2 buttons of REPLAYBOTTOM_NEW drawn as the 3DS keys the replay
+hears.
 
 A model here does what replaybar.h promises, independently: each key's
 columns wiped on the grey band's rows with its bare column's texel, then

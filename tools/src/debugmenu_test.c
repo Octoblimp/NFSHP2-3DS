@@ -8,11 +8,10 @@
 //     reveal <first> <second>
 //     rank <MENUITEM_1..5's> <MENUITEM_6's>
 //
-// Then the main menu's scroll (TASKS 68): for 3, 4 and 5 rows held, the
-// highlight down the rows twice round and up them twice round, as the
-// menu's looping moves go, and then up once more, round to the last row,
-// so the next count's window starts past where it can. Each step is
-// written to the fourth file as
+// Then the main menu's scroll: for 3, 4 and 5 rows held, the highlight down
+// the rows twice round and up them twice round, as the menu's looping moves
+// go, and then up once more, round to the last row, so the next count's window
+// starts past where it can. Each step is written to the fourth file as
 //
 //     held <rows held>                       (the count set)
 //     show <rows held> <item> <first row shown>

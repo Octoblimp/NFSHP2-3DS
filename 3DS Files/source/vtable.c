@@ -19,10 +19,10 @@ typedef struct VtTable {
 static VtTable vt_tables[VT_MAX];
 static int     vt_count;
 
-// vt_slot's way in: the tables by their address, open addressed, each
-// bucket a table's place in vt_tables plus one and 0 for none. The search
-// from the front was a few per cent of a race's CPU (TASKS 46): the
-// physics and the AI dispatch through it many times a car a frame.
+// vt_slot's way in: the tables by their address, open addressed, each bucket
+// a table's place in vt_tables plus one and 0 for none. The search from the
+// front was a few per cent of a race's CPU: the physics and the AI dispatch
+// through it many times a car a frame.
 #define VT_BUCKETS 256
 
 static uint8_t vt_buckets[VT_BUCKETS];

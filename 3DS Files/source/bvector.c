@@ -69,7 +69,7 @@ static int32_t sub32(int32_t a, int32_t b)
 
 // --------------------------------------------------------------- float
 
-// 0x00240198.
+// A 2D vector at length 1; a zero one comes back as (1, 0) (0x00240198).
 void bNormalize2(bVector2 *o, const bVector2 *v)
 {
     float y = v->y, x = v->x;
@@ -453,7 +453,7 @@ int32_t bDotFix3(const bFixVector3 *a, const bFixVector3 *b)
     return (int32_t)(((uint32_t)px + (uint32_t)py) + (uint32_t)pz);
 }
 
-// 0x00240938.
+// The cross product of two fixed-point vectors (0x00240938).
 void bCrossFix3(bFixVector3 *o, const bFixVector3 *a, const bFixVector3 *b)
 {
     int32_t yx = bFixMul(a->y, b->x);

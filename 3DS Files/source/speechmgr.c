@@ -291,6 +291,7 @@ static const struct {
     [S(STAND_BY_FOR_SUPER)]             = T(kStandByForSuper),
 };
 
+// Whether one of a line's conditions holds.
 static int32_t condition_is_true(int32_t cond, const SpeechContext *c)
 {
     switch (cond) {
@@ -1308,6 +1309,7 @@ static void shuffle_array(uint32_t *a, uint32_t n)
     }
 }
 
+// Shuffles which voice each cop speaks with.
 void speechcontext_shuffle_cop_ids(void)
 {
     uint32_t from[6] = { 1, 2, 4, 8, 16, 32 };

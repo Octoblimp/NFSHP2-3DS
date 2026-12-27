@@ -76,6 +76,7 @@ static void words(FILE* f, const char* what, const volatile uint32_t* at,
     fprintf(f, "\n");
 }
 
+// Prints which thread's block was written over, and when it was last clean.
 static void report(const Hit* h)
 {
     uint32_t n = h->marks;
@@ -145,6 +146,7 @@ __attribute__((noreturn)) static void hit(const Guard* g,
 
 // -------------------------------------------------------------- the checks
 
+// Looks for the NaN over every guarded block.
 static void scan(const char* where)
 {
     for (int i = 0; i < GUARD_MAX; i++) {

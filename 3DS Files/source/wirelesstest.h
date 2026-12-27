@@ -1,4 +1,4 @@
-// wirelesstest -- TASKS 37a's soak of the link between two consoles.
+// wirelesstest -- a soak test of the link between two consoles.
 //
 // The config's "WirelessTest 1" hosts a network for WirelessTestConsoles
 // consoles (2 to 8) and "WirelessTest 2" joins the first host it finds;

@@ -10,6 +10,7 @@
 
 #include "emath.h"
 
+// The determinant of a 4x4 matrix, its terms in the image's order.
 float fDeterminant(const bMatrix4 *m)
 {
     float a[16];

@@ -1,11 +1,10 @@
 """Cross-check 3DS Files/source/{engine,table}.c against a model of the
 Engine and Table objects.
 
-Engine.obj is the second piece of task 25. The engine is a one-state
-integrable -- its whole state is the crankshaft angular velocity -- and
-everything else in the object exists to work out the torque that drives it:
-the torque curve, the engine-braking curve, the throttle, nitro, the rev
-limiter and the AI catch-up multiplier.
+The engine is a one-state integrable -- its whole state is the crankshaft
+angular velocity -- and everything else in the object exists to work out the
+torque that drives it: the torque curve, the engine-braking curve, the
+throttle, nitro, the rev limiter and the AI catch-up multiplier.
 
 Table comes along because Engine cannot be modelled without it. It is a
 header-inline class rather than an object file, which is why its five

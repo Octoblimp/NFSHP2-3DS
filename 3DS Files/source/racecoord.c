@@ -1,6 +1,6 @@
 // racecoord -- RaceCoordinator.obj from retail: the coordinator's lifetime
-// and the message queue its states run on. Step 8e; racecoord.h has the
-// map and docs/formats/race-coordinator.md the decode.
+// and the message queue its states run on. racecoord.h has the map and
+// docs/formats/race-coordinator.md the decode.
 #include "racecoord.h"
 
 #include <stddef.h>

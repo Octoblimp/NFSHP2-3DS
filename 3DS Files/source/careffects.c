@@ -1,5 +1,5 @@
-// careffects -- Car.obj, slice ten: the smoke, spray and dust a car
-// throws up from the ground under it. Retail's.
+// careffects -- part of Car.obj: the smoke, spray and dust a car throws up
+// from the ground under it. Retail's.
 //
 //   Car::TriggerCarTerrainEffects   0x00133920   2064 bytes
 //                                   (the demo's 0x00131db8, 1872 bytes)

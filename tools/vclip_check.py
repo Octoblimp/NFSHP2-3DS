@@ -32,7 +32,7 @@ The script covers:
     and vertex touching, coincident, nested), random poses of every pair
     of shapes from every kind of starting feature, and coherent runs where
     each call starts from the last one's answer;
-  * retail's restart (0x001d2390, TASKS 73), hooked into the demo's VClip
+  * retail's restart (0x001d2390), hooked into the demo's VClip
     at its loop's start and end: walks that settle, rings of vertices
     whose planes all lead to the next (2, 10 and 11 long, either side of
     the ten steps looked back over), and polyhedra typed all faces, which

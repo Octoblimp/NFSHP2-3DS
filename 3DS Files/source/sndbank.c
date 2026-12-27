@@ -10,6 +10,7 @@
 static uint32_t rd32(const uint8_t* p) { return bchunk_u32(p); }
 static uint16_t rd16(const uint8_t* p) { return bchunk_u16(p); }
 
+// Opens a converted sound bank in memory. False when it is not one.
 bool sndbank_open(SndBank* b, const uint8_t* buf, size_t size)
 {
     memset(b, 0, sizeof(*b));

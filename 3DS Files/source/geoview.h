@@ -20,9 +20,9 @@
 // another decoder, which is not the same as being shown to be right. The
 // only way to find out whether a car is a car is to look at one.
 //
-// A car is the cheapest thing to look at: one solid list, 16 to 19 solids,
-// at most 9,343 triangles, no streaming decision to make. A track bundle is
-// 1,135 solids and needs one, which is task 27.
+// A car is the cheapest thing to look at: one solid list, 16 to 19 solids, at
+// most 9,343 triangles, no streaming decision to make. A track bundle is
+// 1,135 solids and needs one.
 //
 // What it does NOT do, and should not be read as evidence about:
 //
@@ -83,14 +83,13 @@ typedef struct {
     GeoViewTex texture[GEOVIEW_MAX_TEXTURES];
     int        numTextures;
 
-    // --- the camera. Not the viewer's own any more: this is the engine's
-    // Camera (task 23) driven by a real CM_ORBIT_CAR CameraMover, orbiting
-    // a stand-in Car parked at the current solid's AABB centre. So what is
-    // on screen is the shipped boom arm -- its acceleration limiter, its
-    // 8000-BAM field of view -- and not an approximation of it. Retail's
-    // mover has no elevation clamp, so the viewer keeps AngleV in range
-    // itself. The AABB still decides where the car is and how long the boom
-    // starts out.
+    // --- the camera. It is the engine's Camera driven by a real CM_ORBIT_CAR
+    // CameraMover, orbiting a stand-in Car parked at the current solid's AABB
+    // centre. So what is on screen is the shipped boom arm -- its
+    // acceleration limiter, its 8000-BAM field of view -- and not an
+    // approximation of it. Retail's mover has no elevation clamp, so the
+    // viewer keeps AngleV in range itself. The AABB still decides where the
+    // car is and how long the boom starts out.
     Camera              cam;
     OrbitCarCameraMover orbit;
     Car                 standIn;

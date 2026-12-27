@@ -1,10 +1,8 @@
 // emath -- eMathE.obj (0x0011b9a0 .. 0x0011c7b8).
 //
-// The engine's own matrix layer, sitting on top of bMatrix.obj. Twenty-six
-// symbols in 3.6 KB, and everything above it -- the camera, the car sim, the
-// AI, the collision code -- is written in terms of these rather than the b*
-// ones. It is ported whole because it is small and because the first caller
-// (Camera, task 23) already needs eight of them.
+// The engine's own matrix layer, sitting on top of bMatrix.obj. Everything
+// above it -- the camera, the car sim, the AI, the collision code -- is
+// written in terms of these rather than the b* ones.
 //
 // Same conventions as bmatrix: row-major, row 3 is the translation, a point
 // is a row on the LEFT. Angles are BAMs, 65536 to the turn.

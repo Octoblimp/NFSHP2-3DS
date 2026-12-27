@@ -3,6 +3,8 @@
 
 #include "logwriter.h"
 
+#include "edition.h"
+
 #include <3ds.h>
 #include <string.h>
 
@@ -34,6 +36,7 @@ static LightEvent s_room;   // something was written
 static FILE      *s_file;
 static Thread     s_thread;
 
+// The writing thread: gathers lines and writes them to the card together.
 static void writer_main(void *arg)
 {
     uint64_t lastMs = osGetTime();
@@ -101,11 +104,12 @@ void logwriter_start(FILE *f)
     LightEvent_Init(&s_room, RESET_STICKY);
     // Below the main loop, so that on its core it writes in the loop's
     // waits. Core 2 is the New 3DS's own; core 1 has what
-    // APT_SetAppCpuTimeLimit gave the app (main.c).
+    // APT_SetAppCpuTimeLimit gave the app (main.c), which in the Old 3DS
+    // edition is next to nothing (edition.h): it writes on the loop's core.
     svcGetThreadPriority(&prio, CUR_THREAD_HANDLE);
     if (prio < 0x3f) prio++;
     APT_CheckNew3DS(&n3ds);
-    for (i = n3ds ? 0 : 1; i < 3 && s_thread == NULL; i++)
+    for (i = NFS_O3DS ? 2 : n3ds ? 0 : 1; i < 3 && s_thread == NULL; i++)
         s_thread = threadCreate(writer_main, NULL, 16 << 10, prio, kCores[i],
                                 false);
 }

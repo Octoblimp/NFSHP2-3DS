@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Cross-check TASKS 72c, the replay's DoSnapshots for the drivers, the AI,
-the controllers, the splines and the movers, against the retail image,
-SLES_507.31.
+"""Cross-check the replay's DoSnapshots for the drivers, the AI, the
+controllers, the splines and the movers, against the retail image, SLES_507.31.
 
 **What is checked**: Average, PidError, DriveTarget, CarDriver,
 PsychoDriver, RealDriver, DrivingLocation, DrivingChoice,

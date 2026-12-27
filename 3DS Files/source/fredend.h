@@ -1,6 +1,5 @@
-// fredend -- FrontendDatabase's end of a race: what Fred keeps of a race
-// when it is over, quit or restarted, and the task and points rewards it
-// earns (RE-2a).
+// fredend -- FrontendDatabase's end of a race: what Fred keeps of a race when
+// it is over, quit or restarted, and the task and points rewards it earns.
 //
 // What is ported, retail's addresses (SLES_507.31):
 //
@@ -33,9 +32,9 @@
 // fred.h's gIsCarUnlockedFn, which the car lists and the end of the race
 // ask.
 //
-// HighScoreTable::MaybeRecordHighScore (0x00186af0) is highscore.c's
-// (RE-3), and the race events are step 16's: both go through the seams
-// at the bottom. docs/formats/race-over.md has the decode.
+// HighScoreTable::MaybeRecordHighScore (0x00186af0) is highscore.c's, and the
+// race events are raceevent.c's: both go through the seams at the bottom.
+// docs/formats/race-over.md has the decode.
 
 #ifndef FREDEND_H
 #define FREDEND_H
@@ -162,8 +161,8 @@ int32_t nfs_is_car_unlocked(int32_t carType, int32_t gameType);
 
 // ------------------------------------------------------------- the seams
 
-// The event trees' IsCarAnEventReward (0x001ff8b8) and
-// EventTreeIsCarUnlocked (0x001ff918), step 16's. NULL answers 0.
+// The event trees' IsCarAnEventReward (0x001ff8b8) and EventTreeIsCarUnlocked
+// (0x001ff918). NULL answers 0.
 extern int32_t (*gIsCarAnEventRewardFn)(int32_t carType);
 extern int32_t (*gEventTreeIsCarUnlockedFn)(int32_t carType);
 

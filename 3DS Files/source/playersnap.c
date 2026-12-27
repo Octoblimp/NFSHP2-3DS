@@ -1,5 +1,5 @@
-// playersnap -- Player::DoSnapshot, retail's 0x00175db0: the player's part
-// of a replay snapshot (TASKS 72d).
+// playersnap -- Player::DoSnapshot, retail's 0x00175db0: the player's part of
+// a replay snapshot.
 //
 // A file of its own, as carsnap.c is the car's: it reaches the NIS
 // manager, the speed average and SetInputMode, which player.c's checkers

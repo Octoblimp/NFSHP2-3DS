@@ -8,8 +8,7 @@ and that Azahar draws through:
     GPUREG_SH_OUTMAP_MASK enables an output register whole, so all four
     of its components count, even ones no semantic reads: picasso's
     `.out outtex texcoord0` with only outtex.xy written leaves z and w
-    unwritten. The race hung on a New 3DS XL at the first draw through
-    geosolid.v.pica that way (2026-10-05);
+    unwritten. A New 3DS hangs at the first draw through such a shader;
   - two MOVA instructions in a row.
 
 This runs each DVLE's code from its main both ways through every IFU and

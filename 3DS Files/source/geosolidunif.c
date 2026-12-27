@@ -3,11 +3,11 @@
 #include "geosolidunif.h"
 
 // The matrices' lanes are read at j ^ flip: 0 for rows of x, y, z, w and 3
-// for citro3d's of w, z, y, x. Everything is in locals and a row's four
-// sums go side by side: the ARM11's VFP takes a new multiply each cycle but
-// some eight to finish one, so a sum on its own waits at every term, and a
-// value stored and read back waits again (TASKS 46). Each sum's terms are
-// added in the order they always were.
+// for citro3d's of w, z, y, x. Everything is in locals and a row's four sums
+// go side by side: the ARM11's VFP takes a new multiply each cycle but some
+// eight to finish one, so a sum on its own waits at every term, and a value
+// stored and read back waits again. Each sum's terms are added in the order
+// they always were.
 static inline __attribute__((always_inline))
 void model(const float projection[4][4], const float modelView[4][4],
            const float fogRow[4], const float lightVec[3],

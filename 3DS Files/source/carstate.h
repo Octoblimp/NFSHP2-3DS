@@ -5,8 +5,7 @@
 // doing, and the handful of drivetrain scalars the rest of the game reads.
 // Nothing in this object integrates anything. The simulation writes into it
 // and the renderer, the sound driver, the HUD and the AI read out of it, so
-// it is the seam every other car system meets at -- which is why it is the
-// first piece of task 25 rather than the physics.
+// it is the seam every other car system meets at.
 //
 // The object is bounded by CarController before it and Signpost (the head of
 // TrackRoute.obj, docs/formats/track-route.md) after it, and holds sixteen
@@ -58,13 +57,7 @@
 // bleeds into the matrix for exactly one instruction. Kept, because a
 // three-float load would be a different instruction and this one is free.
 //
-// The record itself used to be written out here as well as in
-// cartypeinfo.h, from back when CarState was ported and CarTypeInfo was
-// not. Wheel is the first translation unit to include both headers, and
-// two identical definitions of one struct is a redefinition error rather
-// than a duplication nobody has to notice -- the same way RigidBodyInfo
-// went when Suspension first included rigidbody.h and cartypeinfo.h
-// together. cartypeinfo.h owns it now; the size check moved with it.
+// The record itself is cartypeinfo.h's, with its size check.
 #include "cartypeinfo.h"
 
 // Only the two fields CarState touches are named; the rest is the gap up to
@@ -83,10 +76,9 @@ typedef char carstate_carinfo_off_check[
 // at it again, so it stays opaque here.
 typedef struct TopologyCoordinate TopologyCoordinate;
 
-// 11TerrainType. The values matter only in that SetWheelTerrain compares
-// them with `<` -- CrossedWheelTerrain keeps the highest terrain a wheel has
-// touched this timestep -- and that both reset paths write 1. The full
-// enumeration belongs with the collision work in task 27.
+// 11TerrainType. The values matter only in that SetWheelTerrain compares them
+// with `<` -- CrossedWheelTerrain keeps the highest terrain a wheel has
+// touched this timestep -- and that both reset paths write 1.
 typedef int32_t TerrainType;
 
 #define TERRAIN_DEFAULT ((TerrainType)1)

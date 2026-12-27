@@ -1,9 +1,7 @@
 """Cross-check 3DS Files/source/drivetarget.c against a model of DriveTarget.
 
-DriveTarget is the tenth slice of task 25, after CarState, Engine,
-CarTypeInfo, CarDriver, Steering, RigidBody, Suspension, Wheel and
-DriveTrain. It is the short list of points the AI is steering through and
-the speed it wants at each one -- 528 bytes, embedded at offset 0 of every
+DriveTarget is the short list of points the AI is steering through and the
+speed it wants at each one -- 528 bytes, embedded at offset 0 of every
 CarDriver.
 
 This model is written from the disassembly at 0x002086f8..0x0020a840, from
@@ -16,11 +14,10 @@ distance at 0x00324a60 and the two camera globals at 0x003235d0. A typo in
 the header shows as a diff rather than as two files agreeing with each
 other.
 
-**Retail's pass (step 11b-1).** The constants are read out of retail's
-SLES_507.31 now, at retail's addresses: the pool is 0x0032ee84 and eleven
-slots, one more 0.001 than the demo's ten, and the five globals are where
-retail_model.py's data map puts them. Retail changed four of the functions
-modelled here and added three:
+**Retail's pass.** The constants are read out of retail's SLES_507.31 now, at
+retail's addresses: the pool is 0x0032ee84 and eleven slots, one more 0.001
+than the demo's ten, and the five globals are where retail_model.py's data map
+puts them. Retail changed four of the functions modelled here and added three:
 
   - a byte at 516, `Last` here and LastPointToScore in drivetarget.h,
     which Clear sets to -1 on every way out and the copy constructor

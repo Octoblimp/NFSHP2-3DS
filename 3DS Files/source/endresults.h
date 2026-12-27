@@ -255,10 +255,10 @@ void points_results_start(tPointsResults *p);
 void points_results_tick(tPointsResults *p);
 void points_results_destroy(tPointsResults *p, int32_t flags);
 
-// 0x001dc500: `t` printed into `buf` by Timer::PrintToString with
-// `flags`. Retail rounds a valid time to hundredths into a Timer it never
-// reads; the port leaves that out. The Best Lap and Best Total screens
-// (RE-3) print with it too.
+// 0x001dc500: `t` printed into `buf` by Timer::PrintToString with `flags`.
+// Retail rounds a valid time to hundredths into a Timer it never reads; the
+// port leaves that out. The Best Lap and Best Total screens print with it
+// too.
 void end_game_print_timer(char *buf, Timer t, int32_t flags);
 
 // 0x001de4a0: "You have %d out of %d cars..." into the count group, for
@@ -297,14 +297,13 @@ int32_t nfs_get_unlocked_game_type_for_task(int32_t task);
 // RenderTextIntoGroup (0x00144ba0), which needs the flow (bpopup.h).
 extern void (*gRenderTextIntoGroupFn)(uint32_t screen, uint32_t group,
                                       const char *str);
-// The reward speech, RE-5's: RewardCarSpeech (0x00207488) for the car
-// a reward unlocked, and PointsScreenSpeech (0x002075b0) with whether
-// there was a bonus. The tally never reaches the second (see
-// race_results_show_points).
+// The reward speech: RewardCarSpeech (0x00207488) for the car a reward
+// unlocked, and PointsScreenSpeech (0x002075b0) with whether there was a
+// bonus. The tally never reaches the second (see race_results_show_points).
 extern void (*gRewardCarSpeechFn)(int32_t carType);
 extern void (*gPointsScreenSpeechFn)(int32_t bonus);
-// TheRaceEvent's rewards, step 16's: the first byte of reward `i` (0 for
-// a car still to take) and 0x00200b30 on it with no state.
+// TheRaceEvent's rewards: the first byte of reward `i` (0 for a car still to
+// take) and 0x00200b30 on it with no state.
 extern int32_t (*gRaceEventRewardTypeFn)(int32_t i);
 extern int32_t (*gRaceEventRewardEarnedFn)(int32_t i);
 

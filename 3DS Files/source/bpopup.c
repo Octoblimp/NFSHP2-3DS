@@ -364,7 +364,7 @@ static void popupInit(BGameFlow* gf, BPopup* p)
     p->tracedAnimate = 1;
 }
 
-// Summon, 0x0016b660.
+// Puts a popup up with the message and buttons of `cfg` (Summon, 0x0016b660).
 static void popupSummon(BGameFlow* gf, BPopup* p, const BPopupConfig* cfg)
 {
     static const uint32_t kButtons[3] = {

@@ -1,13 +1,12 @@
-// Drives trackmap.c for tools/trackmap_check.py: TrackMap's mode table,
-// its constructor, GetAngle with EvalCubic, GetCameraDirection,
-// GetCarUVPosition and GetBoxOnMap (8m-6a); MapToScreen, GetSideOfLine,
-// CalculateCentroidOfQuad, ClipPolygon, DrawOverOrUnderLay and DrawMap
-// (8m-6b); IsPointInPoly, DrawMarker and Render (8m-6c). One TrackMap,
-// track, car, pursued car, player, view, drive camera and poly; for Render
-// a World, a Race, eight cars c0 to c7 with their types and racing cars,
-// two players, a cop manager with seven cops, four pursuits and four
-// roadblocks, and a ghost. A script of ops, one per line, fields split on
-// '|'; numbers are C literals, floats their bits, and -1 is none:
+// Drives trackmap.c for tools/trackmap_check.py: TrackMap's mode table, its
+// constructor, GetAngle with EvalCubic, GetCameraDirection, GetCarUVPosition
+// and GetBoxOnMap; MapToScreen, GetSideOfLine, CalculateCentroidOfQuad,
+// ClipPolygon, DrawOverOrUnderLay and DrawMap; IsPointInPoly, DrawMarker and
+// Render. One TrackMap, track, car, pursued car, player, view, drive camera
+// and poly; for Render a World, a Race, eight cars c0 to c7 with their types
+// and racing cars, two players, a cop manager with seven cops, four pursuits
+// and four roadblocks, and a ghost. A script of ops, one per line, fields
+// split on '|'; numbers are C literals, floats their bits, and -1 is none:
 //
 //   fill            every field of the map to its pattern: retail's offset
 //                   with 0xa5 on top, and the pointers to junk

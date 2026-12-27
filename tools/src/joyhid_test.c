@@ -323,9 +323,9 @@ int main(void)
     expect_not("race Y+ZL", JOY_EVENT_SHIFTDOWN);
     release();
 
-    // The frontend layout: B and X swap, so X is Square, car select's
-    // orbit view, and B Triangle, the back; Y stays Circle, the help, as
-    // main.c's keys have them (2026-10-16).
+    // The frontend layout: B and X swap, so X is Square, car select's orbit
+    // view, and B Triangle, the back; Y stays Circle, the help, as main.c's
+    // keys have them.
     pad.race = JOYHID_LAYOUT_FE;
     pad.keys = JOYHID_X;
     frame();
@@ -448,8 +448,7 @@ int main(void)
     frame();
     expect("cop X", JOY_EVENT_HONK_HORN, 1, 1);
     release();
-    // D-pad Up keeps the HUD; ZL is the nitro (the user's, 2026-10-16)
-    // and D-pad Down the downshift, ZL's old job.
+    // D-pad Up keeps the HUD; ZL is the nitro and D-pad Down the downshift.
     pad.race = JOYHID_LAYOUT_COP;
     pad.keys = JOYHID_DUP;
     frame();
@@ -644,7 +643,7 @@ int main(void)
     expect("C-Stick down", JOY_EVENT_BRAKE_ANALOG_ALTERNATE, 250, 255);
     release();
 
-    // The Circle Pad as the menus' D-pad (TASKS 42).
+    // The Circle Pad as the menus' D-pad.
     {
         static const struct {
             const char *what;

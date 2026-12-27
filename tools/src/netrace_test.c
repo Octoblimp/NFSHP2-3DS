@@ -1,4 +1,4 @@
-// Host harness for a local wireless race's setup (netrace.c, TASKS 37c).
+// Host harness for a local wireless race's setup (netrace.c).
 //
 // Builds "3DS Files/source/netrace.c" with the flow and its popups
 // (gameflow.c, bpopup.c) and runs up to eight consoles of it in one
@@ -18,15 +18,14 @@
 // and draws a different count of randoms on each console; at its end it
 // asks netrace_hold, as trackflow's Part6 does.
 //
-// Each scenario starts every console on "Select Car" with "Local
-// Wireless" under it, as the lobby leaves them, calls netrace_begin, and
-// then plays its events: a car chosen, the host's start on Select Track,
-// A or B, a console gone (powered off), a link taken down, the race's end
-// (netrace_end, TASKS 37f; racing, netstep has given the link its own
-// timeout back by then), the frontend's load after it, the event's next
-// race's (37f-2: the same next race on every console, which loads and
-// holds again), a console gone restarted (37g-3: its game from the start,
-// its lobby joined to the host in its place again), or the hold for one
+// Each scenario starts every console on "Select Car" with "Local Wireless"
+// under it, as the lobby leaves them, calls netrace_begin, and then plays its
+// events: a car chosen, the host's start on Select Track, A or B, a console
+// gone (powered off), a link taken down, the race's end (netrace_end; racing,
+// netstep has given the link its own timeout back by then), the frontend's
+// load after it, the event's next race's (the same next race on every console,
+// which loads and holds again), a console gone restarted (its game from the
+// start, its lobby joined to the host in its place again), or the hold for one
 // loading after a restart over (the host's fake netstep gives it up).
 //
 // After its end a console's fake netstep is busy for the scenario's
@@ -59,7 +58,7 @@
 //   - nothing of the lobby's read after the end: the host's BACK (0x18),
 //     sent each client when it is at the frontend, still there at the
 //     end;
-//   - a console back after a restart (37g-3): its REJOIN only from one
+//   - a console back after a restart: its REJOIN only from one
 //     restarted; the host's RESUME only to a REJOIN, once each, one byte
 //     (refused) past the event's first race, when the host is not racing
 //     or when netstep will not have it back, else the consoles, its place
@@ -166,7 +165,7 @@ typedef struct {
     const char* names[MAXC];       // UTF-8
     Event       ev[MAX_EVENTS];
     int         corrupt;           // the setup's version broken on the way;
-                                   // 2: only one sent racing (37g-3)
+                                   // 2: only one sent racing
     const char* endScreen[MAXC];   // NULL: a console gone, not checked
     int         racing[MAXC];
     const char* drivers;           // each place's, "0 1 100"; NULL none
@@ -399,8 +398,8 @@ static const Scenario kScenarios[] = {
        "1|netrace: wait En attente du lancement de la course par H\xf4te.",
        "1|netrace: setup taken", "1|netrace: go, seed"}, {0}, 0, 0 },
 
-    // The host's CPU racers (TASKS 37c-2): drawn by StartRace, in front
-    // of the two players, and the third console behind them.
+    // The host's CPU racers: drawn by StartRace, in front of the two players,
+    // and the third console behind them.
     { "cpu_two", 700, 2, LANG_EN, 3, 1, 3, 3, {120, 200}, TWO,
       {{30, 1, "car"}, {40, 0, "car"}, {80, 0, "start"}}, 0,
       {"Racing", "Racing"}, {1, 1}, "0 1",
@@ -447,9 +446,8 @@ static const Scenario kScenarios[] = {
       {{20, 0, "car"}, {40, 0, "start"}, {250, 0, "end"}}, 0,
       {"Racing"}, {1}, NULL, {NULL}, {0}, 0, 0 },
 
-    // The race's end (TASKS 37f): each console out of the race and the
-    // lobby next; the host's again, and the client's while it loads,
-    // nothing.
+    // The race's end: each console out of the race and the lobby next; the
+    // host's again, and the client's while it loads, nothing.
     { "two_end", 800, 2, LANG_EN, 1, 3, 0, 3, {120, 260}, TWO,
       {{30, 1, "car"}, {40, 0, "car"}, {80, 0, "start"}, {200, 1, "end"},
        {600, 0, "end"}, {620, 1, "end"}, {640, 0, "end"}}, 0,
@@ -465,8 +463,8 @@ static const Scenario kScenarios[] = {
        "1|netrace: go, seed",
        "1|netrace: the race is over"}, {0}, 0, 0 },
 
-    // The end, and the frontend after it on each (37f-2): netrace off
-    // once it loads, the client's a while after the host's.
+    // The end, and the frontend after it on each: netrace off once it loads,
+    // the client's a while after the host's.
     { "end_front", 900, 2, LANG_EN, 1, 3, 0, 3, {120, 260}, TWO,
       {{30, 1, "car"}, {40, 0, "car"}, {80, 0, "start"}, {500, 0, "end"},
        {500, 1, "end"}, {560, 0, "front"}, {640, 1, "infront"}}, 0,
@@ -475,9 +473,8 @@ static const Scenario kScenarios[] = {
        "1|netrace: the race is over", "1|netrace: off, the frontend next"},
       {40, 40}, 0, 0 },
 
-    // The event's next race (37f-2): both end on the race's frame, each
-    // loads the next in its own time and holds; GO again, on the host's
-    // seed as it is then.
+    // The event's next race: both end on the race's frame, each loads the next
+    // in its own time and holds; GO again, on the host's seed as it is then.
     { "next_race", 1400, 2, LANG_EN, 4, 3, 0, 3, {120, 260}, TWO,
       {{30, 1, "car"}, {40, 0, "car"}, {80, 0, "start"}, {500, 0, "end"},
        {502, 1, "end"}, {560, 0, "next"}, {600, 1, "next"}}, 0,
@@ -561,9 +558,9 @@ static const Scenario kScenarios[] = {
        "1|netrace: the race is over", "1|netrace: off, the frontend next"},
       {30, 30}, 0, 0 },
 
-    // A console restarted mid-race (37g-3), in an AI racer's place: back
-    // in through its lobby, the setup again, its load, and GO on the
-    // race's seed; the same race as the host's.
+    // A console restarted mid-race, in an AI racer's place: back in through
+    // its lobby, the setup again, its load, and GO on the race's seed; the
+    // same race as the host's.
     { "restart", 1400, 3, LANG_EN, 1, 3, 0, 3, {120, 260, 200}, THREE,
       {{30, 1, "car"}, {32, 2, "car"}, {40, 0, "car"}, {80, 0, "start"},
        {500, 2, "gone"}, {600, 2, "boot"}}, 0,
@@ -779,7 +776,7 @@ typedef struct {
     int32_t          goGameType, goPlayers, goAborted;
     char             log[LOG_MAX][300];
     int              numLog;
-    // A restart (37g-3).
+    // A restart.
     int              booted;           // restarts
     int              kicked;           // sent off the network
     int              resumeWait;       // its lobby's: the host's answer next
@@ -930,9 +927,9 @@ void lobby_notice_next(int32_t id, const char* name)
 static void fillName(char* out, size_t cap, const char* tmpl,
                      const char* name);
 
-// A race taken back from the lobby that would not load (37g-3): the lobby,
-// up still, says so and takes the link down. Once, and only after a
-// restart, netrace off.
+// A race taken back from the lobby that would not load: the lobby, up still,
+// says so and takes the link down. Once, and only after a restart, netrace
+// off.
 void lobby_resume_failed(BGameFlow* gf, int32_t id, const char* name)
 {
     Console* k = &C[g_cur];
@@ -1012,10 +1009,10 @@ static void sentGo(int t)
     if (++C[t].gos > 1) fault("GO %d to %d", C[t].gos, t);
 }
 
-// The host's answer to a console back after a restart (37g-3): only to
-// a REJOIN of its, once each; one byte (refused) past the event's first
-// race, when the host is not racing, or when netstep will not have it
-// back; else the consoles, its place and Start's mode.
+// The host's answer to a console back after a restart: only to a REJOIN of
+// its, once each; one byte (refused) past the event's first race, when the
+// host is not racing, or when netstep will not have it back; else the
+// consoles, its place and Start's mode.
 static void sentResume(int t, const uint8_t* d, size_t n)
 {
     Console* h = &C[0];
@@ -1156,8 +1153,8 @@ static void fSetPatience(uint32_t ms)
     for (q = 0; q < MAXC; q++) C[g_cur].peerPat[q] = PAT_RACE;
 }
 
-// One link's own (37g-3): the host's alone, netrace's for a place netstep
-// has let back in, the link's own given back once it has caught up.
+// One link's own: the host's alone, netrace's for a place netstep has let back
+// in, the link's own given back once it has caught up.
 static void fSetPeerPatience(int i, uint32_t ms)
 {
     int t = target(i);
@@ -1180,10 +1177,10 @@ static void fSetPeerPatience(int i, uint32_t ms)
     C[0].peerPat[t] = ms;
 }
 
-// The host's netstep (37g-3): a place racing that restarted let back in
-// while the race is on, unless the scenario says netstep will not have
-// it; the places let in, until their race starts; and one sent off the
-// network, given up on before its GO.
+// The host's netstep: a place racing that restarted let back in while the race
+// is on, unless the scenario says netstep will not have it; the places let in,
+// until their race starts; and one sent off the network, given up on before
+// its GO.
 static int fRejoin(int p)
 {
     printf("[%d] rejoin %d\n", g_cur, p);
@@ -1449,8 +1446,8 @@ static void checkNames(Console* k)
     netrace_cpu_text(&k->gf, mask, got, sizeof got);
     if (strcmp(got, exp)) fault("CPU text \"%s\", not \"%s\"", got, exp);
 
-    // 37g-3: each coming back, 42% of the way, after the CPU's lines and
-    // on their own; and this console's own catching up.
+    // Each coming back, 42% of the way, after the CPU's lines and on their
+    // own; and this console's own catching up.
     {
         char alone[600];
         int  a = 0;
@@ -1854,10 +1851,9 @@ static void startConsole(int c)
     leave();
 }
 
-// A console gone restarted (37g-3): its game from the start, its log kept
-// and its player's settings its save's, the ones it raced with. Its lobby
-// has joined the racing host into its place again (wireless's take back)
-// and says so.
+// A console gone restarted: its game from the start, its log kept and its
+// player's settings its save's, the ones it raced with. Its lobby has joined
+// the racing host into its place again (wireless's take back) and says so.
 static void boot(int c)
 {
     static char      log[LOG_MAX][300];
@@ -2254,9 +2250,9 @@ static void checkClient(int c)
     if (k->starts) fault("a client's own StartRace");
 }
 
-// The host's links, each frame (37g-3): netrace's patience on a place's
-// own from the answer that let it back in while netstep has it, and given
-// back within two frames of netstep letting it go.
+// The host's links, each frame: netrace's patience on a place's own from the
+// answer that let it back in while netstep has it, and given back within two
+// frames of netstep letting it go.
 static void checkPatience(void)
 {
     const Console* h = &C[0];

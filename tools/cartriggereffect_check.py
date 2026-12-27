@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cross-check 3DS Files/source/cartriggereffect.c, Car::TriggerEffect, and
-terraineffect.c, TerrainEffectEmitters, against the retail image itself,
-run in mipsemu (TASKS 60).
+terraineffect.c, TerrainEffectEmitters, against the retail image itself, run in
+mipsemu.
 
 The model is the image. Retail's Car::TriggerEffect (0x0011e2b8),
 TerrainEffectEmitters' constructor (0x00222248), deleting destructor

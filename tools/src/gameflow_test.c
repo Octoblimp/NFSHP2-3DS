@@ -942,9 +942,9 @@ static const Scenario kScenarios[] = {
     // (French) kept over the file's (Italian).
     { .name = "good", .videoMode = 1, .currLanguage = 1, .skipMovies = 1,
       .frontendLaunchType = 1, .frames = 20, .dt = 1.0f, .card = "good" },
-    // PAL with that save (TASKS 56): French is chosen first, and the
-    // frontend's defaults it takes are then loaded over, so the save's
-    // points and the rest are kept, with the language just chosen.
+    // PAL with that save: French is chosen first, and the frontend's defaults
+    // it takes are then loaded over, so the save's points and the rest are
+    // kept, with the language just chosen.
     { .name = "palcard", .videoMode = 0, .skipMovies = 1,
       .frontendLaunchType = 1, .frames = 24, .dt = 1.0f, .card = "good",
       .input = {{4, "item2"}} },

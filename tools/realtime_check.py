@@ -10,12 +10,11 @@ retail_model.RetailEmu runs the nine functions out of SLES_507.31, the
 harness (tools/src/realtime_test.c) runs the port, both walk the same
 script, and the two transcripts are diffed.
 
-Retail's functions are the demo's but for two things. Both clocks step
-their timers through retail's Timer::SetTime (0x00136dd0), which rounds,
-`seconds * 4000 + 0.5`, where the demo's truncated: a sixtieth is 67
-ticks, not 66. And ResetWorldTime loads 4000.5 from gp-29404 for the one
-second, where the demo built 4000.0 with `lui`; both truncate to 4000.
-The checker was the demo's until the HUD's slice found the rounding.
+Retail's functions are the demo's but for two things. Both clocks step their
+timers through retail's Timer::SetTime (0x00136dd0), which rounds, `seconds *
+4000 + 0.5`, where the demo's truncated: a sixtieth is 67 ticks, not 66. And
+ResetWorldTime loads 4000.5 from gp-29404 for the one second, where the demo
+built 4000.0 with `lui`; both truncate to 4000.
 
 Every op prints the eighteen globals after it, read out of the image's own
 .sdata on the model side, so the port's initial values are held to the
@@ -39,16 +38,15 @@ reaches:
     already set in the branch's delay slot.
   * ResetWorldTime leaves NeedToPrepareWorldTimestep alone.
 
-Since step 13b-1 it also runs MainLoop's measure (0x0012f43c ..
-0x0012f468), the port's prepare_real_timestep_from_ticker: the
-milliseconds bGetTickerDifference gives from the last frame's tick (s2)
-to a new one, times 0.001 (gp-32048), into PrepareRealTimestep, and then a
-second tick into s2. The model runs the fragment itself, from 0x0012f43c
-to the call of IsGameFlowPaused, whose stub ends the run. bGetTicker
-answers from the script's ticks on both sides and logs each read, so the
-reads' number and order against the joylog's calls are compared too. The
-frames are paced at 30, 20 and 60 a second, jittered, across the
-counter's wrap, long, still and backwards.
+It also runs MainLoop's measure (0x0012f43c .. 0x0012f468), the port's
+prepare_real_timestep_from_ticker: the milliseconds bGetTickerDifference gives
+from the last frame's tick (s2) to a new one, times 0.001 (gp-32048), into
+PrepareRealTimestep, and then a second tick into s2. The model runs the
+fragment itself, from 0x0012f43c to the call of IsGameFlowPaused, whose stub
+ends the run. bGetTicker answers from the script's ticks on both sides and logs
+each read, so the reads' number and order against the joylog's calls are
+compared too. The frames are paced at 30, 20 and 60 a second, jittered, across
+the counter's wrap, long, still and backwards.
 
     python tools/realtime_check.py
     python tools/realtime_check.py --mutate
@@ -380,7 +378,7 @@ def script():
 
 
 def measure_script(sc):
-    """MainLoop's measure (step 13b-1), frame after frame."""
+    """MainLoop's measure, frame after frame."""
     sc.tag("measure, ntsc, 30 frames a second")
     sc.op(OP_FLAGS, 0, 1, 1)
     sc.op(OP_SET_MODE, 1)

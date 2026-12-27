@@ -1,6 +1,6 @@
-// frameprof -- the race's frame, phase by phase, a line a second in the log
-// (step 13b-2). The port's own: retail's per-phase print, PrintTimingStat
-// and MaybePrintTiming, is compiled out of both images (mainloop.h).
+// frameprof -- the race's frame, phase by phase, a line a second in the log.
+// The port's own: retail's per-phase print, PrintTimingStat and
+// MaybePrintTiming, is compiled out of both images (mainloop.h).
 //
 // main.c stamps MainLoopTiming's ten ticks through each frame, as MainLoop
 // does, at the port's own phase ends. The port's loop runs the phases in
@@ -49,26 +49,26 @@
 //
 // A stage not stamped in a frame takes no time in it.
 //
-// The jukebox's worker shares core 0 with the game and preempts it
-// wherever it wakes, so its time is inside the phases. main.c hands its
-// decode and its reads for the frame to frameprof (jbstream_busy). Only
-// the decode is CPU time: a read sleeps in the kernel (step 13b-3).
+// The jukebox's worker shares core 0 with the game and preempts it wherever
+// it wakes, so its time is inside the phases. main.c hands its decode and its
+// reads for the frame to frameprof (jbstream_busy). Only the decode is CPU
+// time: a read sleeps in the kernel.
 //
-// trackview's render_model, eModel::Render, counts what it draws (step
-// 13b-4): FrameProfDraw.models, the player's view's [0], the envmap's
-// faces' [1] and the mirror's [2]. Its line follows the frame's. Timing its parts cost 5 ms a
-// frame on Azahar, a system tick read being an SVC, so it is not timed.
-// It counts the lit batches' command words apart too.
+// trackview's render_model, eModel::Render, counts what it draws:
+// FrameProfDraw.models, the player's view's [0], the envmap's faces' [1] and
+// the mirror's [2]. Its line follows the frame's. Timing its parts cost 5 ms
+// a frame on Azahar, a system tick read being an SVC, so it is not timed. It
+// counts the lit batches' command words apart too.
 //
-// The cars stage is timed by its parts, a few ticks a car (step 13b-5):
+// The cars stage is timed by its parts, a few ticks a car:
 // FrameProfDraw.cars, carrenderinfo_render's and trackview's. Its line
 // follows the models'.
 //
-// The sends, hangwatch_gpu_send's parts of the frame handed to the GPU,
-// are timed too (TASKS 65): the linear heap's flush and the GX queue's
-// add and run, apart, and the longest single send. The device's slow
-// second at world 186 s had every stage with a send in it 10 ms long
-// and the rest as before. Their line follows the cars'.
+// The sends, hangwatch_gpu_send's parts of the frame handed to the GPU, are
+// timed too: the linear heap's flush and the GX queue's add and run, apart,
+// and the longest single send. The device's slow second at world 186 s had
+// every stage with a send in it 10 ms long and the rest as before. Their line
+// follows the cars'.
 //
 // A line has the frame rate, the mean frame and the longest, each phase's
 // mean in milliseconds, the draw's stages, the three waits, citro3d's own two

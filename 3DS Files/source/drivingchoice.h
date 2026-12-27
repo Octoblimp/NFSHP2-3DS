@@ -5,11 +5,10 @@
 // a DriveTarget: the FuturePoint list, AdvancePoint and
 // GetRoutePointsToUse, which the demo named and retail keeps unnamed.
 //
-// Here (steps 11b-2 to 11b-4b): the small methods, the room and the side
-// tests, FillUpDriveTarget with everything under it, BuildDriveTarget
-// with the way round a car under it, and the choosing: IsDriveable,
-// TryChoice, MakeNewChoice and TryToDriveAroundCar; and DoSnapshot
-// (0x00241b88), the replay's, since TASKS 72c. Left out:
+// Here: the small methods, the room and the side tests, FillUpDriveTarget
+// with everything under it, BuildDriveTarget with the way round a car under
+// it, and the choosing: IsDriveable, TryChoice, MakeNewChoice and
+// TryToDriveAroundCar; and DoSnapshot (0x00241b88), the replay's. Left out:
 // GetTextDescription (0x00241c38), a debug string.
 //
 // Checked against retail by tools/drivingchoice_check.py. Written up in
@@ -91,8 +90,8 @@ typedef struct FuturePointList {
 // this: whether to take the sign onto its new route, and the line to drive
 // there, through `line`. The last argument is the controller's
 // CurrentDrivingLocation. main.c points it at
-// aicarcontroller_sign_post_decision (step 11e-2); drivingchoice_check
-// keeps its own stand-in here. NULL takes no sign.
+// aicarcontroller_sign_post_decision; drivingchoice_check keeps its own
+// stand-in here. NULL takes no sign.
 typedef int (*AISignPostDecisionFn)(struct AICarController *c,
                                     struct Signpost *s, int32_t *line,
                                     struct DrivingLocation *loc);
@@ -407,8 +406,8 @@ int drivingchoice_try_to_drive_around_car(DrivingChoice *d,
                                           float maxTime, float unused,
                                           int tryCurrent);
 
-// 0x00241b88, the replay's (TASKS 72c), a "DrivingChoice" section: Type's
-// low byte, the car by its number and UseExtraLateralDistance.
+// 0x00241b88, the replay's, a "DrivingChoice" section: Type's low byte, the
+// car by its number and UseExtraLateralDistance.
 struct ReplaySnapshot;
 void drivingchoice_do_snapshot(DrivingChoice *d, struct ReplaySnapshot *s);
 

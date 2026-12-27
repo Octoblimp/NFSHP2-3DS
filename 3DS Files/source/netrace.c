@@ -49,6 +49,7 @@ typedef char setup_fits[
 static NetRace  s_own = { .popup = -1 };
 static NetRace* R     = &s_own;
 
+// A line for the log, when there is one.
 static void say(const char* fmt, ...)
 {
     char    line[640];
@@ -238,6 +239,7 @@ static void lostAll(BGameFlow* gf)
 
 // ------------------------------------------------------------ the start
 
+// Starts the race with the seed every console shares.
 static void start(uint32_t seed)
 {
     if (!R->host)
@@ -293,6 +295,7 @@ static int32_t aiRide(int32_t ai, RideInfo* ride, int32_t* startPos)
     return 1;
 }
 
+// Packs the host's race setup to send.
 static void pack(void)
 {
     SetupHeader h;
@@ -332,6 +335,7 @@ static void pack(void)
     R->setupLen = (size_t)(s - R->setup);
 }
 
+// Sends the setup to every console, in pieces.
 static void sendSetup(int p)
 {
     uint8_t m[WL_MSG_MAX];
@@ -488,6 +492,7 @@ static void take(BGameFlow* gf)
     if (R->game.startLoading) R->game.startLoading();
 }
 
+// Takes one piece of the setup; pieces come in order.
 static void setupPiece(BGameFlow* gf, const WlMsg* m)
 {
     size_t off, total, n;
@@ -545,6 +550,7 @@ static void resume(int p)
         p, (unsigned)R->setupLen);
 }
 
+// Reads what the other consoles sent: their cars, and that they are ready.
 static void hostRead(void)
 {
     WlMsg m;
@@ -579,9 +585,8 @@ static void hostRead(void)
                     R->loaded[p] = 1;
                     say("netrace: place %d loaded", p);
                     break;
-                // A console back after a restart (37g-3), heard only past
-                // the race it came back in: an event's next race's, so
-                // refused.
+                // A console back after a restart, heard only past the race it
+                // came back in: an event's next race's, so refused.
                 case LOBBY_MSG_REJOIN:
                     resume(p);
                     break;
@@ -592,10 +597,10 @@ static void hostRead(void)
     }
 }
 
-// The host's while racing (37g-3): from a place the race holds for, a
-// console back after a restart, then its load; anything else there is
-// the race's. One given up on as it loads goes off the network; one
-// caught up has its link's own patience back.
+// The host's while racing: from a place the race holds for, a console back
+// after a restart, then its load; anything else there is the race's. One
+// given up on as it loads goes off the network; one caught up has its link's
+// own patience back.
 static void racingRead(void)
 {
     uint8_t mask = R->net.rejoining ? R->net.rejoining() : 0;
@@ -641,6 +646,7 @@ static void racingRead(void)
     }
 }
 
+// Reads what the host sent: the setup, then the word to go.
 static void clientRead(BGameFlow* gf)
 {
     WlMsg m;
@@ -670,8 +676,8 @@ void netrace_frame(BGameFlow* gf)
         R->stage = NR_OFF;
         return;
     }
-    // The race's messages are the race's (37d), but for a console back
-    // after a restart (37g-3).
+    // The race's messages are the race's, but for a console back after a
+    // restart.
     if (R->stage == NR_RACING) {
         if (R->host) racingRead();
         return;
@@ -752,6 +758,7 @@ void netrace_bind(NetRace* r)
     R = r ? r : &s_own;
 }
 
+// Sets the module up with its network and game calls.
 void netrace_init(const NetRaceNet* net, const NetRaceGame* game,
                   NetRaceLogFn log)
 {

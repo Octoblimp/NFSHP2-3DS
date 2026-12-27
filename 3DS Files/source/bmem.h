@@ -47,14 +47,14 @@ void bSetMemoryHooks(BMemMallocHook m, BMemFreeHook f);
 
 // The pool's top, the word's 8: the image's temporaries -- an LZC bundle
 // still packed (ResourceFile's AllocateMemory), a file freed once loaded
-// (pool 72), a pack's texture table read whole -- which the PS2's banks
-// put at the top, away from the blocks made while they live and kept
-// after. In one malloc heap each left a hole of megabytes under those,
-// and a second race found 21 MB free and no 5 MB of it whole (Session
-// 109). The 3DS gives the top a heap of its own (main.c's bMallocTop):
-// a top block comes from TopAlloc, or from malloc when that answers
-// NULL, and bFree hands every block to TopFree first, which frees it and
-// answers 1 when it was the top's. NULL in a harness: all from malloc.
+// (pool 72), a pack's texture table read whole -- which the PS2's banks put
+// at the top, away from the blocks made while they live and kept after. In
+// one malloc heap each left a hole of megabytes under those, and a second
+// race found 21 MB free and no 5 MB of it whole. The 3DS gives the top a heap
+// of its own (main.c's bMallocTop): a top block comes from TopAlloc, or from
+// malloc when that answers NULL, and bFree hands every block to TopFree
+// first, which frees it and answers 1 when it was the top's. NULL in a
+// harness: all from malloc.
 extern void *(*gBMemTopAllocFn)(size_t size, size_t align);
 extern int   (*gBMemTopFreeFn)(void *p);
 

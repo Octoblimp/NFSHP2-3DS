@@ -1,10 +1,9 @@
 // suspension -- Suspension.obj (0x0019bc58 .. 0x0019c468).
 //
-// 29 methods. One corner of the car: a spring and a damper along the
-// wheel's z axis, a sway bar tying it to the corner on the other side, and
-// the bookkeeping that turns the result into a wheel matrix and a force on
-// the body. Sixth slice of task 25, after CarState, Engine, CarTypeInfo,
-// CarDriver, Steering and RigidBody.
+// 29 methods. One corner of the car: a spring and a damper along the wheel's
+// z axis, a sway bar tying it to the corner on the other side, and the
+// bookkeeping that turns the result into a wheel matrix and a force on the
+// body.
 //
 // It is a PhysicsComponent, so the integrator can walk it, but it is an
 // odd one: GetDerivative (0x0019c170) writes two zeroes and returns. The
@@ -27,8 +26,7 @@
 #include "wheel.h"
 
 // 0x00298fb0, 72 bytes -- eighteen slots. The base's is rigidbody.h's
-// PHYSICSCOMPONENT_VTABLE. Recorded because the constructor writes it and
-// a later dispatching slice will want the value.
+// PHYSICSCOMPONENT_VTABLE.
 #define SUSPENSION_VTABLE 0x00298fb0u
 
 // GetSize (0x0019c410) is `addiu v0,zero,2`: two floats, which is

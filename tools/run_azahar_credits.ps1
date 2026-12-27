@@ -1,10 +1,9 @@
-# Boots NFSHP2-3DS.3dsx in Azahar and walks Options' Credits (TASKS 71a,
-# credits.h): Electronic Arts' names rolling over the slideshow, paused
-# and let go; Black Box Games' logo movie going on to its names; the intro
-# and the making-of played from the menu; the reward movie when both
-# Ultimates are won. The capture and key methods are run_azahar_test.ps1's;
-# see its header for why each is the way it is. NFSHP2/SAVES/settings.db
-# is put back after.
+# Boots NFSHP2-3DS.3dsx in Azahar and walks Options' Credits (credits.h):
+# Electronic Arts' names rolling over the slideshow, paused and let go; Black
+# Box Games' logo movie going on to its names; the intro and the making-of
+# played from the menu; the reward movie when both Ultimates are won. The
+# capture and key methods are run_azahar_test.ps1's; see its header for why
+# each is the way it is. NFSHP2/SAVES/settings.db is put back after.
 #
 # Usage:
 #   powershell -File tools/run_azahar_credits.ps1

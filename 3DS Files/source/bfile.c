@@ -26,6 +26,7 @@ static struct {
 } done[BFILE_MAX_DONE];
 static int ndone;
 
+// The card's path for a disc file name. False when it does not fit.
 static int full_path(const char *name, char *out)
 {
     char rel[GAMEDATA_MAX_PATH];
@@ -59,6 +60,7 @@ static FILE *open_on_card(const char *name)
     return fopen(path, "rb");
 }
 
+// Opens a disc file off the card. NULL when it is not there.
 bFile *bOpen(const char *name)
 {
     FILE  *fp;
@@ -82,6 +84,7 @@ bFile *bOpen(const char *name)
     return f;
 }
 
+// Closes a file; it is freed once its last read is done.
 void bClose(bFile *f)
 {
     if (f == NULL)

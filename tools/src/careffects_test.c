@@ -78,9 +78,9 @@ void bFree(void *p)
     unreached("bFree");
 }
 
-// The DoSnapshots in car.c, carstate.c and cardamage.c (TASKS 72b) call
-// these; nothing here takes a snapshot, and replay.c is not linked because
-// its RegisterInterestingEvent is the stub below.
+// The DoSnapshots in car.c, carstate.c and cardamage.c call these; nothing
+// here takes a snapshot, and replay.c is not linked because its
+// RegisterInterestingEvent is the stub below.
 void ReplaySnapshot_BeginSection(ReplaySnapshot *s, void *object,
                                  const char *name)
 {

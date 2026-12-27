@@ -79,8 +79,8 @@ uint32_t jbs_decode(JBSDecoder* d, const uint8_t* pair, int16_t* out,
 #include "threadguard.h"
 
 // A pair of blocks is one 64 KB read for 1.8 s of the tune, and the card can
-// take over half a second for it while textures and speech are read
-// (2026-12-24): the ring outlasts that. Eight waves were 0.9 s.
+// take over half a second for it while textures and speech are read: the ring
+// outlasts that. Eight waves were 0.9 s.
 #define JBS_WAVES        24                  // 2.7 s
 #define JBS_WAVE_FRAMES  128                 // 3584 samples, 112 ms
 #define JBS_PREBUFFER    4                   // waves queued to be "buffered"
@@ -228,6 +228,7 @@ static bool pump(JBStream* s)
     return s->count < JBS_WAVES && !s->dec.ended;
 }
 
+// The jukebox's thread: keeps its buffers full until told to quit.
 static void worker_main(void* arg)
 {
     JBStream* s = (JBStream*)arg;
@@ -279,6 +280,7 @@ static void halt(JBStream* s)
 
 // -- the host ---------------------------------------------------------------
 
+// Makes the song stream's buffers and its thread.
 static void h_create(void* ctx, uint32_t rate)
 {
     JBStream* s = (JBStream*)ctx;
@@ -321,6 +323,7 @@ static void h_create(void* ctx, uint32_t rate)
     threadguard_watch("jukebox stream", s->worker, &s->wake);
 }
 
+// Ends the thread and frees the buffers.
 static void h_destroy(void* ctx)
 {
     JBStream* s = (JBStream*)ctx;
@@ -378,6 +381,7 @@ static void h_load(void* ctx, const char* path, uint32_t offset,
     threadguard_signal(&s->wake, "jukebox stream: load");
 }
 
+// Starts the song, or lets a paused one go on.
 static void h_play(void* ctx, float volume, float a, float b)
 {
     JBStream* s = (JBStream*)ctx;
@@ -390,6 +394,7 @@ static void h_play(void* ctx, float volume, float a, float b)
     }
 }
 
+// Stops the song.
 static void h_stop(void* ctx)
 {
     JBStream* s = (JBStream*)ctx;

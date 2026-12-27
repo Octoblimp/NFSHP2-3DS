@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Cross-check 3DS Files/source/replay.c's ReplaySnapshot and
-3DS Files/source/brepeat.c's bRepeat against the retail image,
-SLES_507.31 (TASKS 72a).
+"""Cross-check 3DS Files/source/replay.c's ReplaySnapshot and 3DS
+Files/source/brepeat.c's bRepeat against the retail image, SLES_507.31.
 
 **The model** is retail's own code run in retail_model.RetailEmu:
 ReplaySnapshot's Init, ChangeName, GetChecksum, WriteData, ReadData,

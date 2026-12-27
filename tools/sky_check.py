@@ -762,7 +762,7 @@ MUTATIONS = [
     ("tex_no_default", SUC,
      "        SunTextures[i] = GetTextureInfo(kSunTextureHashes[i], 1, 0);",
      "        SunTextures[i] = GetTextureInfo(kSunTextureHashes[i], 0, 0);"),
-    # Retail's third argument (task 36): loaded textures only.
+    # Retail's third argument: loaded textures only.
     ("tex_include_unloaded", SUC,
      "        SunTextures[i] = GetTextureInfo(kSunTextureHashes[i], 1, 0);",
      "        SunTextures[i] = GetTextureInfo(kSunTextureHashes[i], 1, 1);"),

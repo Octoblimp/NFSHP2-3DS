@@ -35,7 +35,7 @@ object the car owns, and the transcripts are compared line for line.
 
 What the emulator does not run is stubbed, identically on both sides:
 
-  * **The terrain.** GetElevation and GetRoadNoise are task 27's. Both
+  * **The terrain.** GetElevation and GetRoadNoise are stubbed. Both
     sides answer with the same plane, normal, terrain id and noise, and log
     each call -- the topology it was asked about, the query point, and
     which object the terrain out-parameter points into.
@@ -771,17 +771,15 @@ JUMP_WHEELS = [0, 1, 2, 5]
 JUMP_AV = [(0, 0, 0), (fb(0.25), 0, 0), (fb(0.25), fb(0.125), fb(0.1875)),
            (fb(1.0), fb(-0.5), fb(0.75)), (fb(2.5), fb(1.0), fb(-3.0))]
 
-# BottomOut, retail's (TASKS 73): (name, corners at the bump stop,
-# velocity, trigger, mode) and then what retail's reads: the wheels on the
-# ground, the collision body's NumCollisions, the body's up axis' z (R.v2.z)
-# or None for the constructor's, FlippedTimer, every wheel's spin (State.w)
-# or None, the throttle, and whether the body's spin is zeroed -- the
-# moving car's 0.25 comes out of the constructor a hair over the 0.25
-# below which retail's test douses, so a slow car still damps unless
-# `still`, which a slow one is by default. WorldTimer is BOTTOM_NOW: a
-# timer stamped 5000
-# ticks before it is 1.25 s old, 4000 exactly the second, which is not over
-# it.
+# BottomOut, retail's: (name, corners at the bump stop, velocity, trigger,
+# mode) and then what retail's reads: the wheels on the ground, the collision
+# body's NumCollisions, the body's up axis' z (R.v2.z) or None for the
+# constructor's, FlippedTimer, every wheel's spin (State.w) or None, the
+# throttle, and whether the body's spin is zeroed -- the moving car's 0.25
+# comes out of the constructor a hair over the 0.25 below which retail's test
+# douses, so a slow car still damps unless `still`, which a slow one is by
+# default. WorldTimer is BOTTOM_NOW: a timer stamped 5000 ticks before it is
+# 1.25 s old, 4000 exactly the second, which is not over it.
 BOTTOM_NOW = 40000
 ROOF, UP_EDGE, UP_UNDER = fb(-1.0), fb(0.1), fb(0.1) - 1
 SPIN = fb(3.0)
@@ -1120,12 +1118,11 @@ RETAIL_BMATRIX_SINIT = 0x0025afa8
 CAR_SIZE = 2016
 DRIVER_SIZE = 560
 
-# The port's DriveTarget is retail's since step 11b-1, and retail's Clear
-# stores -1 into LastPointToScore (516) in its shared tail, 0x0021bda0. The
-# demo's tail, 0x00208b6c, is the same two stamp stores without it, and
-# every path through Clear reaches it with the record in s0. A check whose
-# oracle is the demo image and runs Clear hooks it, so the byte is
-# retail's.
+# The port's DriveTarget is retail's, and retail's Clear stores -1 into
+# LastPointToScore (516) in its shared tail, 0x0021bda0. The demo's tail,
+# 0x00208b6c, is the same two stamp stores without it, and every path through
+# Clear reaches it with the record in s0. A check whose oracle is the demo
+# image and runs Clear hooks it, so the byte is retail's.
 DEMO_CLEAR_TAIL = 0x00208b6c
 
 
@@ -1135,12 +1132,12 @@ def retail_clear(e):
     e.hook(DEMO_CLEAR_TAIL, store)
 
 
-# The port's CarState::CalculateWheelMatrices(int) is retail's since TASKS
-# 74 (0x001c0d78). Its BrakeMatrix gets the suspension lift on z as the
-# WheelMatrix does, and both get the WheelInfo's word 24 (OffsetY) on y.
-# The demo's (0x001b6d10) has built both row 3s on the stack by 0x001b6de8,
-# with the record in s0 and the wheel in s1: the hook makes the three adds
-# retail makes there, each a single add.s of the same two words.
+# The port's CarState::CalculateWheelMatrices(int) is retail's (0x001c0d78).
+# Its BrakeMatrix gets the suspension lift on z as the WheelMatrix does, and
+# both get the WheelInfo's word 24 (OffsetY) on y. The demo's (0x001b6d10) has
+# built both row 3s on the stack by 0x001b6de8, with the record in s0 and the
+# wheel in s1: the hook makes the three adds retail makes there, each a single
+# add.s of the same two words.
 DEMO_WHEEL_ROW3 = 0x001b6de8
 
 
@@ -1160,10 +1157,9 @@ def retail_wheel_matrices(e):
     e.hook(DEMO_WHEEL_ROW3, lift)
 
 
-# The port's Wheel::GetDerivative is retail's since TASKS 73 (0x001a46b0):
-# after the rolling friction it takes off the spin times Damage * 0.1. The
-# demo's (0x0019a3d0) has the rest in f0 at its `div.s`, with the wheel in
-# a2.
+# The port's Wheel::GetDerivative is retail's (0x001a46b0): after the rolling
+# friction it takes off the spin times Damage * 0.1. The demo's (0x0019a3d0)
+# has the rest in f0 at its `div.s`, with the wheel in a2.
 DEMO_DERIV_DIV = 0x0019a42c
 RT_DAMAGE_DRAG = 0x3dcccccd         # retail gp-29344, 0.1
 
@@ -1178,14 +1174,14 @@ def retail_wheel_derivative(e):
     e.hook(DEMO_DERIV_DIV, drag)
 
 
-# The port's Wheel::GuessGroundForce is retail's since TASKS 73
-# (0x001a4930). Retail's IterateForces (0x00138f38) passes it the car's
-# collision body's NumCollisions, a signed byte read once for the four
-# wheels, and a nonzero count skips the reverse cut (`bnel s2,zero` at
-# 0x001a4ac8). The demo's IterateForces passes no count, so the stub at
-# the demo's cut reads it from the wheel's car: its CarState pointer
-# (Wheel+24) is &Car.State. It makes the cut itself when the count is 0,
-# with the demo's 0.15 (gp-29736), and goes on at the slip's reload.
+# The port's Wheel::GuessGroundForce is retail's (0x001a4930). Retail's
+# IterateForces (0x00138f38) passes it the car's collision body's
+# NumCollisions, a signed byte read once for the four wheels, and a nonzero
+# count skips the reverse cut (`bnel s2,zero` at 0x001a4ac8). The demo's
+# IterateForces passes no count, so the stub at the demo's cut reads it from
+# the wheel's car: its CarState pointer (Wheel+24) is &Car.State. It makes the
+# cut itself when the count is 0, with the demo's 0.15 (gp-29736), and goes on
+# at the slip's reload.
 DEMO_GGF_CUT = 0x0019a7c8           # `lwc1 $f0,-29736(gp)`
 DEMO_GGF_SLIP = 0x0019a7d4          # `lwc1 $f23,352(s1)`
 
@@ -1203,10 +1199,10 @@ def retail_guess_ground_force(e):
     e.stub(DEMO_GGF_CUT, cut)
 
 
-# The port's PhysicsCar::Move is retail's since TASKS 73 (0x00137d90), the
-# demo's (0x00135c78) with four changes, hooked in here where the demo has
-# the code they replace. In the wheel loop s5 is the wheel, s7 the
-# PhysicsCar's pWheel, a2 the driver and f25 the mph.
+# The port's PhysicsCar::Move is retail's (0x00137d90), the demo's (0x00135c78)
+# with four changes, hooked in here where the demo has the code they replace.
+# In the wheel loop s5 is the wheel, s7 the PhysicsCar's pWheel, a2 the driver
+# and f25 the mph.
 #   * The brakes: with the throttle past 0.8 and the brake past 0.5 under
 #     10 mph, wheels 2 and 3 brake by mph * 0.05. A stub at the demo's
 #     brake arm makes either store and goes on to the handbrake.
@@ -1287,15 +1283,15 @@ REALDRIVER_SIZE = 568
 PC_SIZE = 116
 
 # Retail's CheckDampingSuitability (0x001377d8) and BottomOut (0x00137938),
-# which the port's are since TASKS 73. The demo image has the demo's, so
-# the model runs retail's as Python, line for line from the listings, and
-# calls the image's own components for the work they hand off: Car's
-# IsBlinking, Suspension's ApplyGroundPenaltyImpulse, Wheel's SetState,
-# RigidBody's ApplyImpulse and PhysicsSystem's ComputeAuxiliaries. Retail's
-# FlippedTimer has no word in the demo's PhysicsCar, so the model keeps it
-# by the PhysicsCar's address. Its constants: retail's gp-31788 0.3,
-# gp-31784 0.7, the 0.25 built with lui, gp-31776 0.95, gp-31780 and
-# gp-31772 0.8, gp-31768 0.1, gp-31764 the tick, and 1.0 built with lui.
+# which the port's are. The demo image has the demo's, so the model runs
+# retail's as Python, line for line from the listings, and calls the image's
+# own components for the work they hand off: Car's IsBlinking, Suspension's
+# ApplyGroundPenaltyImpulse, Wheel's SetState, RigidBody's ApplyImpulse and
+# PhysicsSystem's ComputeAuxiliaries. Retail's FlippedTimer has no word in the
+# demo's PhysicsCar, so the model keeps it by the PhysicsCar's address. Its
+# constants: retail's gp-31788 0.3, gp-31784 0.7, the 0.25 built with lui,
+# gp-31776 0.95, gp-31780 and gp-31772 0.8, gp-31768 0.1, gp-31764 the tick,
+# and 1.0 built with lui.
 RT_THROTTLE, RT_SPEED, RT_TIP = 0x3e99999a, 0x3f333333, 0x3e800000
 RT_DAMP, RT_MOVING, RT_UP, RT_TICK = 0x3f733333, 0x3f4ccccd, 0x3dcccccd, \
     0x3983126f
@@ -1468,12 +1464,12 @@ class Model(object):
 
         e.hook(e.code(EULER_FRAME), zero_derivative)
 
-        # Move's brake stand builds a quad on the stack from three stores
-        # and a fourth word nothing wrote, and stores all four in the
-        # body's momentum; the port writes 0 there too. Retail changed
-        # PhysicsCar::Move (TASKS 73), so no offset maps, and no retail
-        # model runs it yet: the demo's runs with retail's changes hooked
-        # in (retail_move), and so does Wheel::GetDerivative.
+        # Move's brake stand builds a quad on the stack from three stores and a
+        # fourth word nothing wrote, and stores all four in the body's
+        # momentum; the port writes 0 there too. Retail changed
+        # PhysicsCar::Move, so no offset maps, and no retail model runs it yet:
+        # the demo's runs with retail's changes hooked in (retail_move), and so
+        # does Wheel::GetDerivative.
         if not retail:
             e.hook(BRAKE_STAND_P, zero_words(12))
             retail_wheel_matrices(e)
@@ -2549,8 +2545,8 @@ MUTATIONS = [
     ("pc-damp-throttle-le", PCC,
      "    if (PC_DAMP_THROTTLE < pc->Mover.Driver->Throttle && wheels > 0)",
      "    if (PC_DAMP_THROTTLE <= pc->Mover.Driver->Throttle && wheels > 0)"),
-    # Retail's (TASKS 73): the throttle counts only with a wheel down, a
-    # blinking car and one in the air are left alone.
+    # Retail's: the throttle counts only with a wheel down, a blinking car and
+    # one in the air are left alone.
     ("pc-damp-throttle-airborne", PCC,
      "    if (PC_DAMP_THROTTLE < pc->Mover.Driver->Throttle && wheels > 0)",
      "    if (PC_DAMP_THROTTLE < pc->Mover.Driver->Throttle)"),
@@ -2614,7 +2610,7 @@ MUTATIONS = [
     ("pc-bounce-size", PCC,
      "        bVector4 j  = { 0.0f, 0.0f, 25.0f, 0.0f };",
      "        bVector4 j  = { 0.0f, 0.0f, 20.0f, 0.0f };"),
-    # Retail's FlippedTimer and ActiveCollisionDetection (TASKS 73).
+    # Retail's FlippedTimer and ActiveCollisionDetection.
     ("pc-flip-up-le", PCC,
      "        if (pc->pBody->State.R.v2.z < PC_FLIP_UP) {",
      "        if (pc->pBody->State.R.v2.z <= PC_FLIP_UP) {"),

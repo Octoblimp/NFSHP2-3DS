@@ -1,8 +1,6 @@
 """Cross-check 3DS Files/source/drivetrain.c against a model of DriveTrain.
 
-DriveTrain is the ninth slice of task 25, after CarState, Engine,
-CarTypeInfo, CarDriver, Steering, RigidBody, Suspension and Wheel. It is
-the gearbox, the clutch and the differential.
+DriveTrain is the gearbox, the clutch and the differential.
 
 This model is written from the disassembly at 0x00182828..0x00183e10 and
 from the `.mdebug` layout, not from the C. Every constant it uses is read
@@ -197,7 +195,7 @@ G_LIMITED_SLIP = elf_f(0x00323980)
 G_CLUTCH_LIMITER = elf_f(0x00323984)
 G_CLUTCH_MATCHED_THRESHOLD = elf_f(0x00323988)
 # Retail's word, gp-20524 at 0x003308c4, which retail's SetDesiredGear
-# (0x0018bce0) reads: 1.2, where the demo's 0x0032398c holds 1.1 (TASKS 73).
+# (0x0018bce0) reads: 1.2, where the demo's 0x0032398c holds 1.1.
 G_MAX_DOWN_SHIFT_OVER = struct.unpack(
     "<f", mipsdis.Elf(str(retaildis.RETAIL)).read(0x003308C4, 4))[0]
 
@@ -867,9 +865,8 @@ def set_desired_gear(d, g):
             and fsub(e.EI.MaxRPM, K_LIMITER_MARGIN) < rpm):
         return AUTOMATIC
 
-    # Retail's, 0x0018bff4 (TASKS 73): the limiter test's either failure
-    # falls through to the sag test, which shares the unreachable arm's
-    # tail at 0x0018c014.
+    # Retail's, 0x0018bff4: the limiter test's either failure falls through to
+    # the sag test, which shares the unreachable arm's tail at 0x0018c014.
     if (rpm < fadd(e.EI.IdleRPM, K_CRAWL_OVER_IDLE)
             and not (current < SECOND_GEAR)):
         d.DesiredGear = current - 1

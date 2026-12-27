@@ -190,6 +190,7 @@ static void quat_from_angle(bQuaternion *q, uint16_t angle)
     bMatrixToQuaternion(q, &m);
 }
 
+// Makes the car selector's camera.
 void selcam_init(SelectCarCameraMover *o, int viewID)
 {
     int i;
@@ -329,6 +330,7 @@ static void bump(float volume)
     if (BUMP_MIN < volume && SoundEnabled) snd_play(SELCAM_SND_BUMP, volume);
 }
 
+// Moves the car selector's camera, easing toward what was asked.
 void selcam_update(SelectCarCameraMover *o)
 {
     bMatrix4    m, rot;

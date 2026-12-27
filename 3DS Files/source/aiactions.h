@@ -1,11 +1,10 @@
-// aiactions -- the AIAction subclasses, retail's AIAction.obj after the
-// base (step 11d). Each is one thing an AI car can be doing; AIDriver's
-// ChooseNewAction scores them with the static CalculateScores, news the
-// best from AIActionSlotPool (aiaction.h) and makes it CurrentAction,
-// and the controller asks it each frame for its points and speed through
-// the vptr.
+// aiactions -- the AIAction subclasses, retail's AIAction.obj after the base.
+// Each is one thing an AI car can be doing; AIDriver's ChooseNewAction scores
+// them with the static CalculateScores, news the best from AIActionSlotPool
+// (aiaction.h) and makes it CurrentAction, and the controller asks it each
+// frame for its points and speed through the vptr.
 //
-// Here (11d-1), the five small ones:
+// Here, the five small ones:
 // - JustDrive (0x001c73c0 .. 0x001c768c): the route ahead on driving line
 //   0, going back to that line at most every three seconds when it is
 //   driveable;
@@ -18,7 +17,7 @@
 //   not.
 // Their GetNames and destructors are 0x001ca5b8 to 0x001ca974.
 //
-// And 11d-2's two:
+// And these two:
 // - Pass (0x001c78f8 .. 0x001c8024): round a car ahead that can be
 //   caught, until it is ten metres behind;
 // - AvoidCars (0x001c6ba0 .. 0x001c73bc): a new choice round the car my
@@ -27,22 +26,21 @@
 // Their GetNames, destructors and GetCarToAvoid are 0x001ca978 to
 // 0x001caa5c.
 //
-// And 11d-3a's two:
+// And these two:
 // - PullOver (0x001c8298 .. 0x001c8b2c): a traffic car near a cop's
 //   lights or the chopper edges to the right side of the road and stops;
 // - IJustGotHit (0x001c9c68 .. 0x001ca1ec): new choices every 0.2 s while
 //   touching a car, the speed by where that car is.
 // Their GetNames and destructors are 0x001ca628 to 0x001ca7e4.
 //
-// And 11d-3b's two:
+// And these two:
 // - GetUnstuck (0x001c8b30 .. 0x001c9664): a car off the road, heading
 //   out of it, stuck behind a slow car or nosed into something backs
 //   towards a point three ahead on its line until it faces it;
 // - AvoidRoadBlock (0x001c9668 .. 0x001c9c64): a car closing on a manned
-//   roadblock steers onto its escape lane, slowing behind a racer in the
-//   way.
-// Their GetNames and destructors are 0x001ca698 to 0x001ca774. The
-// DoSnapshots are the replay's, since TASKS 72c.
+//   roadblock steers onto its escape lane, slowing behind a racer in the way.
+//   Their GetNames and destructors are 0x001ca698 to 0x001ca774. The
+//   DoSnapshots are the replay's.
 //
 // Checked against retail by tools/drivingchoice_check.py. Written up in
 // docs/formats/ai-action.md.
@@ -94,7 +92,7 @@ typedef struct AIActionAccidentRecovery {
     int32_t  HaveResetYet;                      // 612  a bool
 } AIActionAccidentRecovery;
 
-// 11d-2's. The bools are words, as the image stores them.
+// The two below. The bools are words, as the image stores them.
 typedef struct AIActionPass {
     AIAction Base;                              //   0
     Car     *CarToPass;                         // 608
@@ -113,9 +111,9 @@ typedef struct AIActionAvoidCars {
     int32_t  UsedPreferredSide;                 // 632  a bool
 } AIActionAvoidCars;
 
-// 11d-3a's. PullOver's word at 620 is retail's: whether there is room to
-// pull over to the right, set over 4 m to the edge and cleared under 2.
-// PullOverTimeout moved past it.
+// PullOver's word at 620 is retail's: whether there is room to pull over to
+// the right, set over 4 m to the edge and cleared under 2. PullOverTimeout
+// comes after it.
 typedef struct AIActionPullOver {
     AIAction Base;                              //   0
     Timer    MyCreationTime;                    // 608
@@ -131,7 +129,6 @@ typedef struct AIActionIJustGotHit {
     Timer    LastDecisionReevaluationTime;      // 612
 } AIActionIJustGotHit;
 
-// 11d-3b's.
 typedef struct AIActionGetUnstuck {
     AIAction Base;                              //   0
     Timer    MyCreationTime;                    // 608
@@ -613,9 +610,9 @@ const char *aiavoidroadblock_get_name(AIActionAvoidRoadBlock *a);
 
 // ------------------------------------------------------- the replay's
 
-// TASKS 72c. Each is slot 16 and its own section, named for its class but
-// AccidentRecovery's, which is retail's "AIActionIJustGotHit" again. The
-// cars go by number and the roadblock by its index; each calls
+// Each is slot 16 and its own section, named for its class but
+// AccidentRecovery's, which is retail's "AIActionIJustGotHit" again. The cars
+// go by number and the roadblock by its index; each calls
 // aiaction_do_snapshot, first, last or between, as retail does.
 struct ReplaySnapshot;
 void aiavoidcars_do_snapshot(AIActionAvoidCars *a, struct ReplaySnapshot *s);

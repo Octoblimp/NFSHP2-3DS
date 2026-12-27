@@ -9,12 +9,12 @@
 // it opens (tCustomizeHUDScreen, 0x001f3f20 .. 0x001f49c4). Both are
 // OptionsScreenBase pages (bscreens.c's bscr_optbase_*).
 //
-// Display Options sets Fred.DisplayOptionsData: the track map (3D
-// Rotation, 3D Standard, 2D Rotation, 2D Standard, Fixed, Off), the rear
-// view mirror, mph or km/h, the leaderboard (Off or On), the jump cams and
-// the Zone cams, each with Left and Right; then Customize P1 HUD. Retail's
-// Customize P2 HUD and Calibrate display offset rows are hidden: no second
-// player on a 3DS (the user's word, 2026-10-13), and the offset is a TV's.
+// Display Options sets Fred.DisplayOptionsData: the track map (3D Rotation,
+// 3D Standard, 2D Rotation, 2D Standard, Fixed, Off), the rear view mirror,
+// mph or km/h, the leaderboard (Off or On), the jump cams and the Zone cams,
+// each with Left and Right; then Customize P1 HUD. Retail's Customize P2 HUD
+// and Calibrate display offset rows are hidden: no second player on a 3DS,
+// and the offset is a TV's.
 //
 // Customize P1 HUD sets Fred.FrontendPlayers[0]'s cPlayerSettings: the
 // lookback (Lookback or Bird's Eye), the acceleration camera, the gauges,
@@ -25,9 +25,9 @@
 // autosave on and anything changed since Options opened the page (the
 // calibration, the display settings and both players' settings, as
 // tDisplayOptionsChangeManager::Different compares them), saves on the
-// Autosave screen. The port asks instead, with autosave on or off (the save
-// prompt, the user's word of 2026-10-13): Yes saves there, No puts all four
-// back as they were, B stays. docs/formats/display-options.md.
+// Autosave screen. The port asks instead, with autosave on or off: Yes saves
+// there, No puts all four back as they were, B stays.
+// docs/formats/display-options.md.
 
 // FlailerScreenConfig's hashes. Customize P2 HUD is the same screen.
 #define DISPLAYOPTS_SCREEN 0x8bc68340u

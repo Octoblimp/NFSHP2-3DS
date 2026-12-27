@@ -82,7 +82,7 @@ static int32_t sort_by_priority(bNode *a, bNode *b)
     return !(((QueuedFile *)b)->Priority < ((QueuedFile *)a)->Priority);
 }
 
-// BeginRead (0x001ad760).
+// Starts reading a queued file's next block (BeginRead, 0x001ad760).
 static void begin_read(QueuedFile *qf)
 {
     bFile  *f = bOpen(qf->Filename);
@@ -186,6 +186,7 @@ QueuedFile *find_queued_file(int32_t handle)
     return NULL;
 }
 
+// Moves the queue along: finishes the read in progress and starts the next.
 void service_queued_files(void)
 {
     bServiceFileSystem();

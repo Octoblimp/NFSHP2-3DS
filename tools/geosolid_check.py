@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """Runs geosolid.v.pica, and the shader it replaced, on the same vertices.
 
-TASKS 46 cut the solid shader from 31 instructions a vertex to 17: the
-model-view and the projection became one matrix, and the fog's row and the
-light's direction are carried into the model's space, once a model on the
-CPU (`3DS Files/source/geosolidunif.c`). Neither Azahar nor a capture
-shows a fault in that until it is on the screen, so this runs the shaders
-here, through a PICA200 interpreter of its own, and compares what they
-hand the rasteriser.
+The solid shader takes 17 instructions a vertex: the model-view and the
+projection are one matrix, and the fog's row and the light's direction are
+carried into the model's space, once a model on the CPU (`3DS
+Files/source/geosolidunif.c`). Neither Azahar nor a capture shows a fault in
+that until it is on the screen, so this runs the shaders here, through a
+PICA200 interpreter of its own, and compares what they hand the rasteriser.
 
   - Both shaders are assembled with devkitPro's picasso: the game's
     (geosolid.v.pica linked with geolit.v.pica, as the Makefile links

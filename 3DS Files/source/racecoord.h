@@ -15,8 +15,8 @@
 //   SetAIDriverModesFromPlayers                   0x001cd240  456 bytes
 //   RaceParameters::GetDriverInfoByDriverNumber   0x001edb40  132 bytes
 //
-// Step 8e. The ten state callbacks, which the queue calls, are later
-// slices' and seams here. docs/formats/race-coordinator.md has the decode.
+// The ten state callbacks, which the queue calls, are seams here.
+// docs/formats/race-coordinator.md has the decode.
 
 #ifndef RACECOORD_H
 #define RACECOORD_H
@@ -255,7 +255,7 @@ extern void (*gCollisionSoundResetFn)(void);
 extern void (*gSpeechFlushQueueFn)(void);
 
 // RaceCoordinator::CleanUpAutoReplay (0x0014c148), which the destructor
-// calls: rcauto.c's racecoordinator_clean_up_auto_replay since TASKS 72g-4.
+// calls: rcauto.c's racecoordinator_clean_up_auto_replay.
 extern void (*gRCCleanUpAutoReplayFn)(RaceCoordinator *rc);
 
 // Chopper's destructor (0x001e7b80), AcidEffectSystem::KillAllActiveEffects
@@ -269,10 +269,9 @@ extern void (*gSound3dOneshotResetFn)(void);
 extern void (*gEndGameScreensDestroyFn)(struct EndGameScreens *s,
                                         int32_t flags);
 
-// RaceCoordinator::DoSnapshot, retail's 0x001498f0, in worldsnap.c (TASKS
-// 72d-2), section "RaceCoordinator": pCurrentWorld's snapshot,
-// pCurrentRace's, then each of PlayerPlayersByIndex's. The coordinator
-// itself has nothing in it.
+// RaceCoordinator::DoSnapshot, retail's 0x001498f0, in worldsnap.c, section
+// "RaceCoordinator": pCurrentWorld's snapshot, pCurrentRace's, then each of
+// PlayerPlayersByIndex's. The coordinator itself has nothing in it.
 struct ReplaySnapshot;
 void racecoordinator_do_snapshot(RaceCoordinator *rc,
                                  struct ReplaySnapshot *s);

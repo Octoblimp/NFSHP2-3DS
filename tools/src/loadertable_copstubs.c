@@ -424,8 +424,7 @@ void basecarsound_scale_road_noise(BaseCarSound *s, float f)
     unreached("basecarsound_scale_road_noise");
 }
 
-// The cops' DoSnapshots, slot 32 of cop.c's tables (copsnap.c, TASKS
-// 72e-2).
+// The cops' DoSnapshots, slot 32 of cop.c's tables (copsnap.c).
 void tplayercop_do_snapshot(tPlayerCop *c, struct ReplaySnapshot *s)
 {
     (void)c, (void)s;

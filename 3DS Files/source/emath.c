@@ -109,6 +109,7 @@ void eCreateTranslationMatrix(bMatrix4 *m, const bVector3 *v)
 #define E_SIN_C7   -0x1.9f643ep-13f   /* 0xb94fb21f */
 #define E_SIN_C9   0x1.5d3828p-19f    /* 0x362e9c14 */
 
+// The engine's sine, by its series: not libm's, so that it matches the PS2.
 float eSin(float x)
 {
     float sign = 1.0f;
@@ -148,10 +149,10 @@ float eSin(float x)
 #define E_BAM_TO_RAD   0x1.921fb6p-14f   /* 0x38c90fdb */
 #define E_ROT_HALF_PI  0x1.921fb8p+0f    /* 0x3fc90fdc */
 
-// eSin(theta) and eSin(theta + pi/2) in one, their sums side by side for
-// the VFP (TASKS 46). eSin's compares are made on the angle instead: theta
-// steps by a turn over 65536, so each of its limits is an angle. At the
-// limit itself pi - x is x, so either side of the fold is the same number.
+// eSin(theta) and eSin(theta + pi/2) in one, their sums side by side for the
+// VFP. eSin's compares are made on the angle instead: theta steps by a turn
+// over 65536, so each of its limits is an angle. At the limit itself pi - x
+// is x, so either side of the fold is the same number.
 // tools/particle_cuts_check.py holds all 65536 angles to eSin.
 void eSinCosBam(uint32_t bam, float *s, float *c)
 {

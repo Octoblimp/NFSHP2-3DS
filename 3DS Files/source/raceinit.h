@@ -5,11 +5,11 @@
 //   AddRacingCar                   0x00149f10  272 bytes
 //   CalculateRacerPositions        0x0014a020  680 bytes
 //
-// RaceCoordinator::InitForRace (0x00149988, step 8d) builds the World and
-// then calls InitCars and InitPlayers. InitCars puts the racers on the
-// grid in starting order, gives the AI racers their first route, then
-// adds the traffic, the cops and the helicopter. InitPlayers gives each
-// Player its car. Neither reads the RaceCoordinator.
+// RaceCoordinator::InitForRace (0x00149988) builds the World and then calls
+// InitCars and InitPlayers. InitCars puts the racers on the grid in starting
+// order, gives the AI racers their first route, then adds the traffic, the
+// cops and the helicopter. InitPlayers gives each Player its car. Neither
+// reads the RaceCoordinator.
 //
 // The callees the port does not have yet are seams below. Each is skipped
 // when NULL, and the race goes on without what it would have added.

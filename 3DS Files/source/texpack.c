@@ -12,6 +12,7 @@ typedef struct {
     bool           found;
 } PackHunt;
 
+// Finds the texture pack asked for among a file's chunks.
 static BChunkAction pack_visitor(uint32_t type, const uint8_t* payload,
                                  uint32_t size, int depth, void* user)
 {
@@ -85,6 +86,7 @@ bool texpack_open(TexPack* tp, const uint8_t* buf, size_t off, size_t len)
 
 // --- the TextureInfo record ---------------------------------------------
 
+// Reads one texture's record.
 bool texpack_get(const TexPack* tp, uint32_t index, TexInfo* out)
 {
     if (index >= tp->count) return false;
@@ -203,6 +205,7 @@ size_t texpack_decode_size(const TexInfo* ti, int level)
 // is done per pixel instead: it is a handful of shifts, and a 256x256 table
 // would be 256 KB of linear heap we do not have to spend.
 
+// Where a PS2 8-bit texture keeps the pixel at x, y.
 static inline uint32_t swizzle_src8(uint32_t x, uint32_t y, uint32_t w)
 {
     uint32_t pageY = y >> 6, py = y & 63;
@@ -448,6 +451,35 @@ TexPackFormat texpack_format(const TexPack* tp, const TexInfo* ti, int base)
                                                              NULL));
 }
 
+TexPackFormat texpack_format_16(const TexPack* tp, const TexInfo* ti,
+                                int base)
+{
+    TexPackFormat  f = texpack_format(tp, ti, base);
+    const uint8_t* c;
+    uint32_t       n, w, h, off, bytes;
+
+    if (f == TEXPACK_FMT_RGB8) return TEXPACK_FMT_RGB565;
+    if (f != TEXPACK_FMT_RGBA8) return f;
+
+    // Every CLUT entry, used or not, or every texel of a 32-bit level.
+    if (ti->bpp == 32) {
+        if (!texpack_level(ti, base, &w, &h, &off, &bytes)
+            || (size_t)ti->pixelOff + off + (size_t)w * h * 4 > tp->dataSize)
+            return TEXPACK_FMT_RGBA4;
+        c = tp->data + ti->pixelOff + off;
+        n = w * h;
+    } else {
+        if ((size_t)ti->clutOff + ti->clutBytes > tp->dataSize)
+            return TEXPACK_FMT_RGBA4;
+        c = tp->data + ti->clutOff;
+        n = ti->clutBytes / 4;
+    }
+    for (uint32_t i = 0; i < n; i++)
+        if (c[i * 4 + 3] != 0 && c[i * 4 + 3] < 0x7f)
+            return TEXPACK_FMT_RGBA4;
+    return TEXPACK_FMT_RGBA5551;
+}
+
 size_t texpack_chain_bytes(const TexInfo* ti, int base, TexPackFormat f)
 {
     uint32_t pw, ph;
@@ -547,13 +579,12 @@ bool texpack_chain_tiled_as(const TexPack* tp, const TexInfo* ti, int base,
 #include <3ds.h>
 #include <stdlib.h>
 
-// The decode scratch comes from the linear heap, which has megabytes to
-// spare once a race has loaded, where the main heap can be down to 1.5 MB
-// and that in pieces: six cars' 512x320 skins, 640 KB of scratch each,
-// went missing on TRACKB45 with traffic in the race, and those cars drew
-// as their reflection alone (2026-10-07). The main heap is the fallback.
-// Each caller asks for it after making the texture, so that giving it
-// back leaves no hole below the texture.
+// The decode scratch comes from the linear heap, which has megabytes to spare
+// once a race has loaded, where the main heap can be down to 1.5 MB and that
+// in pieces: six cars' 512x320 skins, 640 KB of scratch each, went missing on
+// TRACKB45 with traffic in the race, and those cars drew as their reflection
+// alone. The main heap is the fallback. Each caller asks for it after making
+// the texture, so that giving it back leaves no hole below the texture.
 static void* scratch_alloc(size_t n, bool* linear)
 {
     void* p = linearAlloc(n);
@@ -574,6 +605,9 @@ GPU_TEXCOLOR texpack_gpu_format(TexPackFormat f)
     case TEXPACK_FMT_RGB8: return GPU_RGB8;
     case TEXPACK_FMT_LA8:  return GPU_LA8;
     case TEXPACK_FMT_L8:   return GPU_L8;
+    case TEXPACK_FMT_RGB565:   return GPU_RGB565;
+    case TEXPACK_FMT_RGBA5551: return GPU_RGBA5551;
+    case TEXPACK_FMT_RGBA4:    return GPU_RGBA4;
     default:               return GPU_RGBA8;
     }
 }
@@ -644,32 +678,49 @@ static gxCmdQueue_s* c3d_gx_queue(void)
     return (gxCmdQueue_s*)(void*)__C3D_Context;
 }
 
-bool texpack_upload_chain_as(const TexPack* tp, const TexInfo* ti, int base,
-                             TexPackFormat f, C3D_Tex* out)
+// Decodes a texture and its mips, and hands them to the GPU.
+static bool upload_chain(const TexPack* tp, const TexInfo* ti, int base,
+                         TexPackFormat f, C3D_Tex* out, int drop)
 {
     uint32_t pw, ph;
     int      n = texpack_chain(ti, base, &pw, &ph);
     size_t   cap = texpack_decode_size(ti, base);
     uint8_t* level[TEXPACK_CHAIN_MAX];
     uint8_t* scratch;
+    uint8_t* top = NULL;
+    size_t   topBytes = 0;
     bool     ok, linear;
 
+    if (drop && n <= drop) return false;
     if (n < 1 || pw > 1024 || ph > 1024 || cap == 0) return false;
 
-    // The made levels are made in the texture itself, from the level
-    // above it there: a 512x320 car skin took 1.25 MB of the heap padded
-    // and halved beside it, which the heap did not have once a race had
-    // loaded, and the car drew without its paint (2026-10-05).
-    C3D_TexInitParams p = { (u16)pw, (u16)ph, (u8)(n - 1),
+    // The made levels are made in the texture itself, from the level above it
+    // there: a 512x320 car skin took 1.25 MB of the heap padded and halved
+    // beside it, which the heap did not have once a race had loaded, and the
+    // car drew without its paint. With `drop`, its own level 0 is the chain's
+    // level `drop`. The ones above it, which it is made from, go in the
+    // scratch.
+    C3D_TexInitParams p = { (u16)(pw >> drop), (u16)(ph >> drop),
+                            (u8)(n - 1 - drop),
                             texpack_gpu_format(f), GPU_TEX_2D, false };
     if (!C3D_TexInitWithParams(out, NULL, p)) return false;
-    scratch = (uint8_t*)scratch_alloc(cap, &linear);
+    for (int i = 0; i < drop; i++)
+        topBytes += (size_t)(pw >> i) * (ph >> i) * texpack_format_bytes(f);
+    scratch = (uint8_t*)scratch_alloc(cap + topBytes, &linear);
     if (!scratch) {
         C3D_TexDelete(out);
         return false;
     }
-    for (int i = 0; i < n; i++)
-        level[i] = (uint8_t*)C3D_TexGetImagePtr(out, out->data, i, NULL);
+    top = scratch + cap;
+    for (int i = 0; i < n; i++) {
+        if (i < drop) {
+            level[i] = top;
+            top += (size_t)(pw >> i) * (ph >> i) * texpack_format_bytes(f);
+        } else {
+            level[i] = (uint8_t*)C3D_TexGetImagePtr(out, out->data, i - drop,
+                                                    NULL);
+        }
+    }
     ok = texpack_chain_tiled_as(tp, ti, base, f, level, scratch, cap);
     scratch_free(scratch, linear);
     if (!ok) {
@@ -691,6 +742,18 @@ bool texpack_upload_chain_as(const TexPack* tp, const TexInfo* ti, int base,
     return true;
 }
 
+bool texpack_upload_chain_as(const TexPack* tp, const TexInfo* ti, int base,
+                             TexPackFormat f, C3D_Tex* out)
+{
+    return upload_chain(tp, ti, base, f, out, 0);
+}
+
+bool texpack_upload_drop_as(const TexPack* tp, const TexInfo* ti, int base,
+                            TexPackFormat f, int drop, C3D_Tex* out)
+{
+    return upload_chain(tp, ti, base, f, out, drop);
+}
+
 void texpack_gpu_idle(void)
 {
     gxCmdQueueWait(c3d_gx_queue(), -1);
@@ -706,12 +769,12 @@ void* texpack_copy_to_vram(const C3D_Tex* tex)
     // wrote the texels since C3D_TexFlush.
     C3D_SyncTextureCopy((u32*)tex->data, 0, (u32*)to, 0, total, 8);
     // And its end. Outside a frame the call waits for the GSP's PPF event
-    // without clearing it first, and that is still set by the transfer
-    // before -- the last frame's to the screen, or the chain before this
-    // one, whose end the call's own wait for the queue saw -- so it came
-    // back while its copy ran: roads and walls with static in them for a
-    // moment, on the 3DS only, as Azahar's transfers end at once
-    // (2026-10-18). The queue stops running at the copy's interrupt.
+    // without clearing it first, and that is still set by the transfer before
+    // -- the last frame's to the screen, or the chain before this one, whose
+    // end the call's own wait for the queue saw -- so it came back while its
+    // copy ran: roads and walls with static in them for a moment, on the 3DS
+    // only, as Azahar's transfers end at once. The queue stops running at the
+    // copy's interrupt.
     texpack_gpu_idle();
     return to;
 }

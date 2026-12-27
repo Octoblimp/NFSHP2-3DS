@@ -1,5 +1,5 @@
-// rcdemo -- the race coordinator's demo states. TASKS 72h-2b; rcdemo.h has
-// the map and docs/formats/replay.md the decode.
+// rcdemo -- the race coordinator's demo states. rcdemo.h has the map and
+// docs/formats/replay.md the decode.
 #include "rcdemo.h"
 
 #include <stddef.h>

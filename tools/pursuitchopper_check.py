@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Cross-check 3DS Files/source/pursuitchopper.c, the helicopter's side
-of a chase (12k-7), against the retail image, SLES_507.31, run in
-mipsemu.
+"""Cross-check 3DS Files/source/pursuitchopper.c, the helicopter's side of a
+chase, against the retail image, SLES_507.31, run in mipsemu.
 
 **The model** is retail's own code: tPursuit::UpdateChopper (0x00229678)
 and IsChopperNearCar (0x0022bab8), and tCopManager's IsChopperAvailable

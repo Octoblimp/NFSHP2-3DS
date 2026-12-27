@@ -1,23 +1,21 @@
-// wireless -- the local wireless link over UDS, the port's (TASKS 37a).
+// wireless -- the local wireless link over UDS, the port's.
 //
 // Up to eight consoles, each with its own card, race each other over the
-// 3DS's local wireless (TASKS 37, "The design"): a race has eight cars,
-// and the user asked for the grid's worth (2026-10-14). One console hosts
-// a UDS network of up to WIRELESS_MAX_CONSOLES nodes; the others scan for
-// it and join. The network is a star: each client talks to the host
-// alone, over one wlproto link (wlproto.h), and the host keeps one link
-// for each client, so what the race reads is already in order, once,
-// and checked. This file is only the glue: UDS up and down, the network
-// made, found, joined and left, each packet pulled into its sender's
-// link and each link's packets sent to its console's node.
+// 3DS's local wireless: as many as a race has cars. One console hosts a UDS
+// network of up to WIRELESS_MAX_CONSOLES nodes; the others scan for it and
+// join. The network is a star: each client talks to the host alone, over one
+// wlproto link (wlproto.h), and the host keeps one link for each client, so
+// what the race reads is already in order, once, and checked. This file is
+// only the glue: UDS up and down, the network made, found, joined and left,
+// each packet pulled into its sender's link and each link's packets sent to
+// its console's node.
 //
-// The host's network takes clients until wireless_set_open(0) closes it
-// (the lobby's start), or until it is full. A client that leaves, or
-// goes quiet, keeps its place in the host's list with `alive` 0, so the
-// race can tell who went; wireless_forget_lost clears those places.
-// While a race holds for one (37g-2, wireless_set_rejoin), it may come
-// back into its place: a client that lost its host finds it again by its
-// address (wireless_rejoin) and joins it anew.
+// The host's network takes clients until wireless_set_open(0) closes it (the
+// lobby's start), or until it is full. A client that leaves, or goes quiet,
+// keeps its place in the host's list with `alive` 0, so the race can tell who
+// went; wireless_forget_lost clears those places. While a race holds for one
+// (wireless_set_rejoin), it may come back into its place: a client that lost
+// its host finds it again by its address (wireless_rejoin) and joins it anew.
 //
 // The host's beacon carries a few bytes of its own (WIRELESS_APPDATA_MAX)
 // after the port's tag and wlproto's version, so a scan lists only hosts
@@ -84,22 +82,22 @@ int  wireless_host(int consoles, const void *appdata, size_t n);
 // The host lets more clients in (1) or no more (0).
 void wireless_set_open(int open);
 
-// The host's, in a race (37g-2): while on, a console whose link was lost
-// may come back into its old place, its user name the same (and its
-// friend code seed, when both have one), with a new link, if `ok` says
-// the race still holds for that peer; any other that comes is sent away,
-// as once closed. Off, no one comes in.
+// The host's, in a race: while on, a console whose link was lost may come
+// back into its old place, its user name the same (and its friend code seed,
+// when both have one), with a new link, if `ok` says the race still holds for
+// that peer; any other that comes is sent away, as once closed. Off, no one
+// comes in.
 typedef int (*WirelessRejoinFn)(int peer);
 void wireless_set_rejoin(int on, WirelessRejoinFn ok);
 
-// A client's whose host was lost (WIRELESS_LOST), in a race (37g-2): off
-// the old network, the host found again by its address and joined anew,
-// the one peer as before: 1 when joined. Blocks while it scans.
+// A client's whose host was lost (WIRELESS_LOST), in a race: off the old
+// network, the host found again by its address and joined anew, the one peer
+// as before: 1 when joined. Blocks while it scans.
 int  wireless_rejoin(void);
 
-// For the Azahar runs (WirelessTestDropFrame, 37g-2): from now for `ms`,
-// this console hears nothing and sends nothing, as one out of range,
-// so each end of each link finds it lost; and no rejoin until then.
+// For the Azahar runs (WirelessTestDropFrame): from now for `ms`, this
+// console hears nothing and sends nothing, as one out of range, so each end
+// of each link finds it lost; and no rejoin until then.
 void wireless_test_deaf(uint32_t ms);
 
 // The hosts in range, up to `max`: how many, or -1 when the scan failed.
@@ -130,8 +128,8 @@ const char   *wireless_peer_name(int i);
 // has gone, or with no such peer.
 WlLink       *wireless_peer_link(int i);
 
-// The host's: client i sent off the network, its place kept as one
-// lost's: a console the race gave up on as it loaded again (37g-3).
+// The host's: client i sent off the network, its place kept as one lost's: a
+// console the race gave up on as it loaded again.
 void          wireless_drop(int i);
 
 // The host's: the places of the consoles that went, cleared.
@@ -141,8 +139,8 @@ void          wireless_forget_lost(void);
 // now and to come, until wireless_start: 0 is wlproto's WL_TIMEOUT_MS.
 // The race's setup asks for longer while the consoles load (netrace.c).
 void          wireless_set_patience(uint32_t ms);
-// Peer i's link's alone (37g-3), until the next wireless_set_patience or
-// the link's take-back; 0 the link's own.
+// Peer i's link's alone, until the next wireless_set_patience or the link's
+// take-back; 0 the link's own.
 void          wireless_set_peer_patience(int i, uint32_t ms);
 
 // This console's user name as the network has it (UTF-8), or "" when on

@@ -4,8 +4,8 @@
 //   Player::SetFinishedRacing   0x00176650   344 bytes (the demo's
 //                                            0x001700d0, 276)
 //
-// Step 11g-2b, with raceupdate.c, whose Race::FinishCar calls it for a
-// player's car. docs/formats/race-update.md has the decode.
+// raceupdate.c's Race::FinishCar calls it for a player's car.
+// docs/formats/race-update.md has the decode.
 
 #ifndef PLAYERFINISH_H
 #define PLAYERFINISH_H

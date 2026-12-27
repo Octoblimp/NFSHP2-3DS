@@ -12,13 +12,13 @@
 //   Race::GetNextFinishRank                   0x00149208    68 bytes
 //   Race::FinishCar(Car *, int, bool, reason) 0x00149250    96 bytes
 //
-// Step 11g-2b. World::DoTimestep calls Update once a step (worldstep.c's
-// gRaceUpdateFn), and SimulateRaceFinish finishes the cars through
-// gRaceFinishCarFn; main.c sets both. Player::SetFinishedRacing is
-// playerfinish.c's, GetLastFinishLineCrossingTime racesplit.c's, and
-// AICarController's pull-over (0x001908d8) aicarcontroller.h's. Retail
-// has no name for 0x001473f8, which the demo does not have; the port's is
-// for what it does. The DoSnapshots are not ported.
+// World::DoTimestep calls Update once a step (worldstep.c's gRaceUpdateFn),
+// and SimulateRaceFinish finishes the cars through gRaceFinishCarFn; main.c
+// sets both. Player::SetFinishedRacing is playerfinish.c's,
+// GetLastFinishLineCrossingTime racesplit.c's, and AICarController's
+// pull-over (0x001908d8) aicarcontroller.h's. Retail has no name for
+// 0x001473f8, which the demo does not have; the port's is for what it does.
+// The DoSnapshots are not ported.
 //
 // docs/formats/race-update.md has the decode.
 

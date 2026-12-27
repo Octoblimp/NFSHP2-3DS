@@ -5,21 +5,20 @@
 #include "bmenu.h"
 #include "gameflow.h"
 
-// The port's own debug menu (TASKS 53, 2026-10-13). Retail has none in the
-// frontend: its "Debug Menu" (INGAMEB d4742cd7, PauseDebugMenu) is a pause
-// screen of in-race toggles that the disc never reaches. This one is a
-// fifth item on the main menu, "Debug Menu", hidden until the player
-// presses L + R + D-Pad Up together there, or "DebugMenu 1" is in the
-// config file (configitems.h). It leads to two lists in Be The Cop Setup's
-// look. Debug Menu: the NFS points, the save set to 100%, everything
-// unlocked or locked, and Start Debug Race, which leads to Debug Race: any
-// race on any track with any car. Leaving with the save changed asks
-// whether to save it. docs/formats/debug-menu.md.
+// The port's own debug menu. Retail has none in the frontend: its "Debug
+// Menu" (INGAMEB d4742cd7, PauseDebugMenu) is a pause screen of in-race
+// toggles that the disc never reaches. This one is a fifth item on the main
+// menu, "Debug Menu", hidden until the player presses L + R + D-Pad Up
+// together there, or "DebugMenu 1" is in the config file (configitems.h). It
+// leads to two lists in Be The Cop Setup's look. Debug Menu: the NFS points,
+// the save set to 100%, everything unlocked or locked, and Start Debug Race,
+// which leads to Debug Race: any race on any track with any car. Leaving with
+// the save changed asks whether to save it. docs/formats/debug-menu.md.
 //
-// Local Wireless (TASKS 63) is always shown (gameflow.c sends it to the
-// lobby, lobby.h). The menu's order is the port's (TASKS 68): every row
-// above Options but Debug Menu, so Hot Pursuit, World Racing, Local
-// Wireless, Options, Debug Menu. Five rows fit; past that they scroll.
+// Local Wireless is always shown (gameflow.c sends it to the lobby, lobby.h).
+// The menu's order is the port's: every row above Options but Debug Menu, so
+// Hot Pursuit, World Racing, Local Wireless, Options, Debug Menu. Five rows
+// fit; past that they scroll.
 //
 // Two halves. debugmenu_patch.c rebuilds FRONTB's Flailer chunk at boot,
 // with the two rows and the two screens added, and is free of <3ds.h> so

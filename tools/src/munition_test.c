@@ -282,9 +282,9 @@ static void stub_spikes(tCopManager *m, const bVector2 *a, const bVector2 *b,
     printf(" %d %08x\n", (int)id, fb(t));
 }
 
-// DroppedSpikes' and Rocket's DoSnapshots, slot 16 of their tables
-// (copsnap.c, TASKS 72e-1, checked by tools/copsnap_check.py): named in the
-// tables' dumps, never called here.
+// DroppedSpikes' and Rocket's DoSnapshots, slot 16 of their tables (copsnap.c,
+// checked by tools/copsnap_check.py): named in the tables' dumps, never called
+// here.
 void droppedspikes_do_snapshot(CollisionBody *b, struct ReplaySnapshot *s)
 { (void)b; (void)s; snapshot_unreached("droppedspikes_do_snapshot"); }
 void rocket_do_snapshot(CollisionBody *b, struct ReplaySnapshot *s)

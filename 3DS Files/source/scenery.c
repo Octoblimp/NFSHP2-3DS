@@ -280,6 +280,8 @@ int32_t scenery_is_point_in_poly(const bVector2 *pt, const bVector2 *poly,
     return c;
 }
 
+// The zone a point is in, moved to the front of the list as the likeliest
+// next time.
 VisibleZone *scenery_find_visible_zone(const bVector2 *pt)
 {
     bNode *n;
@@ -312,6 +314,7 @@ int32_t visible_zone_find_index_to(const VisibleZone *z, int32_t section)
     return -1;
 }
 
+// A free place in the zone's list of sections, or -1 when it is full.
 int32_t visible_zone_find_next_free_index(VisibleZone *z)
 {
     int32_t i = visible_zone_find_index_to(z, -1);

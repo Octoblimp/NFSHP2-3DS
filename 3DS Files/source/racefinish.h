@@ -8,9 +8,9 @@
 //   Race::AreAllPlayersFinishedRacing     0x001490b0    72 bytes
 //   Race::GetMostRecentlyFinishedPlayer   0x001490f8    92 bytes
 //
-// Step 8f, with rcstates.c. Race::FinishCar (0x001485f0) and RaceEvent's
-// RecordResults (0x00201598) are seams. docs/formats/race-coordinator.md
-// has the decode.
+// Used with rcstates.c. Race::FinishCar (0x001485f0) and RaceEvent's
+// RecordResults (0x00201598) are seams. docs/formats/race-coordinator.md has
+// the decode.
 
 #ifndef RACEFINISH_H
 #define RACEFINISH_H

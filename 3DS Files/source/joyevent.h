@@ -26,9 +26,9 @@
 //     AddJoyHandler(int, JoyEvent, ...)      -> (0x00151230, a bare `j` to
 //                                                the other; not ported)
 //
-// JoystickDoSnapshot (the demo's 0x001514b0) is the replay's, TASKS 72d.
-// Not ported: PrintAllRegisteredJoyHandlers (0x00151538), which walks both lists
-// and prints nothing on the retail build.
+// JoystickDoSnapshot (the demo's 0x001514b0) is the replay's. Not ported:
+// PrintAllRegisteredJoyHandlers (0x00151538), which walks both lists and
+// prints nothing on the retail build.
 //
 // See docs/formats/joystick.md. Cross-checked by tools/joystick_check.py.
 

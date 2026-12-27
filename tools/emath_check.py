@@ -5,12 +5,10 @@ camera, the car sim, the AI and the collision code are all written in terms
 of it. Almost every line of it is VU0 macro mode, so none of it could be read
 at all until tools/vudis.py existed.
 
-The model below is written from the disassembly -- the register traces are
-quoted next to each function -- and not from emath.c. That matters here more
-than usual: session 15 found two geometry bugs that a cross-check had been
-passing for four sessions because the C had been written from a document that
-had been written from the Python. The chain of custody for every rule here
-runs back to an address in the ELF.
+The model below is written from the disassembly (the register traces are quoted
+next to each function) and not from emath.c: a model written from the C would
+pass its bugs. The chain of custody for every rule here runs back to an address
+in the ELF.
 
 Everything is float32. The EE has no double and neither does VU0, so each
 intermediate is put back through f32() -- otherwise the model computes in 53

@@ -80,6 +80,7 @@ typedef union {
 
 static AudioOptionsHooks sHooks;
 
+// A line for the log, when main.c gave a hook for it.
 static void say(const char* fmt, ...)
 {
     char    line[160];
@@ -147,7 +148,8 @@ static const float kDefaultVolume[7] = {
     0.38f, 0.55f, 0.33f, 0.31f, 0.85f, 0.45f, 0.75f,
 };
 
-// FlailerSlider::FlailerSlider (0x0016dc20).
+// Sets a volume slider up on its track and knob
+// (FlailerSlider::FlailerSlider, 0x0016dc20).
 static void sliderInit(Slider* sl, uint32_t screen, uint32_t item,
                        uint32_t track, uint32_t knob, uint32_t cat,
                        float* value, float min, float max)
@@ -289,7 +291,7 @@ static void redrawAudioMode(AudioScreen* a, int mode)
     flailer_set_language_id(a->inst.screen, OBJ_MODE_VALUE, id);
 }
 
-// The constructor (0x001ef3c8).
+// Sets Audio Options up as its screen opens (0x001ef3c8).
 static void audioConstruct(AudioScreen* a, uint32_t screen)
 {
     BSetup* s = bsetup_instance();
@@ -354,15 +356,15 @@ static void changeAudioMode(AudioScreen* a, BScreenMessage msg)
 
 // ---------------------------------------------------------- the prompt
 //
-// The port's (the user's word, 2026-10-13): B with Fred's options not as
-// they were when the player came in from Options asks "Save your changes
-// to the SD Card?" in the page's place, as Player Names does. Yes saves on
-// the Autosave screen, in this page's place, so its end moves back to
-// Options; No puts the options back as they were and applies them, then
-// moves back; B on the popup stays.
+// PORT: B with Fred's options not as they were when the player came in from
+// Options asks "Save your changes to the SD Card?" in the page's place, as
+// Player Names does. Yes saves on the Autosave screen, in this page's place,
+// so its end moves back to Options; No puts the options back as they were and
+// applies them, then moves back; B on the popup stays.
 
 static void releaseEntry(void) { sEntryHeld = 0; }
 
+// Puts up the "Save your changes?" popup in the page's place.
 static void askToSave(BGameFlow* gf, AudioScreen* a)
 {
     BPopupConfig cfg;
@@ -393,6 +395,7 @@ static void askToSave(BGameFlow* gf, AudioScreen* a)
     showScreen(gf, a->inst.screen, 0);
 }
 
+// What the popup's answer does: save, put the options back, or stay.
 static void answered(BGameFlow* gf, AudioScreen* a, int answer)
 {
     if (!a->asking) return;
@@ -609,7 +612,8 @@ static const char* trackText(int cat, int t, int field)
     return s ? s : "";
 }
 
-// ShowPlaylist (0x001f0478).
+// Draws the playlist's visible rows, scrolled to keep the selected song in
+// view (ShowPlaylist, 0x001f0478).
 static void showPlaylist(JukeBoxScreen* j)
 {
     uint32_t screen = j->inst.screen;
@@ -681,7 +685,8 @@ static void showPlaylist(JukeBoxScreen* j)
     flailer_set_visibility(screen, OBJ_RIGHT_ARROW, !j->inPlaylist);
 }
 
-// PlayCurrentSelectedSong (0x001f0cc8).
+// Plays the song the playlist's cursor is on (PlayCurrentSelectedSong,
+// 0x001f0cc8).
 static void playSelected(JukeBoxScreen* j)
 {
     JBGenre* g   = curGenre(j);
@@ -695,7 +700,7 @@ static void playSelected(JukeBoxScreen* j)
         trackText(e[0], e[1], JB_TRACK_NAME));
 }
 
-// The constructor (0x001f02d8).
+// Sets the JukeBox page up as its screen opens (0x001f02d8).
 static void jukeConstruct(BGameFlow* gf, JukeBoxScreen* j, uint32_t screen)
 {
     (void)gf;
@@ -742,7 +747,8 @@ static void jukeBack(JukeBoxScreen* j)
     say("jukebox back: the list");
 }
 
-// HandleEvent (0x001f0d10).
+// The JukeBox page's messages: the genre, the playlist and each song's marks
+// (HandleEvent, 0x001f0d10).
 static void jukeEvent(BGameFlow* gf, JukeBoxScreen* j, BScreenMessage msg,
                       BScreenCallbackData* data)
 {

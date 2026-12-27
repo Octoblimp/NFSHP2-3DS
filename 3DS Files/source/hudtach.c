@@ -26,6 +26,7 @@ static const int32_t kNoQuarter[4] = { 0, 0, 0, 0 };
 static FlailerTachometerPointList *sLists[HUDTACH_MAX_LISTS];
 static int sNextList;
 
+// A small number that stands for a display list.
 static uint32_t token_of(FlailerTachometerPointList *l)
 {
     int i;

@@ -15,10 +15,10 @@
 //   RacingCar::RacingCar                              0x001493b8  272 bytes
 //   TimeAroundTrackTable::~TimeAroundTrackTable       0x001494c8   28 bytes
 //
-// Step 8c is the construction: a Race made and destroyed, with its
-// boundaries and lap count. Race::Init, which adds the racing cars, sets
-// the stage and builds the TimeAroundTrackTable, is step 8d's, with
-// RacingCar::Init and the lap counting under it.
+// Here is the construction: a Race made and destroyed, with its boundaries
+// and lap count. racerun.c has Race::Init, which adds the racing cars, sets
+// the stage and builds the TimeAroundTrackTable, with RacingCar::Init and the
+// lap counting under it.
 //
 // docs/formats/race.md has the decode.
 
@@ -134,7 +134,7 @@ int race_grace_period_is_active(const Race *r, const struct Car *car);
 
 // ------------------------------------------------------------ the replay's
 //
-// TASKS 72d. RaceCoordinator::DoSnapshot takes pCurrentRace's.
+// RaceCoordinator::DoSnapshot takes pCurrentRace's.
 
 struct ReplaySnapshot;
 

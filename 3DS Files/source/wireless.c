@@ -36,7 +36,7 @@ static struct {
     int                 network;      // made or joined
     int                 host;
     int                 open;         // the host's: lets clients in
-    int                 rejoin;       // and those lost back (37g-2)
+    int                 rejoin;       // and those lost back
     WirelessRejoinFn    rejoinOk;
     udsBindContext      bind;
     WirelessState       state;
@@ -104,6 +104,7 @@ static void clear_peers(void)
     W.numPeers = 0;
 }
 
+// A place for a console that joined, or NULL when there is none.
 static Peer *add_peer(uint16_t node, const char *name)
 {
     Peer *p = NULL;
@@ -345,7 +346,7 @@ int wireless_join(int scanIndex)
     W.statusAt = W.now - STATUS_POLL_MS;
     clear_peers();
     add_peer(UDS_HOST_NETWORKNODEID, name);
-    // Its host, to find again should it be lost (37g-2).
+    // Its host, to find again should it be lost.
     memcpy(W.hostMac, W.scan[scanIndex].network.host_macaddress,
            sizeof W.hostMac);
     memcpy(W.hostName, name, sizeof W.hostName);
@@ -439,9 +440,8 @@ void wireless_leave(void)
     LOG("wireless: left");
 }
 
-// A console back in a race (37g-2): the place of one lost with its name
-// (and seed, when both have one), which the race still holds for, with a
-// new link.
+// A console back in a race: the place of one lost with its name (and seed,
+// when both have one), which the race still holds for, with a new link.
 static Peer *take_back(uint16_t node, const char *name, uint64_t seed)
 {
     int i;

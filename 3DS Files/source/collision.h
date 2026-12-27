@@ -13,15 +13,13 @@
 // The start of a nearby one and every scrape and hard knock near a player
 // reach the sound and the terrain's particles.
 //
-// The sixteenth slice of task 27. DoSnapshot is retail's (0x0021e760),
-// TASKS 72b.
+// DoSnapshot is retail's (0x0021e760).
 //
-// Retail's pass (step 8m-4b): retail made the record 112 bytes. The sixteen
-// it added hold the direction of the last impulse AddImpulse took near a
-// player, which Player::UpdateScoring reads. InitCollision, the
-// constructor, AddImpulse and GetTerrainType changed for it and for the
-// 144-byte TerrainTypeInfo; the rest is the demo's, moved. The addresses
-// below are retail's.
+// Retail's pass: retail made the record 112 bytes. The sixteen it added hold
+// the direction of the last impulse AddImpulse took near a player, which
+// Player::UpdateScoring reads. InitCollision, the constructor, AddImpulse and
+// GetTerrainType changed for it and for the 144-byte TerrainTypeInfo; the
+// rest is the demo's, moved. The addresses below are retail's.
 //
 // docs/formats/collision.md has the decode.
 
@@ -94,12 +92,12 @@ extern float CollisionLifetime;
 //
 // What a collision starts outside the collision system: collision_sound's
 // sample for a new collision (0x001e5278), its release (0x001e53b0) and its
-// scrape (0x001e57d0), which are task 29's; and
-// TerrainEffectEmitters::TriggerEffect (0x00222438) on pTerrainEffectEmitters
-// (gp-15816, 0x00331b28), the particles, which TASKS 60 ported
-// (terraineffect.h). The image calls all four with no test. A NULL seam skips the call -- a collision makes no sound and no
-// sparks -- and CreateSample's skipped answer is NULL, which is also what the
-// sound hands back when it has no voice to give.
+// scrape (0x001e57d0); and TerrainEffectEmitters::TriggerEffect (0x00222438)
+// on pTerrainEffectEmitters (gp-15816, 0x00331b28), the particles
+// (terraineffect.h). The image calls all four with no test. A NULL seam skips
+// the call -- a collision makes no sound and no sparks -- and CreateSample's
+// skipped answer is NULL, which is also what the sound hands back when it has
+// no voice to give.
 extern struct CollisionSample *(*gCollisionSoundCreateSampleFn)(Collision *c);
 extern void (*gCollisionSoundReleaseSampleFn)(Collision *c);
 extern void (*gCollisionSoundPlayScrapeFn)(Collision *c);

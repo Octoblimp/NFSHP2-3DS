@@ -1,5 +1,6 @@
 // eEnvMap's views and cameras -- see eenvmap.h.
 
+#include "edition.h"
 #include "eenvmap.h"
 
 #include <math.h>
@@ -128,6 +129,7 @@ static void back_row(EnvMapRefSample *row, const EnvMapRefSample *e,
     }
 }
 
+// The directions each cube face is sampled in, a 6 by 6 grid a face.
 void create_ref_sample_table(void)
 {
     EnvMapRefSample (*T)[ENVMAP_SAMPLE_SIDE][ENVMAP_SAMPLE_SIDE] =
@@ -304,11 +306,17 @@ void eenvmap_update_cameras(const bVector3 *pos, const bVector3 *target)
             && gTrackFlowGameFlow->current == BGF_IN_FRONTEND);
     mode = (uint32_t)(eGetCurrentViewMode() - 1) < 2u ? 0 : 1;
     // The port's own: in a race always a face a frame, by retail's schedule
-    // for its other view modes, where retail draws three (TASKS 46). Each
-    // face is then up to six frames old.
+    // for its other view modes, where retail draws three. Each face is then
+    // up to six frames old.
     if (set)
         mode = 1;
+#if NFS_O3DS
+    // The Old 3DS edition: a face every other frame, on those the mirror is
+    // not drawn on (trackview_draw_mirror).
+    active = kSchedule[mode][(eFrameCounter >> 1) % kScheduleFrames[mode]];
+#else
     active = kSchedule[mode][eFrameCounter % kScheduleFrames[mode]];
+#endif
 
     // Retail's loop does each face whole, the look-at, hack_man_matrix at
     // face 2 and the camera; a camera here needs hack_man_matrix as the
@@ -321,7 +329,8 @@ void eenvmap_update_cameras(const bVector3 *pos, const bVector3 *target)
         axis[i].x = axis[i].y = axis[i].z = axis[i].pad = 0.0f;
         if (view == NULL)
             continue;
-        view->Active = active[i] != 0;
+        view->Active = active[i] != 0
+                       && (!NFS_O3DS || !set || (eFrameCounter & 1) == 0);
         if (view->pCamera == NULL)
             continue;
         eMulVector3(&up, &turn, &kFaceUp[set][i]);

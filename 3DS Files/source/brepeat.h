@@ -2,15 +2,14 @@
 // numbered channels, written while a race is captured and read back, in
 // the same order, when it is replayed (retail 0x001eb050 .. 0x001eb6a8).
 //
-// The replay records every frame's timestep and pad events on it, so a
-// replay is the race run again on the same inputs (TASKS 72).
+// The replay records every frame's timestep and pad events on it, so a replay
+// is the race run again on the same inputs.
 //
-// One allocation holds the header, NumChannels channels of 36 bytes, and
-// the stream after them. Every location is in bits from the start of the
+// One allocation holds the header, NumChannels channels of 36 bytes, and the
+// stream after them. Every location is in bits from the start of the
 // allocation, and the stream starts at HeaderSize * 8. Bits go in least
-// significant first, into each byte from its bit 0 up, so the stream is
-// the PS2's bit for bit and the disc's attract-mode replays (TASKS 72h)
-// read back here.
+// significant first, into each byte from its bit 0 up, so the stream is the
+// PS2's bit for bit and the disc's attract-mode replays read back here.
 //
 // An item is the channel in 4 bits, a repeat count in the channel's
 // RepeatSize bits, then the value in the caller's bit count. The same

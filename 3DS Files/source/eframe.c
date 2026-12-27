@@ -28,6 +28,7 @@ void eAllocateFrameMallocBuffers(uint32_t size)
     FrameMallocAllocNum = 0;
 }
 
+// Frees the two frame buffers of scratch memory.
 void eFreeFrameMallocBuffers(void)
 {
     bFree(FrameMemoryBuffer[0]);

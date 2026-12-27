@@ -37,10 +37,9 @@
 //   SingleP1OrP2, both                  0x002077e0, 0x00207810
 //   PlayerSingleP1OrP2                  0x00207840
 //
-// SplitTimeSpeech (0x00207268) is empty and Race::Update's call to it is
-// not ported. The conversions are speechconv.h's. RE-5 (14-10c);
-// docs/formats/race-speech.md has the decode, and
-// tools/racespeech_check.py runs retail's code against this.
+// SplitTimeSpeech (0x00207268) is empty and Race::Update's call to it is not
+// ported. The conversions are speechconv.h's. docs/formats/race-speech.md has
+// the decode, and tools/racespeech_check.py runs retail's code against this.
 
 #ifndef RACESPEECH_H
 #define RACESPEECH_H

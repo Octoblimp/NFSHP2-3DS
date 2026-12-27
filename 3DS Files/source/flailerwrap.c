@@ -1,4 +1,4 @@
-// flailerwrap -- see flailerwrap.h. Slice RE-2c.
+// flailerwrap -- see flailerwrap.h.
 
 #include "flailerwrap.h"
 

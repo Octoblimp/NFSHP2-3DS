@@ -64,6 +64,7 @@
 // ------------------------------------------ the globals trackflow.c reads
 
 int32_t                eDisableFixUpTables;
+int32_t                PlayerNetLocal = -1;   // player.c's: no wireless race
 TopologyTree           TheTopologyTree;
 TrackPathManager       TheTrackPathManager;
 RaceParameters         TheRaceParameters;

@@ -28,11 +28,10 @@ int32_t AllCarsAvailableInCarSelectScreen;
 static BCarSel* g_m;
 
 // The players choosing at this console: Fred.NumPlayerCars, whose 2 is
-// retail's two pads and the two-player car select. A Local Wireless race
-// has 2 too, for its consoles (main.c's lobbyStarted and the setup's
-// Players), but one player a console, on "Select Car": its car select is
-// the one-player one (TASKS 67), with that screen's thumbnails, camera,
-// orbit, nebula, help and logos.
+// retail's two pads and the two-player car select. A Local Wireless race has
+// 2 too, for its consoles (main.c's lobbyStarted and the setup's Players),
+// but one player a console, on "Select Car": its car select is the one-player
+// one, with that screen's thumbnails, camera, orbit, nebula, help and logos.
 static int32_t consolePlayers(void)
 {
     const BCarSelHooks* h = g_m ? &g_m->hooks : NULL;
@@ -339,6 +338,7 @@ static void listAppend(bNode* list, bNode* n)
 // a's key gains 1 when it sorts after b, so equal names keep their order.
 static const BCarSelHooks* s_sortHooks;
 
+// Orders two cars for the selector: the available ones first.
 static int32_t carListSort(bNode* na, bNode* nb)
 {
     const VisibleCar* a = (const VisibleCar*)na;
@@ -362,7 +362,7 @@ static int32_t carListSort(bNode* na, bNode* nb)
     return !(kb < ka);
 }
 
-// The constructor (0x001944e8).
+// Lists the cars a player can see, with how many are unlocked (0x001944e8).
 void bcarsel_set_init(VisibleCarSet* s, const BCarSelHooks* h,
                       FrontendPlayerInfo* player, int copsOnly)
 {
@@ -525,7 +525,8 @@ static void fadeInit(BCarSelFade* f, uint32_t screen, uint32_t group)
     }
 }
 
-// SetAlphaScale (0x002484c0).
+// Shows every object in the group at `s` of its own alpha (SetAlphaScale,
+// 0x002484c0).
 static void fadeScale(BCarSelFade* f, float s)
 {
     int32_t n, i;
@@ -589,7 +590,7 @@ static void slideSetup(BCarSelSlide* a, float start, float end)
     slidePlace(a, ee_trunc_w(s->val), a->savedY);
 }
 
-// The constructor (0x00248568).
+// Sets up a group's slide, remembering where it was (0x00248568).
 static void slideInit(BCarSelSlide* a, uint32_t screen, uint32_t group,
                       uint32_t master, float start, float end, float duration)
 {
@@ -619,6 +620,7 @@ static void slideRestore(BCarSelSlide* a)
 
 // ------------------------------------------------- the unlock popup
 
+// Sets up the "how to unlock" box, shown.
 static void unlockInit(BCarSelUnlock* u, uint32_t screen)
 {
     memset(u, 0, sizeof(*u));
@@ -677,6 +679,7 @@ static void unlockSetCar(CarSelector* c, VisibleCar* car, int flag)
     u->start = RealTimer;
 }
 
+// Moves the unlock box's slide and fade along.
 static void unlockTick(BCarSelUnlock* u)
 {
     float t    = (float)(RealTimer - u->start) * 0.00025f;
@@ -694,6 +697,7 @@ static void unlockTick(BCarSelUnlock* u)
         unlockShow(u);
 }
 
+// Writes how a locked car is unlocked into the box.
 static void unlockRender(CarSelector* c)
 {
     const BCarSelHooks* h = c->hooks;
@@ -707,6 +711,7 @@ static void unlockRender(CarSelector* c)
                                    OBJ_UNLOCK_RECT, u->blurb, 1.0f);
 }
 
+// A button hides or shows the unlock box of a locked car.
 static void unlockJoy(CarSelector* c, int32_t ev, uint8_t pressed)
 {
     BCarSelUnlock* u = &c->unlock;
@@ -1006,7 +1011,8 @@ static const int32_t kHelpOrbitSingle[]  = {802004, 802005, 802008, 0};
 static const int32_t kHelpOrbitChamp[]   = {802010, 802011, 802014, 0};
 static const int32_t kHelpOrbit[]        = {800023, 800024, 800027, 0};
 
-// AdjustHelpMessage (0x00196698).
+// Picks the help line for the game type and the mode the screen is in
+// (AdjustHelpMessage, 0x00196698).
 static void adjustHelp(CarSelector* c)
 {
     const BCarSelHooks* h   = c->hooks;
@@ -1040,6 +1046,7 @@ static void closeSwatches(CarSelector* c)
         flailer_set_visibility(c->screen, c->swatchHash[i], 0);
 }
 
+// Makes the current car's colour swatches.
 static void setupSwatches(CarSelector* c)
 {
     VisibleCar* car = cur(c);
@@ -1166,7 +1173,8 @@ static void updateThumbnails(CarSelector* c)
     }
 }
 
-// UpdateFadeGroups (0x001977a8).
+// Fades the panels between choosing a car and orbiting it (UpdateFadeGroups,
+// 0x001977a8).
 static void updateFadeGroups(CarSelector* c)
 {
     float s = c->shownMode * 3.0f;
@@ -1398,7 +1406,8 @@ static void updateNebula(CarSelector* c)
     }
 }
 
-// Tick (0x00196d58).
+// One frame of a selector: the car loaded, faded in, turned and drawn (Tick,
+// 0x00196d58).
 static void selTick(CarSelector* c)
 {
     const BCarSelHooks* h = c->hooks;
@@ -1508,6 +1517,7 @@ static void selJoyHandlers(CarSelector* c, int add)
     }
 }
 
+// Sets a selector up for a player: the cars, the camera and the panels.
 static void selInit(CarSelector* c, const BCarSelHooks* h, int32_t port,
                     int twoPlayer, int32_t playerNum, uint32_t screen,
                     const VisibleCarSet* set, int32_t points)
@@ -1595,7 +1605,7 @@ static void selInit(CarSelector* c, const BCarSelHooks* h, int32_t port,
           (int)c->set.unlocked, cti(cur(c)->type)->CarTypeName);
 }
 
-// The destructor (0x001957d0).
+// Takes a selector down and stops its effects (0x001957d0).
 static void selDestroy(CarSelector* c)
 {
     const BCarSelHooks* h = c->hooks;
@@ -1639,7 +1649,8 @@ static void selDestroy(CarSelector* c)
 
 static int maybeContinue(void);
 
-// ScreenCallback (0x00197390).
+// A selector's messages: picking a car, its colour and its gearbox, and
+// orbiting it (ScreenCallback, 0x00197390).
 static void selCallback(CarSelector* c, BScreenMessage msg,
                         BScreenCallbackData* data)
 {
@@ -1759,7 +1770,8 @@ static SelectCarScreen* screenNew(void)
     return &s_screen;
 }
 
-// ActivateCarSelector (0x00198518).
+// Opens the selector of the player the message is for (ActivateCarSelector,
+// 0x00198518).
 static void screenActivate(SelectCarScreen* p, BScreenCallbackData* data)
 {
     const BCarSelHooks*  h = &g_m->hooks;
@@ -1781,7 +1793,8 @@ static void screenActivate(SelectCarScreen* p, BScreenCallbackData* data)
     p->count++;
 }
 
-// DeactivateCarSelector (0x00198640).
+// Closes the selector of the player the message is for
+// (DeactivateCarSelector, 0x00198640).
 static void screenDeactivate(SelectCarScreen* p, BScreenCallbackData* data)
 {
     int idx = 0;
@@ -1839,7 +1852,8 @@ static int screenAllReady(SelectCarScreen* p)
     return 1;
 }
 
-// MaybeContinueToNextScreen (0x00198b00).
+// Goes on to the next screen, or the race, once every player has picked
+// (MaybeContinueToNextScreen, 0x00198b00).
 static int maybeContinue(void)
 {
     const BCarSelHooks* h = &g_m->hooks;

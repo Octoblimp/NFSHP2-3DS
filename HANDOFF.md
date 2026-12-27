@@ -29499,3 +29499,86 @@ you see. Only fix anything you notice that's an actual problem."
   as tools/ and docs/zdir_names_retail.txt). Rebuilding with
   build_packer.py replaces that folder, so commit it again after a
   rebuild. The release and its tag were left as they were.
+
+## Session 159 -- the Old 3DS edition
+
+- **The ask** (2026-12-25): an Old 3DS CIA from the same source, both
+  editions built by default, the .3dsx New 3DS only, and wireless between
+  the two. One source folder with a compile flag; two folders would drift
+  apart, and lockstep needs both to be the same game. What differs, the
+  memory split and the keys: `docs/formats/old3ds-mode.md`.
+- **Found on the way, in both editions**: a wireless race could pause for
+  everyone with no START pressed. Port 1's pad is new at GO and its type
+  takes 32 readings, and a race in progress pauses for a port with no
+  controller; player 2 skipping the pre-race first was enough. Fixed by
+  `lockSettlePort` (`main.c`), at GO on every console. The loading
+  patience is 90 s, from 30.
+- **The dials in wireless, both editions** (the user saw it in a shot):
+  `LoadHudTextures` loaded the car's gauge pictures only for a race of one
+  player car, so a wireless race drew needles and no dial. It asks for the
+  shown player's now. `trackflow_check` 0 differ.
+- **`WL_VERSION` is 3**, so v1.0.6 and older do not meet this build.
+- **Azahar, Old 3DS copy at 30% clock**: see the table in the format doc.
+- **The first test on hardware crashed** (an Old 3DS and an Old 3DS XL):
+  the HOME Menu, not the game, for want of 13 MB in the 96 MB mode. It is
+  80 MB now, with the memory divided again (`old3ds-mode.md`, "Memory").
+- **Two wireless splits fixed, both editions**: a drawn shadow and the
+  tunnel echo moved a car's ground record, and a ground polygon's plane
+  was rounded by whoever asked first (`netstep.md`).
+- `carrender_check` differs in 11,977 lines, and did the same on 9a32065:
+  the harness is older than the drivers.
+- **It runs on a real Old 3DS XL** (80 MB, a tester's log and video, track
+  11): median 12.7 FPS in the race, no texture missing. Two reports:
+  - The mirror black above the road: both editions, the dome was past the
+    mirror's far plane. Fixed (`sky-sun.md`), seen in Azahar in both.
+  - Textures that flash with black bars: **not found**. Stepping through
+    the video showed only the bust scene's own letterbox and the car
+    blinking after it. A time in the video is needed.
+  - The GPU hand-over took 13 ms a frame; core 1's limit is 5% now
+    (`old3ds-mode.md`, "Core 1"). Only hardware can show the gain.
+- **Second log from the Old 3DS XL (2026-12-26)**: hand-over 0.23 ms, race
+  median 14.9 FPS from 11.9, mirror confirmed fixed. Changed for the rest:
+  - Crash sounds late: played by the wall's clock now, this edition only.
+  - Menus slow: the panel movie's core 1 share is 30%, from 80.
+  - A flash before races and on pause: **cause not found**. 14 s of a pause
+    in Azahar had none, `GPULog` on or off. Both logs had `GPULog 1`, so
+    its timing frames are off in this edition; if the flash stays, it was
+    not them.
+- **Third log (2026-12-26), beside one from a New 2DS XL**: wireless passed
+  on hardware, the Old 3DS hosting and joining.
+  - The flash: **found**, the HUD's colour stages left over the scene on
+    frames with no reflection and no mirror (`old3ds-mode.md`). The entry
+    above that says Azahar had none was wrong: the check was too coarse.
+  - The panel's movie was 7 pictures a second on core 1; it decodes on core
+    0 now. Azahar's menus hold 59.8 FPS with it; its speed on a real
+    console is not measured.
+  - Not touched: about 1 s on entering a menu (New: 0.07 to 0.36), Select
+    Car at 39.8 FPS (New: 59.8), the intro movie at 15 FPS (New: 30 up).
+  - The tester again, still on the build before the fix: the shadows go on
+    and off and the textures turn flat for a moment. That fits it. The new
+    build in Azahar: 79 frames of the opening shots and 58 captures of a
+    race with the mirror up have no flicker.
+- The tester's retest of the 2026-12-26 12:20 build passed: "Its all
+  fixed". The user gave the go for v1.0.7, after a comment pass.
+
+## Session 160 -- the comments, and v1.0.7
+
+- **The comments** say what a thing is and what it is for, in a line or
+  two. The history (dates, tasks, steps, who asked) is out of
+  `3DS Files/source`, `tools`, the Makefile and the two `.rsf` files, and
+  stays in TASKS.md and here. 566 functions that had no words at their
+  definition or in a header have a line.
+- **No code changed**: with the comments stripped, all 647 source files
+  match the ones before the pass, and both editions' code and data come
+  out of the build byte for byte the same.
+- A comment can be a test's marker: the checkers' mutations quote source
+  text. Two quoted comments that were reworded (`carsound_check`,
+  `cartypeinfo_check`) and follow them now.
+- **All 224 checkers ran** on it. `lockhash_check` did not link since
+  this edition (`lockhash.c` reads five more globals); its harness has
+  them now and it passes. These fail on v1.0.6's source just the same:
+  `bsnd`, `carrender`, `selcam` and `stomper` differ from retail, and
+  `bumpercam`, `loadertable`, `trackcarcam` and `trackflycam` do not
+  link.
+- **v1.0.7** is the first release with `NFSHP2-O3DS.cia`. `WL_VERSION` is
+  3, so it does not race v1.0.6 or older. The Packer is v1.0.6's.

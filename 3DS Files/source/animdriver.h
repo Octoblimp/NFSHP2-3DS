@@ -1,6 +1,6 @@
 // animdriver -- retail's AnimatedDriver.obj (0x001a8f50 .. 0x001aa6c8) and
 // Car's two methods that make and free one (0x00133488, 0x001334f0): the
-// drivers in the cars (TASKS 83b).
+// drivers in the cars.
 //
 // Every car but traffic gets a driver when its CarRenderInfo is made: the
 // body type of the car's character (CharacterInfo's BodyTypeName) names

@@ -318,13 +318,12 @@ extern int32_t        PlayerNumPlayers;
 extern struct Player *PlayerPlayersByNumber[2];
 extern struct Player *PlayerPlayersByIndex[2];
 
-// The port's (TASKS 37d). A wireless race runs both players on every
-// console, the same race, and each console shows only its own, as a race
-// of one shows its player: the view, the mirror, the HUD and the sound.
-// PlayerNetLocal is that player's number, 0 or 1, or -1 to show every
-// player, as retail does. Where only what is shown reads a count of
-// players, PLAYER_SHOWN_COUNT stands in for it, and player_shown(i) for
-// PlayerPlayersByIndex[i].
+// The port's. A wireless race runs both players on every console, the same
+// race, and each console shows only its own, as a race of one shows its
+// player: the view, the mirror, the HUD and the sound. PlayerNetLocal is that
+// player's number, 0 or 1, or -1 to show every player, as retail does. Where
+// only what is shown reads a count of players, PLAYER_SHOWN_COUNT stands in
+// for it, and player_shown(i) for PlayerPlayersByIndex[i].
 extern int32_t PlayerNetLocal;
 #define PLAYER_SHOWN_COUNT(n) (PlayerNetLocal >= 0 ? 1 : (n))
 #define PLAYER_NUM_SHOWN()    PLAYER_SHOWN_COUNT(PlayerNumPlayers)
@@ -349,13 +348,13 @@ static inline int player_catchup_allowed(const struct Player *p, float f)
     return a->nSlots == a->nSamples && f < p->fMaxSpeedRatio;
 }
 
-// Player::DoSnapshot, 0x00175db0, in playersnap.c (TASKS 72d). Section
-// "Player": the finish time and animation length, the zone, its credits
-// and timers, the glue count, the speed average and its watch, the
-// trouble watch, the driving controls, the NIS indices, callback and
-// parameter, the NIS manager's section, the wrong-way, look-back and
-// muffle flags, and fFreezeZoneDelayTimer. A restore puts the input mode
-// back to 0 (SetInputMode) before the last.
+// Player::DoSnapshot, 0x00175db0, in playersnap.c. Section "Player": the
+// finish time and animation length, the zone, its credits and timers, the
+// glue count, the speed average and its watch, the trouble watch, the driving
+// controls, the NIS indices, callback and parameter, the NIS manager's
+// section, the wrong-way, look-back and muffle flags, and
+// fFreezeZoneDelayTimer. A restore puts the input mode back to 0
+// (SetInputMode) before the last.
 struct ReplaySnapshot;
 void player_do_snapshot(struct Player *p, struct ReplaySnapshot *s);
 

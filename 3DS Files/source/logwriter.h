@@ -1,10 +1,9 @@
 // logwriter -- nfshp2_debug.txt, written by a thread of its own.
 //
-// Every line used to go to the SD card as it was logged, flushed, from the
-// main loop. On a New 3DS XL (2026-10-05) the race's once-a-second lines
-// cost that second's frame 50-60 ms, and while the card was slow 150-240
-// ms, and once 1.2 s: the hitches the user felt, each one a log line. An
-// emulator writes them in no time, so Azahar never showed it.
+// A line written to the SD card as it is logged, flushed, from the main loop,
+// costs a New 3DS XL's frame 50-60 ms, and 150-240 ms while the card is slow:
+// a hitch for each log line. An emulator writes them in no time, so Azahar
+// never shows it.
 //
 // Now a line is copied into a ring and the writer thread puts it on the
 // card and flushes, on a core of its own where there is one. The main
@@ -12,14 +11,10 @@
 // never makes it. The file still has every line, in order; what the card
 // has not got yet when the app is killed is the last moment's.
 //
-// The writer gathers two seconds of lines at a time and writes whole
-// 512-byte sectors, the part-sector tail held for the next batch (five
-// seconds at most), through a 32 KB FILE buffer. And only when
-// sdmc:/nfshp2_config.txt says "DebugLog 1": main.c opens no log otherwise
-// (configitems.h). The 2026-10-11 device crashes (Process9, an Arm9 data
-// abort) were first blamed on the log's writes; they went on with no log,
-// and the Luma dump has Process9 reading the cop speech's ENGLISHDAT.PCK,
-// 1 KB at 0x094B2400, when its own cluster lookup came back NULL.
+// The writer gathers two seconds of lines at a time and writes whole 512-byte
+// sectors, the part-sector tail held for the next batch (five seconds at
+// most), through a 32 KB FILE buffer. And only when sdmc:/nfshp2_config.txt
+// says "DebugLog 1": main.c opens no log otherwise (configitems.h).
 
 #ifndef LOGWRITER_H
 #define LOGWRITER_H

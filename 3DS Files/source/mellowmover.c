@@ -779,6 +779,7 @@ void mellowmover_initialize_state_from_car(MellowMover *mm)
     ((PhysicsVoidFn)e->fn)(vt_this(&mm->Vehicle, e));
 }
 
+// Copies the simple body's motion into the car's state.
 void mellowmover_update_car(MellowMover *mm, float dt)
 {
     CarState *cs = mm->State;

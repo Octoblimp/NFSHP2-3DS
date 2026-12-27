@@ -1,11 +1,10 @@
-# Boots NFSHP2-3DS.3dsx in Azahar and walks the Challenge screen and the
-# four race setups it leads to (TASKS 37b-1, bsetup.c): World Racing,
-# Challenge, then Setup with each race type in turn -- Single Race,
-# Knockout, Lap Knockout, Free Run -- stepping the first rows of each and
-# going back, and last A on Free Run Setup, which goes to car select. It
-# captures each screen and reports the flow's lines. The capture and key
-# methods are run_azahar_test.ps1's; see its header for why each is the
-# way it is.
+# Boots NFSHP2-3DS.3dsx in Azahar and walks the Challenge screen and the four
+# race setups it leads to (bsetup.c): World Racing, Challenge, then Setup with
+# each race type in turn -- Single Race, Knockout, Lap Knockout, Free Run --
+# stepping the first rows of each and going back, and last A on Free Run Setup,
+# which goes to car select. It captures each screen and reports the flow's
+# lines. The capture and key methods are run_azahar_test.ps1's; see its header
+# for why each is the way it is.
 #
 # sdmc:/nfshp2_config.txt must not set SkipFE: the run needs the frontend.
 #

@@ -23,6 +23,7 @@ static const uint8_t kNoState[16];
 
 enum { GROUP_RANK, GROUP_TIME, GROUP_KO, GROUP_TOURNAMENT, GROUP_NONE };
 
+// Which kind of saved state an event's type has.
 static int group(const RaceEvent *ev)
 {
     switch (ev->nType) {
@@ -509,6 +510,7 @@ int32_t raceevent_calc_starting_positions(RaceEvent *ev)
     return 0;
 }
 
+// Whether the event has another race to run.
 int32_t raceevent_is_there_another_race(const RaceEvent *ev)
 {
     int32_t i, n = 0;
@@ -581,6 +583,7 @@ int32_t raceevent_get_old_status(const RaceEvent *ev)
     return raceevent_get_status_of(ev, ev->aOldState);
 }
 
+// Clears an event's saved state.
 void raceevent_reset_state(RaceEvent *ev)
 {
     if (ev->pState == NULL)
@@ -640,6 +643,7 @@ int32_t raceevent_any_reward_earned(const RaceEvent *ev)
     return 0;
 }
 
+// Whether the player has won the event.
 int32_t raceevent_user_won(const RaceEvent *ev)
 {
     const uint8_t *s;

@@ -1,9 +1,9 @@
-// playercop -- Be A Cop's player cop (12m-1): tPlayerCop's Think
-// (0x0022d5c8), ChangeChaseTarget (0x0022d700) and SelectCarToChase
-// (0x0022d898), from retail's cop.obj, and the horn's
-// tCopManager::BeACopToggleSirenAndLights (0x002289b8), copmgr.obj's.
-// With them the manager's BeACopThink (0x00227f30, 12m-2): Be A Cop's
-// clock and its end, the dispatch's call, and the wrecked cars.
+// playercop -- Be A Cop's player cop: tPlayerCop's Think (0x0022d5c8),
+// ChangeChaseTarget (0x0022d700) and SelectCarToChase (0x0022d898), from
+// retail's cop.obj, and the horn's tCopManager::BeACopToggleSirenAndLights
+// (0x002289b8), copmgr.obj's. With them the manager's BeACopThink
+// (0x00227f30): Be A Cop's clock and its end, the dispatch's call, and the
+// wrecked cars.
 //
 // The player's car is the cop's. The horn picks the speeder to chase: the
 // nearest car ahead within 175 m (or any within 20 m), the last two picks

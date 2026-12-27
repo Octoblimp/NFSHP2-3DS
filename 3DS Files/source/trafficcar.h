@@ -85,9 +85,9 @@ void trafficcar_destroy(TrafficCar *m, int32_t flags);
 // 0x00167af8. One frame; see docs/formats/traffic-car.md. Returns dt.
 float trafficcar_move(TrafficCar *m, float dt);
 
-// DoSnapshot, 0x00167a60, section "TrafficCar" (TASKS 72d): Position's
-// eight bytes as they are, Angle, Speed, Pitch and Roll, then CarMover's,
-// which does nothing.
+// DoSnapshot, 0x00167a60, section "TrafficCar": Position's eight bytes as
+// they are, Angle, Speed, Pitch and Roll, then CarMover's, which does
+// nothing.
 struct ReplaySnapshot;
 void trafficcar_do_snapshot(TrafficCar *m, struct ReplaySnapshot *s);
 

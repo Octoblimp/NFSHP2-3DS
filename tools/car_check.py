@@ -1,25 +1,22 @@
-"""Cross-check 3DS Files/source/car.c against a model of Car, slices one to three.
+"""Cross-check 3DS Files/source/car.c against a model of Car.
 
-Car is the hub of task 25 -- eighty methods, 22876 bytes, a 2016-byte
-record -- and it is not the physics. The simulation lives in the movers
-that `SetMovementMode` constructs; Car owns the state they write into and
-hands everything else off. Thirty-four of the eighty make no call outside
-the class at all.
+Car is the hub of the car systems (eighty methods, 22876 bytes, a 2016-byte
+record), and it is not the physics. The simulation lives in the movers that
+`SetMovementMode` constructs; Car owns the state they write into and hands
+everything else off. Thirty-four of the eighty make no call outside the class
+at all.
 
-Slice one is the seventeen of those that also need no vtable: the three
-empty ones, the blinking, the two effect gates, the debug checksum, the
-two wheel aggregates, the forward acceleration, the horn request, the
-wiper window and the borrowed steering angle -- and Car::WorldToCar.
-Slice two is the vtable seam, the nine dispatchers, three borrowed
-fields, the draft and the static initialiser, which is run in mipsemu
-rather than read. Slice three is seven methods that call out into code
-ported already: where the other cars are, the post-collision yaw boost,
-IsDrifting, and ComputeFakeRPM with its smooth<float>. What is left and
-what each piece waits on is listed at the bottom of car.c, and the
-write-up is docs/formats/car.md.
+Checked here: the methods that call nothing outside the class (the three empty
+ones, the blinking, the two effect gates, the debug checksum, the two wheel
+aggregates, the forward acceleration, the horn request, the wiper window and
+the borrowed steering angle) and Car::WorldToCar; the vtable seam with its nine
+dispatchers, three borrowed fields, the draft and the static initialiser, which
+is run in mipsemu rather than read; and seven methods that call out: where the
+other cars are, the post-collision yaw boost, IsDrifting, and ComputeFakeRPM
+with its smooth<float>. The write-up is docs/formats/car.md.
 
-Six things in slice one are easy to transcribe wrongly, and none of them
-shows in the shape of the code:
+Six things in the plain methods are easy to transcribe wrongly, and none of
+them shows in the shape of the code:
 
 **GetWheelTraction pairs the diagonals, not the axles.** 0x001330e0 adds
 916 to 928 and 920 to 924 -- WheelTractionUsage[0] with [3] and [1] with
@@ -87,12 +84,12 @@ import graph_check as GR
 ROOT = Path(__file__).resolve().parent.parent
 NL = chr(10)
 
-# Slice one's only call out of the class is Car::WorldToCar's tail call
-# into CarState, so the CarState slice and the four files under it come
-# along. Slice two adds the registry, the World pointer, and the Graph and
-# Table the draft looks its answer up in. None of those is under test here
-# -- each has its own checker -- but linking the real ones rather than
-# stubbing them is what makes the fixtures mean anything.
+# The plain methods' only call out of the class is Car::WorldToCar's tail call
+# into CarState, so CarState and the four files under it come along. The
+# dispatchers add the registry, the World pointer, and the Graph and Table the
+# draft looks its answer up in. None of those is under test here, as each has
+# its own checker, but linking the real ones rather than stubbing them is what
+# makes the fixtures mean anything.
 SOURCES = [
     "tools/src/car_test.c",
     "3DS Files/source/car.c",
@@ -198,10 +195,10 @@ def i32(v):
 
 
 def trunc_w(x):
-    """cvt.w.s on the R5900: truncate toward zero, saturate by the sign of
-    the source. Character for character camera_check.py's, which the camera
-    slice wrote first; see the note above car_trunc_w in car.c for why the
-    negative threshold can be spelled either way."""
+    """cvt.w.s on the R5900: truncate toward zero, saturate by the sign of the
+    source. Character for character camera_check.py's; see the note above
+    car_trunc_w in car.c for why the negative threshold can be spelled either
+    way."""
     if x != x:
         return 0
     if x >= 2147483648.0:
@@ -634,9 +631,9 @@ def model():
     # -- the forwarder ------------------------------------------------------
     #
     # `Car::WorldToCar` is `j CarState::WorldToCar; addiu a0,a0,64`, so the
-    # only thing it can get wrong is the 64. The transform itself is the
-    # CarState slice's and is reused from its model rather than restated
-    # here -- restating it would test this file against itself.
+    # only thing it can get wrong is the 64. The transform itself is CarState's
+    # and is reused from its model rather than restated here -- restating it
+    # would test this file against itself.
     #
     # MatrixValid is printed alongside the answer because it is what makes
     # the *offset* observable: GetTransformMatrix sets it on the CarState it
@@ -674,7 +671,7 @@ def model():
     return list(OUT)
 
 
-# ================================================================ slice two
+# ================================================================ the vtable seam
 #
 # Everything below reads the image three ways: gp-relative constants by
 # word, instruction immediates by decoding the instruction at a listed
@@ -780,9 +777,8 @@ def sym(name):
     return SYM[name][0]
 
 
-# The car sounds' tables are retail's in the port (carsound.h, step 14-3):
-# carsound.c installs them there, so the demo's addresses would name no
-# table.
+# The car sounds' tables are retail's in the port (carsound.h): carsound.c
+# installs them there, so the demo's addresses would name no table.
 RETAIL_VT = {
     "_vt$12BaseCarSound": 0x002b4968,
     "_vt$18BasePlayerCarSound": 0x002b4920,
@@ -980,9 +976,9 @@ def model_slice2():
     base = rnd(at(256, 9))
     p("sizeof CarCollisionBody", rnd(base + (336 - 256) + 4 * 0 + SLACK))
     p("off CarBody pCar", base)
-    # The demo's lw v0,260(v1) in GetLastPenetrationTime; retail's
-    # (0x00135190) loads 264 and its GetPostCollisionYawControlBoost
-    # (0x00135eb8) 268, the demo's 264, with a new stamp at 260 (TASKS 73).
+    # The demo's lw v0,260(v1) in GetLastPenetrationTime; retail's (0x00135190)
+    # loads 264 and its GetPostCollisionYawControlBoost (0x00135eb8) 268, the
+    # demo's 264, with a new stamp at 260.
     assert imm(0x001334e8, OP_LW) == 260
     assert rimm(0x00135198, OP_LW) == 264 and rimm(0x00135ec4, OP_LW) == 268
     p("off CarBody LastCollision", base + PTR)
@@ -1335,7 +1331,7 @@ def model_slice2():
 
 
 
-# ============================================================== slice three
+# ============================================================== the methods that call out
 #
 # Seven methods that call out of the class, each into a model another
 # checker already holds: CarState's WorldToCar and GetYaw (carstate_check),
@@ -2099,7 +2095,7 @@ MUTATIONS = [
      "uint16_t car_get_steering(Car *c)" + NL + "{" + NL +
      "    return (uint16_t)(int16_t)c->pCarDriver->Steering;"),
 
-    # ============================================================ slice two
+    # ============================================================ the vtable seam
 
     # -- the static initialiser ---------------------------------------------
     ("sinit-knee-2", CC,
@@ -2494,7 +2490,7 @@ MUTATIONS = [
     ("vt-slot-per-word", VTH,
      "#define VT_SLOT(S) ((S) / 8)",
      "#define VT_SLOT(S) ((S) / 4)"),
-    # -- slice three: where the other cars are ------------------------------
+    # -- where the other cars are ------------------------------
     ("left-le", CC,
      "    return (local.x < 0.0f) ? 1 : 0;",
      "    return (local.x <= 0.0f) ? 1 : 0;"),
@@ -2586,7 +2582,7 @@ MUTATIONS = [
      "    d.y = other->State.Position.y - c->State.Position.y;",
      "    d.y = other->State.Position.y - c->State.GeometryPosition.y;"),
 
-    # -- slice three: the yaw -----------------------------------------------
+    # -- the yaw -----------------------------------------------
     ("yaw-no-zero-sentinel", CC,
      "    if (stamp == 0 || stamp == 0x7fffffffu)",
      "    if (stamp == 0x7fffffffu)"),
@@ -2633,7 +2629,7 @@ MUTATIONS = [
      "#define CAR_DRIFT_YAW    0.13f",
      "#define CAR_DRIFT_YAW    0.14f"),
 
-    # -- slice three: the fake engine ---------------------------------------
+    # -- the fake engine ---------------------------------------
     ("smooth-hi-le", CC,
      "    if (hi < target)" + NL + "        return hi;",
      "    if (hi <= target)" + NL + "        return hi;"),
@@ -2800,7 +2796,7 @@ EQUIVALENT = {
     # who "fixes" the signedness here changes nothing.
     "steering-signed":
         "a uint16_t round-tripped through int16_t is the identity",
-    # -- slice two ----------------------------------------------------------
+    # -- the vtable seam ----------------------------------------------------------
     "sinit-graph-first":
         "graph_init stores the array's address and count and reads nothing "
         "in the array, so building the Graph before the stores fill it "
@@ -2829,7 +2825,7 @@ EQUIVALENT = {
     "sum-test-inside-if":
         "the test on c's pass sees the sum the previous test already let "
         "through, or 0 when c is first",
-    # -- slice three --------------------------------------------------------
+    # -- the methods that call out --------------------------------------------------------
     # Negation is exact and IEEE rounding is symmetric in sign, so the
     # product of a negated factor and the negated product are one word.
     "rel-across-neg-product":

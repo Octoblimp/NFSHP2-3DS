@@ -236,6 +236,11 @@ void uirender_override_texture(UIRenderer* r, uint32_t hash, C3D_Tex* tex,
 // bundle has keeps its slot.
 void uirender_forget_texture(UIRenderer* r, uint32_t hash);
 
+// Frees every texture of the bundles' own, the fonts' sheets too, and leaves
+// the caller's (uirender_override_texture). What is drawn again uploads
+// again. The GPU must be done with the last frame.
+void uirender_drop_textures(UIRenderer* r);
+
 // SwapTextureInfoNames for the UI's textures: from now on a lookup of `a`
 // finds the art `b` had, and the reverse. The same call again undoes it.
 void uirender_swap_textures(UIRenderer* r, uint32_t a, uint32_t b);

@@ -1,4 +1,4 @@
-// replaymgr -- ReplayManager's methods, from retail's Replay.obj (TASKS 72f).
+// replaymgr -- ReplayManager's methods, from retail's Replay.obj.
 //
 // The manager records a race and plays it back. From the beginning of time
 // (the TICK at RACING) every frame's pad events go into a bRepeat log of
@@ -27,13 +27,12 @@
 
 #include "replay.h"
 
-// TheDemoModeReplay's words the manager reaches (0x002f0960): its
-// ActiveFlag (+0) is trackflow.h's DemoModeReplayActiveFlag; the log a demo
-// replay hands to the manager and back (+52, a p32 handle) and its
-// snapshots (+56, a bTList) are these. DemoModeReplay's constructor
-// (0x0013ee08) makes the list empty; here two zero words are the list
-// before that, and the first use makes it empty. TASKS 72h ports the
-// class around them.
+// TheDemoModeReplay's words the manager reaches (0x002f0960): its ActiveFlag
+// (+0) is trackflow.h's DemoModeReplayActiveFlag; the log a demo replay hands
+// to the manager and back (+52, a p32 handle) and its snapshots (+56, a
+// bTList) are these. DemoModeReplay's constructor (0x0013ee08) makes the list
+// empty; here two zero words are the list before that, and the first use
+// makes it empty. demomode.c has the class around them.
 extern uint32_t DemoModeReplay_pRepeat;          // 0x002f0994
 extern uint32_t DemoModeReplay_SnapshotList[2];  // 0x002f0998
 
@@ -47,10 +46,9 @@ extern int32_t ChecksumSnapshotTimes[4];
 // does nothing.
 extern void (*gReplayHandleSpecialEventFn)(const ReplaySpecialEventInfo *e);
 
-// DemoModeReplay::Service (0x0013f500) on TheDemoModeReplay, given whether
-// a snapshot was taken this loop: a tweaker's tool that records the
-// attract mode's replays, and does nothing in a game (TASKS 72h). NULL
-// does nothing.
+// DemoModeReplay::Service (0x0013f500) on TheDemoModeReplay, given whether a
+// snapshot was taken this loop: a tweaker's tool that records the attract
+// mode's replays, and does nothing in a game. NULL does nothing.
 extern void (*gDemoModeReplayServiceFn)(int32_t snapshot_this_loop);
 
 // 0x0013d448, on bMalloc(REPLAY_MANAGER_SIZE). Both lists empty, the

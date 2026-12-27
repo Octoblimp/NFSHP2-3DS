@@ -585,9 +585,9 @@ int32_t player_request_zone(struct Player *p, int32_t zone, int32_t force,
     return r;
 }
 
-// copmanager.c's roadblock pointer snapshot (TASKS 72c) calls this; nothing
-// here takes a snapshot, and replay.c is not linked because its
-// RegisterInterestingEvent is the stand-in below.
+// copmanager.c's roadblock pointer snapshot calls this; nothing here takes a
+// snapshot, and replay.c is not linked because its RegisterInterestingEvent is
+// the stand-in below.
 void ReplaySnapshot_MoveData(ReplaySnapshot *s, void *p, int32_t stored,
                              int32_t size, int32_t is_signed)
 {
@@ -854,7 +854,7 @@ tPlayerCop *tplayercop_construct(tPlayerCop *c, struct Car *car, int32_t n)
     return NULL;
 }
 
-// The manager's SpawnSpeedTraps (12j-1), which copmanager_check checks.
+// The manager's SpawnSpeedTraps, which copmanager_check checks.
 void race_calculate_split_time(Race *r, Timer *out, struct RacingCar *a,
                                struct RacingCar *b)
 {

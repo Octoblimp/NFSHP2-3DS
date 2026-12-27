@@ -16,9 +16,9 @@
 // 640 bytes, type#2160: CarDriver's 560 and twenty-six fields after it.
 // The vptr is CarDriver's, at 556.
 //
-// DoSnapshot (0x001390b8) is the replay's, since TASKS 72c. Its
-// fourteen calls into classes other tasks own go through the seams at the
-// bottom of this header; see docs/formats/real-driver.md.
+// DoSnapshot (0x001390b8) is the replay's. Its fourteen calls into classes
+// other tasks own go through the seams at the bottom of this header; see
+// docs/formats/real-driver.md.
 
 #ifndef REALDRIVER_H
 #define REALDRIVER_H
@@ -288,9 +288,9 @@ extern void (*gReplayRegisterInterestingEventFn)(struct ReplayManager *rm,
 
 // Player::RerouteJoyEvent (retail's 0x001788b8), IsAllowedToReset
 // (0x00181e98) and PlayerSelectedReset (0x00182208); main.c binds
-// playerinput.h's and playernis.h's (TASKS 73). Player::IsNisPlaying
-// (0x00176520), which retail's NitroAvailable asks first; main.c binds
-// playerhud.h's, and NULL is "no NIS", as the demo's had no test.
+// playerinput.h's and playernis.h's. Player::IsNisPlaying (0x00176520), which
+// retail's NitroAvailable asks first; main.c binds playerhud.h's, and NULL is
+// "no NIS", as the demo's had no test.
 extern void    (*gPlayerRerouteJoyEventFn)(struct Player *p, JoystickPort port,
                                            JoyEvent ev, uint8_t value);
 extern int32_t (*gPlayerIsAllowedToResetFn)(struct Player *p);

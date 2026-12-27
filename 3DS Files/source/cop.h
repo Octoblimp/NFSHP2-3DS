@@ -1,15 +1,11 @@
 // cop -- the cops themselves: tCop, tPlayerCop and tAICop, retail's
 // cop.obj (0x0022d3f8 on).
 //
-// tCop (copmanager.h) is the base: the pursuit, the car, the cop's number
-// and its logic states. tPlayerCop is Be A Cop's, on the player's own car.
-// tAICop makes its own car, a CopDriver drives it, and Think moves it
-// through the logic states. So far the constructors and destructors, the
-// small setters, the zone permissions, DisableMyCar, the drive target,
-// tAICop::Think with its transitions, and the limbo, disabled, guard,
-// radar-trap, roadblock and patrol logic are ported; the chases' logic is
-// step 12's later slices (docs/formats/cops.md). The DoSnapshots are the
-// replay's, in copsnap.c (TASKS 72e-2).
+// tCop (copmanager.h) is the base: the pursuit, the car, the cop's number and
+// its logic states. tPlayerCop is Be A Cop's, on the player's own car. tAICop
+// makes its own car, a CopDriver drives it, and Think moves it through the
+// logic states. docs/formats/cops.md has the detail. The DoSnapshots are the
+// replay's, in copsnap.c.
 
 #ifndef COP_H
 #define COP_H
@@ -110,13 +106,13 @@ void  taicop_delete(void *p);
 void taicop_clear_pursuit(tAICop *c);
 void taicop_clear_speed_trap(tAICop *c);
 
-// The replay's DoSnapshots (TASKS 72e-2, copsnap.c). tCop's (0x0022d440),
-// which both call first: the car, the pursuit (cleared when the pursuit
-// no longer holds the cop or has gone, in every mode) and the four logic
-// states' bytes. tPlayerCop's (0x0022d7e8), slot 32: the two previous
-// selections with their timers, and the light. tAICop's (0x0022dd20),
-// slot 32: the radar trap (which gets the cop back on a restore), the
-// roadblock, the timers, the offsets and RouteInfo.
+// The replay's DoSnapshots (copsnap.c). tCop's (0x0022d440), which both call
+// first: the car, the pursuit (cleared when the pursuit no longer holds the
+// cop or has gone, in every mode) and the four logic states' bytes.
+// tPlayerCop's (0x0022d7e8), slot 32: the two previous selections with their
+// timers, and the light. tAICop's (0x0022dd20), slot 32: the radar trap
+// (which gets the cop back on a restore), the roadblock, the timers, the
+// offsets and RouteInfo.
 struct ReplaySnapshot;
 void tcop_do_snapshot(tCop *c, struct ReplaySnapshot *s);
 void tplayercop_do_snapshot(tPlayerCop *c, struct ReplaySnapshot *s);
@@ -277,8 +273,8 @@ void  taicop_do_caught_speeder_logic(tAICop *c);
 void  taicop_return_to_patrol(tAICop *c);
 float taicop_get_best_flank_side(tAICop *c, struct Car *ch);
 
-// tPlayerCop::Think (0x0022d5c8), Be A Cop's: main.c binds playercop.h's
-// (12m-1). NULL does nothing.
+// tPlayerCop::Think (0x0022d5c8), Be A Cop's: main.c binds playercop.h's.
+// NULL does nothing.
 extern void (*gPlayerCopThinkFn)(tPlayerCop *c);
 
 // The cops' cooperation zones. InitZonePermissionTable (0x0022f770)
@@ -296,10 +292,9 @@ int32_t get_zone_from_sub_state(eLogicSubState s, float side);
 extern float fCopMassTable[3];
 
 // tPursuit::RemoveCopFromPursuit (0x0022c740) and RemovePrimarySpeaker
-// (0x0022c990) are not ported yet, NULL until they are, and each aborts
-// where retail would call it. CarDamage's wreck-everything (0x001b5bc8:
-// all 32 parts by 1.0, then RethinkDamage) is cardamage.c's
-// cardamage_wreck, which main.c binds (task 51).
+// (0x0022c990) are seams, and each aborts if it is reached unset. CarDamage's
+// wreck-everything (0x001b5bc8: all 32 parts by 1.0, then RethinkDamage) is
+// cardamage.c's cardamage_wreck, which main.c binds.
 extern void (*gPursuitRemoveCopFromPursuitFn)(tPursuit *p, tCop *c);
 extern void (*gPursuitRemovePrimarySpeakerFn)(tPursuit *p, int32_t b);
 extern void (*gCarDamageWreckFn)(void *damage);

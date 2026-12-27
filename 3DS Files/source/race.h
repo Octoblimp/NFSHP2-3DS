@@ -7,10 +7,10 @@
 // Race's methods are racecore.c's and RaceParameters' raceparams.c's; this
 // file keeps the two accessors everything else uses.
 //
-// RaceCoordinator (144 bytes, type#4165) is task 26's as well: the state
-// machine above the race, from the flyby to the replays and the demos.
-// A car's collision body asks it which state it is in, so this declares
-// the state, the pointer and the one method, and leaves it incomplete too.
+// RaceCoordinator (144 bytes, type#4165) is the state machine above the race,
+// from the flyby to the replays and the demos; racecoord.h has it whole. A
+// car's collision body asks it which state it is in, so this declares the
+// state, the pointer and the one method, and leaves it incomplete.
 
 #ifndef RACE_H
 #define RACE_H

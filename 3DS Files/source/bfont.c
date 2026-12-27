@@ -7,6 +7,7 @@
 #define GLYPH_SIZE 32
 #define KERN_SIZE  8
 
+// Reads one glyph's record.
 static void read_glyph(const uint8_t* g, BGlyph* out)
 {
     out->id         = bchunk_u16(g + 0);

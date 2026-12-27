@@ -3,12 +3,11 @@
 // screens the End Game Menu's View Lap Times goes to.
 //
 // Best Lap Times and Best Total Times (8 bytes each, endgame.h's classes)
-// list the five records (highscore.h) for the race's track, direction,
-// the first racing car's class and, for the totals, the lap count. Each
-// row that has a time shows its place, its driver's name, its car and
-// the time; the rest are hidden. A row this race set is in its player's
-// colour. The first one also says who is in line for the record speech
-// (RE-5's), once per list.
+// list the five records (highscore.h) for the race's track, direction, the
+// first racing car's class and, for the totals, the lap count. Each row that
+// has a time shows its place, its driver's name, its car and the time; the
+// rest are hidden. A row this race set is in its player's colour. The first
+// one also says who is in line for the record speech, once per list.
 //
 // Lap Times 1P and Lap Times 2P (LapTimesDisplay, 4 bytes) list each
 // player's laps, up to nine, the best one in the lap-record colour. A lap
@@ -27,7 +26,7 @@
 //   BestTotalTimes::~BestTotalTimes       0x001e2370
 //   BestLapTimes::~BestLapTimes           0x001e2388
 //
-// Slice RE-3. docs/formats/best-times.md has the decode.
+// docs/formats/best-times.md has the decode.
 
 #ifndef ENDTIMES_H
 #define ENDTIMES_H
@@ -94,9 +93,9 @@ void lap_times_display_callback(struct BGameFlow *gf, BScreenMessage msg,
 // (endresults.c's, through end_game_print_timer). Each one below does
 // nothing when NULL.
 
-// The record speech, RE-5's: PostGameLapRecord (0x00207298) and
-// PostGameTimeRecord (0x00207330), with the player, the record's place
-// from 0 and the row of TransientStats the speech reads.
+// The record speech: PostGameLapRecord (0x00207298) and PostGameTimeRecord
+// (0x00207330), with the player, the record's place from 0 and the row of
+// TransientStats the speech reads.
 extern void (*gPostGameLapRecordFn)(int32_t player, int32_t place,
                                     TransientStatsElement *row);
 extern void (*gPostGameTimeRecordFn)(int32_t player, int32_t place,

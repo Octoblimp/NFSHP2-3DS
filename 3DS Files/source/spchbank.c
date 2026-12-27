@@ -49,6 +49,7 @@ int32_t spchi_get_free_bank(void)
     return -1;
 }
 
+// The loaded speech bank with an id, or -1.
 int32_t spchi_find_bank(uint32_t id)
 {
     int32_t i;
@@ -67,6 +68,7 @@ int32_t spchi_find_bank(uint32_t id)
     return -1;
 }
 
+// The loaded speech bank with an id and a sub id, or -1.
 int32_t spchi_find_sub_bank(uint32_t id, uint32_t sub)
 {
     int32_t i;
@@ -86,6 +88,7 @@ int32_t spchi_find_sub_bank(uint32_t id, uint32_t sub)
     return -1;
 }
 
+// Whether a bank has an entry of that number.
 int32_t spchi_test_sub_bank_bounds(int32_t handle, uint32_t v)
 {
     uint32_t n;

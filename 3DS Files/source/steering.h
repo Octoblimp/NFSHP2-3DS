@@ -50,9 +50,9 @@
 #define STEERING_IMAGE_HALF_PI  1.57079649f      // 0x3fc90fdc
 
 // _vt$8Steering at 0x00299018 and _vt$24TwoWheelAckermanSteering at
-// 0x00298ff8, both built as `lui 0x002a ; addiu -286xx`. Nothing in
-// either class reads them; they are kept so the transcript can watch
-// them being written and so a later dispatching slice has the values.
+// 0x00298ff8, both built as `lui 0x002a ; addiu -286xx`. Nothing in either
+// class reads them; they are kept so the transcript can watch them being
+// written and so the values are on record.
 #define STEERING_VTABLE        0x00299018u
 #define ACKERMAN_VTABLE        0x00298ff8u
 

@@ -70,6 +70,8 @@ const uint8_t* bchunk_find_deep(const uint8_t* buf, size_t off, size_t len,
     return NULL;
 }
 
+// Visits each chunk in a buffer, going into the containers the visitor asks
+// for.
 static bool walk_rec(const uint8_t* buf, size_t off, size_t len, int depth,
                      BChunkVisitor visit, void* user)
 {

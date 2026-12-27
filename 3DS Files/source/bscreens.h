@@ -148,16 +148,12 @@ typedef struct {
                          int treeType);
 } BScreensHooks;
 
-// How long each screen takes to leave used to be a constant here, worked
-// out by hand from the groups FRONTB.BUN defines: 0.25s on Cops On, 0.20s
-// on Cops Off, 0.40s on Options. It is no longer written down anywhere,
-// because banim's tSlideOutAnimation asks the bundle which
-// MENUITEM_i_GROUPs exist and takes the longest of their durations --
-// SplineBaseDuration + i * SplineDeltaDuration, both 0.05f (gp-15932,
-// gp-15928). The three numbers now come out rather than going in, which is
-// the whole reason to have ported the kit. What they come out as with no
-// animation hooks installed is zero, and a zero-length exit finishes on the
-// first tick.
+// How long each screen takes to leave is not a constant here: banim's
+// tSlideOutAnimation asks the bundle which MENUITEM_i_GROUPs exist and takes
+// the longest of their durations, SplineBaseDuration + i *
+// SplineDeltaDuration, both 0.05f (gp-15932, gp-15928). That gives 0.25 s on
+// Cops On, 0.20 s on Cops Off and 0.40 s on Options. With no animation hooks
+// installed it is zero, and a zero-length exit finishes on the first tick.
 
 // The object each screen's Callback news on SCREEN_ACTIVATE and deletes on
 // SCREEN_UNACTIVATE, cut down to the fields anything outside the animation

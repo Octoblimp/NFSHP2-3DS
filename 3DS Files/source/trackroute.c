@@ -226,7 +226,7 @@ TrackRoutePoint *troute_add_point(TrackRoute *r, const bVector2 *pos,
     return p;
 }
 
-// 0x001b7858.
+// The route's next or previous point, or NULL at its end (0x001b7858).
 TrackRoutePoint *troute_get_relative_point(TrackRoute *r, TrackRoutePoint *p,
                                            int forward)
 {
@@ -879,7 +879,7 @@ int track_routes_loader(const uint8_t *chunk)
     return 0;
 }
 
-// 0x001b8ec8.
+// Lets go of the routes or signposts as their chunk unloads (0x001b8ec8).
 int track_routes_unloader(const uint8_t *chunk)
 {
     uint32_t type = bchunk_u32(chunk);

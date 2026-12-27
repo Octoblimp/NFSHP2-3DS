@@ -603,6 +603,7 @@ void aicarcontroller_clear_sticky_decisions(AICarController *c)
         c->aStickyDecisions[i] &= ~1u;
 }
 
+// Has the driver steer at a point straight ahead of the car.
 void aicarcontroller_steer_straight_ahead(AICarController *c)
 {
     // 0x00192848.
@@ -1880,6 +1881,7 @@ DrivingLocation *aicarcontroller_get_current_driving_location(
 
 // ------------------------------------------------------------ the replay
 
+// Saves or restores the controller for a replay snapshot.
 void aicarcontroller_do_snapshot(AICarController *c, ReplaySnapshot *s)
 {
     // 0x00190438.

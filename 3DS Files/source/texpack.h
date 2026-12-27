@@ -156,11 +156,11 @@ bool texpack_chain_tiled(const TexPack* tp, const TexInfo* ti, int base,
 //
 // Every texel decodes to RGBA8888, but most textures need less of it: one
 // whose texels are all opaque needs no alpha, and one whose texels are all
-// gray needs one colour. texpack_format() picks the smallest of four
-// PICA200 formats that holds the texels exactly, and the chain is stored in
-// it. The levels made for the chain are 2x2 means, which keep a texture
-// opaque and gray. On the disc this is a fifth off a track's textures and a
-// quarter off the cars' (2026-10-08), with nothing different on screen.
+// gray needs one colour. texpack_format() picks the smallest of four PICA200
+// formats that holds the texels exactly, and the chain is stored in it. The
+// levels made for the chain are 2x2 means, which keep a texture opaque and
+// gray. On the disc this is a fifth off a track's textures and a quarter off
+// the cars', with nothing different on screen.
 //
 // Opaque is a decoded alpha of 254 or 255, the PS2's 0x7f or 0x80 doubled:
 // most of the disc's opaque art has 0x7f. Without an alpha channel the
@@ -169,14 +169,19 @@ typedef enum {
     TEXPACK_FMT_RGBA8,          // GPU_RGBA8: a texel is (a, b, g, r)
     TEXPACK_FMT_RGB8,           // GPU_RGB8: (b, g, r), alpha 255
     TEXPACK_FMT_LA8,            // GPU_LA8: (a, l), red, green and blue l
-    TEXPACK_FMT_L8              // GPU_L8: (l), alpha 255
+    TEXPACK_FMT_L8,             // GPU_L8: (l), alpha 255
+    // The Old 3DS edition's, which do not hold the texels exactly: a
+    // little-endian halfword each, red highest (texpack_format_16).
+    TEXPACK_FMT_RGB565,         // GPU_RGB565: alpha 255
+    TEXPACK_FMT_RGBA5551,       // GPU_RGBA5551
+    TEXPACK_FMT_RGBA4           // GPU_RGBA4
 } TexPackFormat;
 
 static inline uint32_t texpack_format_bytes(TexPackFormat f)
 {
     return f == TEXPACK_FMT_RGBA8 ? 4u
          : f == TEXPACK_FMT_RGB8  ? 3u
-         : f == TEXPACK_FMT_LA8   ? 2u : 1u;
+         : f == TEXPACK_FMT_L8    ? 1u : 2u;
 }
 
 // Texel i of a level stored in format f, as the PICA200 reads it: one word,
@@ -197,6 +202,26 @@ static inline uint32_t texpack_texel_get(const uint8_t* lvl, uint32_t i,
     case TEXPACK_FMT_LA8:
         l = p[1];
         return p[0] | (l << 8) | (l << 16) | (l << 24);
+    case TEXPACK_FMT_RGB565: {
+        uint32_t v = p[0] | ((uint32_t)p[1] << 8);
+        uint32_t r = v >> 11, g = (v >> 5) & 63u, b = v & 31u;
+
+        return 0xffu | ((b << 3 | b >> 2) << 8) | ((g << 2 | g >> 4) << 16)
+             | ((r << 3 | r >> 2) << 24);
+    }
+    case TEXPACK_FMT_RGBA5551: {
+        uint32_t v = p[0] | ((uint32_t)p[1] << 8);
+        uint32_t r = v >> 11, g = (v >> 6) & 31u, b = (v >> 1) & 31u;
+
+        return (v & 1u ? 0xffu : 0u) | ((b << 3 | b >> 2) << 8)
+             | ((g << 3 | g >> 2) << 16) | ((r << 3 | r >> 2) << 24);
+    }
+    case TEXPACK_FMT_RGBA4: {
+        uint32_t v = p[0] | ((uint32_t)p[1] << 8);
+
+        return (v & 15u) * 17u | (((v >> 4) & 15u) * 17u << 8)
+             | (((v >> 8) & 15u) * 17u << 16) | ((v >> 12) * 17u << 24);
+    }
     default:
         l = p[0];
         return 0xffu | (l << 8) | (l << 16) | (l << 24);
@@ -204,6 +229,12 @@ static inline uint32_t texpack_texel_get(const uint8_t* lvl, uint32_t i,
 }
 
 // And its store: the word's red is a gray format's l.
+static inline uint32_t texpack_round(uint32_t c, uint32_t max)
+{
+    return ((c & 0xffu) * max + 127u) / 255u;
+}
+
+// Writes one texel in the given format.
 static inline void texpack_texel_put(uint8_t* lvl, uint32_t i,
                                      TexPackFormat f, uint32_t t)
 {
@@ -225,6 +256,24 @@ static inline void texpack_texel_put(uint8_t* lvl, uint32_t i,
         p[0] = (uint8_t)t;
         p[1] = (uint8_t)(t >> 24);
         break;
+    case TEXPACK_FMT_RGB565:
+    case TEXPACK_FMT_RGBA5551:
+    case TEXPACK_FMT_RGBA4: {
+        uint32_t r = t >> 24, g = t >> 16, b = t >> 8, v;
+
+        if (f == TEXPACK_FMT_RGB565)
+            v = texpack_round(r, 31) << 11 | texpack_round(g, 63) << 5
+              | texpack_round(b, 31);
+        else if (f == TEXPACK_FMT_RGBA5551)
+            v = texpack_round(r, 31) << 11 | texpack_round(g, 31) << 6
+              | texpack_round(b, 31) << 1 | texpack_round(t, 1);
+        else
+            v = texpack_round(r, 15) << 12 | texpack_round(g, 15) << 8
+              | texpack_round(b, 15) << 4 | texpack_round(t, 15);
+        p[0] = (uint8_t)v;
+        p[1] = (uint8_t)(v >> 8);
+        break;
+    }
     default:
         p[0] = (uint8_t)(t >> 24);
         break;
@@ -240,6 +289,12 @@ TexPackFormat texpack_format_levels(const TexPack* tp, const TexInfo* ti,
 
 // The format for the chain from `base`: the disc's levels it takes.
 TexPackFormat texpack_format(const TexPack* tp, const TexInfo* ti, int base);
+
+// The Old 3DS edition's: texpack_format()'s where that is two bytes a texel
+// or fewer, else the 16-bit one that loses least. RGB565 with no alpha,
+// RGBA5551 where every alpha is 0 or full (a cut-out), else RGBA4.
+TexPackFormat texpack_format_16(const TexPack* tp, const TexInfo* ti,
+                                int base);
 
 // The bytes the chain from `base` takes in format f, or 0.
 size_t texpack_chain_bytes(const TexInfo* ti, int base, TexPackFormat f);
@@ -289,6 +344,13 @@ bool texpack_upload_retouched(const TexPack* tp, const TexInfo* ti, int level,
 // texpack_upload() takes, the decoded level.
 bool texpack_upload_chain_as(const TexPack* tp, const TexInfo* ti, int base,
                              TexPackFormat f, C3D_Tex* out);
+
+// As texpack_upload_chain_as(), without the chain's first `drop` levels, 1
+// or 2: the texture is half the size each way, or a quarter, for one whose
+// disc has no smaller level to start from. False too where the chain has no
+// more levels than that.
+bool texpack_upload_drop_as(const TexPack* tp, const TexInfo* ti, int base,
+                            TexPackFormat f, int drop, C3D_Tex* out);
 
 // The GPU done with the last frame and any copy. Outside a frame only.
 void texpack_gpu_idle(void);

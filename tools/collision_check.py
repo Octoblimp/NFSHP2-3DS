@@ -12,12 +12,11 @@ runs the functions out of retail's SLES_507.31 (retail_model.RetailEmu),
 the harness (tools/src/collision_test.c) runs the port, both walk the same
 script, and the two transcripts are diffed.
 
-The check ran on the demo's NFSHP2.ELF until step 8m-4b. Retail made the
-record 112 bytes, its last sixteen the direction of the last impulse near a
-player, and changed InitCollision, the constructor and AddImpulse for it
-and GetTerrainType for the 144-byte TerrainTypeInfo; so the port took
-retail's and the check moved wholly onto the retail image, whose own
-TerrainTypeInfoTable is the one terraintypetab.c carries.
+The check runs on the retail image. Retail made the record 112 bytes, its last
+sixteen the direction of the last impulse near a player, and changed
+InitCollision, the constructor and AddImpulse for it and GetTerrainType for the
+144-byte TerrainTypeInfo. The image's own TerrainTypeInfoTable is the one
+terraintypetab.c carries.
 
 The pool is the image's own bNewSlotPool, bOMalloc and bFree against
 bslotpool.c, each handed a block the script owns; so a slot label (Cn) is

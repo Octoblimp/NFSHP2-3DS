@@ -16,6 +16,7 @@
 #include "eview.h"
 #include "hudtex.h"
 #include "physcomp.h"
+#include "player.h"
 #include "racecoord.h"
 #include "rain.h"
 #include "resource.h"
@@ -131,6 +132,7 @@ static void load_hud_texture(uint32_t *hash, void (*done)(intptr_t))
 
 // ------------------------------------------------- loading, the common part
 
+// Starts loading what every race needs.
 void BeginGameFlowLoadingTrackCommon(void)
 {
     ResourceFile *rf;
@@ -235,12 +237,15 @@ void LoadHudTextures(void (*done)(intptr_t))
     // for the call.
     uint32_t speedo, shadow, third, tach, gauge;
 
-    if (RaceParametersNumPlayerCars == 1) {
-        DriverInfo *di = race_parameters_get_driver_info_by_driver_number(0);
+    // A wireless race has two player cars and each console shows its own
+    // (player.h, PlayerNetLocal), so it loads that one's, as a race of one.
+    if (PLAYER_SHOWN_COUNT(RaceParametersNumPlayerCars) == 1) {
+        int32_t own = PlayerNetLocal == 1 ? 1 : 0;
+        DriverInfo *di = race_parameters_get_driver_info_by_driver_number(own);
 
         // Driver 0 knocked out of the event: driver 1's gauges.
         if (di == NULL || di->EliminatedRank > 0)
-            di = race_parameters_get_driver_info_by_driver_number(1);
+            di = race_parameters_get_driver_info_by_driver_number(1 - own);
         if (di != NULL && di->EliminatedRank <= 0) {
             tLoadableHudTextures t;
 
@@ -348,6 +353,7 @@ void trackflow_go_racing(void)
     change_game_flow(BGF_RACING);
 }
 
+// Once the track's files are in, sets the world up for it.
 void EndGameFlowLoadingTrackSpecific(void)
 {
     // `sw zero,-24944(gp)` ahead of the jal: the tables the track's
@@ -393,6 +399,7 @@ void EndGameFlowLoadingTrackSpecific(void)
 
 // --------------------------------------------------------------- unloading
 
+// Takes the race down and starts unloading the track's files.
 void BeginGameFlowUnloadingTrackSpecific(void)
 {
     void *file;
@@ -471,6 +478,7 @@ void BeginGameFlowUnloadingTrackSpecific(void)
     }
 }
 
+// Unloads what every race needs.
 void BeginGameFlowUnloadingTrackCommon(void)
 {
     void *file;

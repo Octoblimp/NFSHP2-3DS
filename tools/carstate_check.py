@@ -1,10 +1,10 @@
 """Cross-check 3DS Files/source/carstate.c against a model of CarState.obj.
 
-CarState.obj (0x001b6170..0x001b6f60) is the car's state record and the
-sixteen functions that maintain it: where the car is, how fast, which way it
-points, what each wheel is doing, and the cached car-to-world basis that
-everything reading the car goes through. It is the seam the rest of the car
-systems meet at, which is why it is the first piece of task 25.
+CarState.obj (0x001b6170..0x001b6f60) is the car's state record and the sixteen
+functions that maintain it: where the car is, how fast, which way it points,
+what each wheel is doing, and the cached car-to-world basis that everything
+reading the car goes through. It is the seam the rest of the car systems meet
+at.
 
 This model is written from the disassembly and from the .mdebug layout, not
 from the C. The float layer is imported from bvector_check, the sin/cos/atan

@@ -25,12 +25,11 @@
 // World Racing, Hot Pursuit, Menu, Menu/Racing, Always).
 //
 // Retail's B on either page writes the page's copy into Fred and, with
-// autosave on and anything changed, saves on the Autosave screen. The
-// port's Audio Options asks instead, with autosave on or off (the save
-// prompt, the user's word of 2026-10-13), against Fred's options as they
-// were when the player came in from Options, JukeBox's changes included:
-// Yes saves there, No puts the options back and applies them, B stays.
-// JukeBox's B goes back to Audio Options without asking.
+// autosave on and anything changed, saves on the Autosave screen. The port's
+// Audio Options asks instead, with autosave on or off, against Fred's options
+// as they were when the player came in from Options, JukeBox's changes
+// included: Yes saves there, No puts the options back and applies them, B
+// stays. JukeBox's B goes back to Audio Options without asking.
 // docs/formats/audio-options.md.
 
 // FlailerScreenConfig's hashes.

@@ -1,4 +1,4 @@
-// raceovermsg -- see raceovermsg.h. Slice RE-2c.
+// raceovermsg -- see raceovermsg.h.
 
 #include "raceovermsg.h"
 

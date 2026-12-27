@@ -591,10 +591,9 @@ class Exit(object):
 
 # -------------------------------------------------------------------- bSin
 
-# This file used to carry its own five-term series. bmath_check.py now has
-# the same one, written from the same listing at 0x00241df8 and mutation-
-# tested against 3DS Files/source/bmath.c, so there is no reason to keep two
-# Python copies that can drift apart.
+# The five-term series is bmath_check.py's, written from the same listing at
+# 0x00241df8 and mutation- tested against 3DS Files/source/bmath.c, so there is
+# one Python copy of it.
 from bmath_check import bSinF as bsin                             # noqa: E402
 
 

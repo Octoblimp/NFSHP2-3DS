@@ -106,6 +106,7 @@ const float PsychoDriverSteerToPointSecondsAhead[5] = {
 #define PD_FILE_VELOCITY "Phsycho Velocity Pid"
 #define PD_POOL          16
 
+// Builds the steering's gain tables.
 void psychodriver_static_init(void)
 {
     // 0x00138d68, retail 0x0013ab68.
@@ -692,6 +693,7 @@ void psychodriver_set_steer_to_point(PsychoDriver *d, bVector2 *p)
 
 // ------------------------------------------------------------ the replay
 
+// Saves or restores the driver for a replay snapshot.
 void psychodriver_do_snapshot(PsychoDriver *d, ReplaySnapshot *s)
 {
     // 0x00139980.

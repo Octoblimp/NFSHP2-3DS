@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """Checks bGetTicker's scaling against the division it replaced.
 
-On the 3DS, bGetTicker (3DS Files/source/bticker.c) turns the ARM11's
-system tick into the EE's: t * 294912000 / 268111856, rounded down, in 32
-bits. TASKS 46 took its two 64-bit divisions out -- the ARM11 has no
-divide -- for a multiply by the reciprocal and one correction. This builds
-bticker.c on the host with tools/src/bticker_test.c, which runs the new
-function and the old division side by side over 106 million ticks, and
+On the 3DS, bGetTicker (3DS Files/source/bticker.c) turns the ARM11's system
+tick into the EE's: t * 294912000 / 268111856, rounded down, in 32 bits. The
+ARM11 has no divide, so it does this with a multiply by the reciprocal and one
+correction. This builds bticker.c on the host with tools/src/bticker_test.c,
+which runs it and the plain division side by side over 106 million ticks, and
 expects none to differ.
 
     python tools/bticker_check.py            the check

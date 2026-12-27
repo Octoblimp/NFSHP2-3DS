@@ -1,17 +1,17 @@
-# Runs TASKS 37a's link soak (wirelesstest.h) between 2 to 8 Azahar
-# instances in a room of their own, and reports what each one's log says.
+# Runs the link soak (wirelesstest.h) between 2 to 8 Azahar instances in a room
+# of their own, and reports what each one's log says.
 #
 # Azahar carries a game's local wireless over a multiplayer room, so this
-# starts azahar-room.exe on this machine and -Consoles copies of Azahar, A
-# to H, each in portable mode (a user folder beside its azahar.exe) so each
-# has its own card and its own console ID: a room refuses a second member
-# with the ID of one already in it, and the user's own Azahar folder is not
-# touched. Each copy's config is the user's qt-config.ini with the room's
-# address in it, and each card's nfshp2_config.txt says "WirelessTest 1"
-# (A hosts) or "2" (the rest join), "WirelessTestConsoles" and "DebugLog
-# 1". All boot the .3dsx, then each joins the room through Multiplayer >
-# Direct Connect to Room, driven with UI Automation; the soak retries its
-# hosting and its scans every 2 s, so it waits on the room.
+# starts azahar-room.exe on this machine and -Consoles copies of Azahar, A to
+# H, each in portable mode (a user folder beside its azahar.exe) so each has
+# its own card and its own console ID: a room refuses a second member with the
+# ID of one already in it, and your own Azahar folder is not touched. Each
+# copy's config is your qt-config.ini with the room's address in it, and each
+# card's nfshp2_config.txt says "WirelessTest 1" (A hosts) or "2" (the rest
+# join), "WirelessTestConsoles" and "DebugLog 1". All boot the .3dsx, then each
+# joins the room through Multiplayer > Direct Connect to Room, driven with UI
+# Automation; the soak retries its hosting and its scans every 2 s, so it waits
+# on the room.
 #
 # Usage:
 #   powershell -File tools/run_azahar_wireless.ps1
@@ -45,7 +45,7 @@ foreach ($f in @($azahar, $roomExe, $Target3dsx)) {
     if (-not (Test-Path $f)) { throw "not found: $f" }
 }
 
-# Emulators on battery run slow (38% speed unplugged, 2026-10-08).
+# Emulators on battery run slow (38% speed unplugged).
 $battery = Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue
 if ($battery -and $battery.BatteryStatus -eq 1) {
     throw "on battery: plug in before an Azahar run"

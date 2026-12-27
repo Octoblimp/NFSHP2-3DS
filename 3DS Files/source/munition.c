@@ -323,6 +323,7 @@ void munition_launch(Munition *m, const bMatrix4 *mat, const bVector3 *v)
     smokeable_activate_anchor_emitters(&m->Base);
 }
 
+// A matrix at the munition's place, not turned.
 void munition_get_flat_matrix(Munition *m, bMatrix4 *out)
 {
     const bVector3 *p;
@@ -474,6 +475,7 @@ void droppedspikes_on_lifetime_end(CollisionBody *b)
         droppedspikes_make_spike_belt(s);
 }
 
+// Moves dropped spikes; once they are to open, the munition is done.
 void droppedspikes_move(CollisionBody *b, float dt)
 {
     DroppedSpikes *s = (DroppedSpikes *)(void *)b;
@@ -868,6 +870,7 @@ static const VtEntry rocket_vt[SMOKEABLE_VT_ENTRIES] =
 // with the class's destructor.
 static VtEntry munition_system_vt[5][SMOKEABLE_SYSTEM_VT_ENTRIES];
 
+// Fills in a munition's vtable.
 static void install(int k, uint32_t main_image, const VtEntry *main_vt,
                     uint32_t system_image, VtFn dtor)
 {

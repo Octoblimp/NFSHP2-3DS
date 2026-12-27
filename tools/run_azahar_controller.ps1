@@ -1,13 +1,12 @@
-# Boots NFSHP2-3DS.3dsx in Azahar and walks Options' Controller (TASKS
-# 71d, joyconfig.h): the PreConfig page's one row, the Configuration page's
-# two tables, the racer's HUD put on Y, the cop's e-brake refused A (the
-# throttle would have no key), a wait stopped with START, X's defaults, the
-# save prompt stayed and answered No (the keys put back, checked on the way
-# in again) and Yes (settings.db and controls.bin written, controls.bin's
-# bytes checked), then a second boot that reads controls.bin back. The
-# capture and key methods are run_azahar_test.ps1's; see its header for
-# why each is the way it is. NFSHP2/SAVES/settings.db and controls.bin are
-# put back after.
+# Boots NFSHP2-3DS.3dsx in Azahar and walks Options' Controller (joyconfig.h):
+# the PreConfig page's one row, the Configuration page's two tables, the
+# racer's HUD put on Y, the cop's e-brake refused A (the throttle would have no
+# key), a wait stopped with START, X's defaults, the save prompt stayed and
+# answered No (the keys put back, checked on the way in again) and Yes
+# (settings.db and controls.bin written, controls.bin's bytes checked), then a
+# second boot that reads controls.bin back. The capture and key methods are
+# run_azahar_test.ps1's; see its header for why each is the way it is.
+# NFSHP2/SAVES/settings.db and controls.bin are put back after.
 #
 # Usage:
 #   powershell -File tools/run_azahar_controller.ps1

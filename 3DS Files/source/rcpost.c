@@ -1,5 +1,5 @@
-// rcpost -- the race coordinator's pause and post-race. Step 8g; rcpost.h
-// has the map and docs/formats/race-coordinator.md the decode.
+// rcpost -- the race coordinator's pause and post-race. rcpost.h has the map
+// and docs/formats/race-coordinator.md the decode.
 #include "rcpost.h"
 
 #include <stddef.h>
@@ -190,6 +190,7 @@ int32_t rc_state_pause_callback(RaceCoordinator *rc, RCMessage msg,
 
 // --------------------------------------------------------- RCSTATE_POSTRACE
 
+// Starts what follows a race: the cameras, the sound and the replay.
 static void post_race_activate(RaceCoordinator *rc)
 {
     struct ReplayManager *rm;

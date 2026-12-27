@@ -1,5 +1,5 @@
-// cartriggereffect -- retail's Car::TriggerEffect (0x0011e2b8, 720 bytes;
-// the demo's is 0x0011e328): a burst of a car's particles (TASKS 60).
+// cartriggereffect -- retail's Car::TriggerEffect (0x0011e2b8, 720 bytes; the
+// demo's is 0x0011e328): a burst of a car's particles.
 //
 // Car.obj does not hold it; it sits with the effect system's code, after
 // the car's render info. It is car.h's gCarTriggerEffectFn, which

@@ -55,9 +55,8 @@
 int32_t WorldTimer;
 int32_t WorldLoopCounter;
 
-// tPlayerCop's and tAICop's DoSnapshots, slot 32 of their tables
-// (copsnap.c, TASKS 72e-2, checked by tools/copsnap_check.py): in the
-// tables, never called here.
+// tPlayerCop's and tAICop's DoSnapshots, slot 32 of their tables (copsnap.c,
+// checked by tools/copsnap_check.py): in the tables, never called here.
 void tplayercop_do_snapshot(tPlayerCop *c, struct ReplaySnapshot *s)
 {
     (void)c;
@@ -494,7 +493,7 @@ int32_t is_point_in_poly(const bVector2 *p, const bVector2 *poly, int32_t n)
     return 0;
 }
 
-// The manager's SpawnSpeedTraps (12j-1), which copmanager_check checks.
+// The manager's SpawnSpeedTraps, which copmanager_check checks.
 void race_calculate_split_time(Race *r, Timer *out, struct RacingCar *a,
                                struct RacingCar *b)
 {

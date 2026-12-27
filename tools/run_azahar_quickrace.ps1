@@ -1,12 +1,11 @@
-# Boots NFSHP2-3DS.3dsx in Azahar and starts a race from the frontend, as
-# a player would (step 11g-2): the title, Hot Pursuit (or World Racing with
-# -CopsOff), and A on Quick Race, the Mode Select's first item. Retail's
-# StartQuickRace fills the race and calls StartRace, and the flow leaves
-# the frontend for the track. The run reports the race start's drivers, the
-# flow's states and the AI racers' lines from sdmc:/nfshp2_debug.txt, with
-# a shot every -ShotSeconds once the race is up. The capture and key
-# methods are run_azahar_test.ps1's; see its header for why each is the way
-# it is.
+# Boots NFSHP2-3DS.3dsx in Azahar and starts a race from the frontend, as a
+# player would: the title, Hot Pursuit (or World Racing with -CopsOff), and A
+# on Quick Race, the Mode Select's first item. Retail's StartQuickRace fills
+# the race and calls StartRace, and the flow leaves the frontend for the track.
+# The run reports the race start's drivers, the flow's states and the AI
+# racers' lines from sdmc:/nfshp2_debug.txt, with a shot every -ShotSeconds
+# once the race is up. The capture and key methods are run_azahar_test.ps1's;
+# see its header for why each is the way it is.
 #
 # sdmc:/nfshp2_config.txt must not set SkipFE: the run needs the frontend.
 #

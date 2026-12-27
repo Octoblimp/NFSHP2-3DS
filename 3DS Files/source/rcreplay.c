@@ -1,5 +1,5 @@
-// rcreplay -- the race coordinator's instant replay. TASKS 72g-3;
-// rcreplay.h has the map and docs/formats/replay.md the decode.
+// rcreplay -- the race coordinator's instant replay. rcreplay.h has the map
+// and docs/formats/replay.md the decode.
 #include "rcreplay.h"
 
 #include <stddef.h>

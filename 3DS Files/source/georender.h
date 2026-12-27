@@ -108,20 +108,19 @@ void georender_draw(const GeoMesh* mesh, const GeoTexture* textures,
 void georender_draw_mask(const GeoMesh* mesh, const GeoTexture* textures,
                          int numTextures, uint64_t mask);
 
-// A run of georender_draw_mask and georender_draw_lit calls with nothing
-// else drawn between them (step 13b-4): the models eModel::Render draws as
-// the cull hands them over. In a run georender sends only what changed
-// since its last draw. The program, the attributes and the uniforms that
-// change with the camera, the light and the fog go once; the cull mode
-// once; the model-view when it changes; a mesh's vertex buffer as the one
-// register of where it starts; the pass when the next batch's differs;
-// the combiner and the ST scale when they differ; and the texture when it
-// is another. The screen quads, the strips, the lit batches and the
-// envmap's fold set their own state, and the run's next draw sends its
-// whole state after them. Outside a
-// run every draw sends its whole state, as before. A batch draws the same
-// either way. A lit batch, or georender_set_light, _set_fog,
-// _set_depth_range or _set_zwrite, makes the run forget what it sent.
+// A run of georender_draw_mask and georender_draw_lit calls with nothing else
+// drawn between them: the models eModel::Render draws as the cull hands them
+// over. In a run georender sends only what changed since its last draw. The
+// program, the attributes and the uniforms that change with the camera, the
+// light and the fog go once; the cull mode once; the model-view when it
+// changes; a mesh's vertex buffer as the one register of where it starts; the
+// pass when the next batch's differs; the combiner and the ST scale when they
+// differ; and the texture when it is another. The screen quads, the strips,
+// the lit batches and the envmap's fold set their own state, and the run's
+// next draw sends its whole state after them. Outside a run every draw sends
+// its whole state, as before. A batch draws the same either way. A lit batch,
+// or georender_set_light, _set_fog, _set_depth_range or _set_zwrite, makes
+// the run forget what it sent.
 void georender_run_begin(void);
 void georender_run_end(void);
 
@@ -305,7 +304,7 @@ void georender_set_fog(const GeoFog* fog, uint32_t colour);
 // does. With a `depth` of 0 or more, the Z-buffer's, the
 // quad draws where that is GEQUAL to the buffer's; with -1, everywhere.
 // It never writes the depth. The vertices go into a ring on
-// the linear heap, which georender_quads_rewind starts again once the GPU
+// the linear heap, which georender_frame_begin starts again once the GPU
 // is done with the last frame, and which C3D_FrameEnd(0) flushes with the
 // rest of the heap. False when the ring is full or there is no texture.
 bool georender_draw_quad(const GeoRenderVertex v[4], const GeoTexture* gt,
@@ -329,7 +328,7 @@ bool georender_draw_hud_quad(const GeoRenderVertex v[4], const GeoTexture* gt,
 bool georender_draw_hud_quad_w(const GeoRenderVertex v[4],
                                const GeoTexture* gt, uint8_t blend,
                                bool alphaTest, float width, float height);
-void georender_quads_rewind(void);
+void georender_frame_begin(void);
 
 // ------------------------------------------------------- the depth of field
 
@@ -376,7 +375,7 @@ bool georender_draw_focus_blur(const GeoRenderVertex v[4]);
 // ------------------------------------------------------------- the strips
 
 // How many strip vertices a frame can draw, in a ring of their own that
-// georender_quads_rewind starts again with the quads'.
+// georender_frame_begin starts again with the quads'.
 #define GEO_STRIP_RING 8192
 
 // A strip eBeginStrip (retail 0x00110488) built: `n` vertices in a
@@ -391,7 +390,7 @@ bool georender_draw_strip(const GeoRenderVertex* v, int n,
 // ------------------------------------------------------------ the sprites
 
 // How many sprites a frame can draw, in a ring of their own that
-// georender_quads_rewind starts again with the quads': the effect system's
+// georender_frame_begin starts again with the quads': the effect system's
 // particle pool is 1000 (afxInit).
 #define GEO_SPRITE_RING 1000
 
@@ -409,8 +408,8 @@ bool georender_draw_sprites(const GeoRenderVertex* v, int n,
 // -------------------------------------------------------------- the skins
 
 // How many posed vertices a frame can hold, in a ring of their own that
-// georender_quads_rewind starts again with the quads': a driver's solid
-// is 903 to 2,749 of them (TASKS 83), and each car near enough draws one.
+// georender_frame_begin starts again with the quads': a driver's solid is 903
+// to 2,749 of them, and each car near enough draws one.
 #define GEO_SKIN_RING 16384
 
 // `n` vertices of the skin ring, which the GPU reads when the frame runs:

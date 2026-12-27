@@ -1,6 +1,6 @@
-// terraineffect -- retail's TerrainEffectEmitters (TASKS 60). See
-// terraineffect.h; the write-up is docs/formats/car-effects.md, the
-// cross-check tools/cartriggereffect_check.py.
+// terraineffect -- retail's TerrainEffectEmitters. See terraineffect.h; the
+// write-up is docs/formats/car-effects.md, the cross-check
+// tools/cartriggereffect_check.py.
 
 #include <stddef.h>
 #include <stdint.h>

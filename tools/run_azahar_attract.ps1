@@ -1,14 +1,12 @@
-# Boots NFSHP2-3DS.3dsx in Azahar and leaves the title screen alone, to
-# see attract mode (TASKS 72h-2b): half a minute at rest, and
-# ConsiderStartDemoMode finds no replay to launch ("DemoReplays 0", the
-# default), so StartDemoMode sets up the AI race: four AI cars and no
-# player for two minutes, in AI_DEMO_MODE with the Demo overlay. When it
-# times out the game goes back to the title. Then,
-# with -Skip, the run waits for the next demo and presses A in it, which
-# goes to the main menu, and waits there for a third, which starts from
-# the main menu. A shot every -ShotSeconds while a demo plays. The
-# capture and key methods are run_azahar_test.ps1's; see its header for
-# why each is the way it is.
+# Boots NFSHP2-3DS.3dsx in Azahar and leaves the title screen alone, to see
+# attract mode: half a minute at rest, and ConsiderStartDemoMode finds no
+# replay to launch ("DemoReplays 0", the default), so StartDemoMode sets up the
+# AI race: four AI cars and no player for two minutes, in AI_DEMO_MODE with the
+# Demo overlay. When it times out the game goes back to the title. Then, with
+# -Skip, the run waits for the next demo and presses A in it, which goes to the
+# main menu, and waits there for a third, which starts from the main menu. A
+# shot every -ShotSeconds while a demo plays. The capture and key methods are
+# run_azahar_test.ps1's; see its header for why each is the way it is.
 #
 # -Replays sets "DemoReplays 1" for the run (the card's config is put
 # back after): ConsiderLaunching loads one of TheDemoModeReplay's files
@@ -17,12 +15,12 @@
 # checksum misses end it at once and the game goes to the main menu, which
 # the run takes as the demo's end. -Replays is run without -Skip.
 #
-# -Drift N (with -Replays) sets "DemoReplayDrift N": the replay plays on
-# past its misses, and the log counts them (configitems.h, 72h-2c). At 2,
-# the world's steps round toward zero, as the EE's do.
+# -Drift N (with -Replays) sets "DemoReplayDrift N": the replay plays on past
+# its misses, and the log counts them (configitems.h). At 2, the world's steps
+# round toward zero, as the EE's do.
 #
-# -File N (with -Replays) sets "DemoReplayFile N": the replay is file N
-# of the six, where the game would pick one by chance (TASKS 82).
+# -File N (with -Replays) sets "DemoReplayFile N": the replay is file N of the
+# six, where the game would pick one by chance.
 #
 # sdmc:/nfshp2_config.txt must not set SkipFE: the run needs the frontend.
 # The run presses nothing in a race but -Skip's A.

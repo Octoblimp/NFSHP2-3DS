@@ -1,12 +1,12 @@
-// coresample -- where the game's thread is, sampled from the New 3DS's
-// third core (TASKS 46).
+// coresample -- where the game's thread is, sampled from the New 3DS's third
+// core.
 //
-// The device's frame lines time the draw by its stages, and the models
-// stage is the longest where the frame rate drops: 10.7 ms for 624 models
-// and some 1,390 batches a frame (2026-10-18 log), 17 us a model. Nothing
-// says where in a model that goes. Azahar's profiles cannot: its GPU runs
-// inside the sends, and they were of a scene with few models. Timing the
-// parts with the system tick would cost an SVC a read, many a model.
+// The device's frame lines time the draw by its stages, and the models stage
+// is the longest where the frame rate drops: 10.7 ms for 624 models and some
+// 1,390 batches a frame, 17 us a model. Nothing says where in a model that
+// goes. Azahar's profiles cannot: its GPU runs inside the sends, and they
+// were of a scene with few models. Timing the parts with the system tick
+// would cost an SVC a read, many a model.
 //
 // So the game's thread says where it is, with a byte store at each part's
 // start: CoreSampleStage at the draw's stages (frameprof.h's stamps, the

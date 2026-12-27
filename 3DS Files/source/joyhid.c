@@ -4,6 +4,7 @@
 
 #include <string.h>
 
+#include "edition.h"
 #include "joypad.h"
 
 #ifdef __3DS__
@@ -104,6 +105,23 @@ static const uint32_t kBindKey[JOYHID_BIND_KEYS] = {
 
 // The map in joyhid.h.
 #define N JOYHID_BIND_NONE
+#if NFS_O3DS
+// An Old 3DS has no ZL or ZR. The racer's gears take the D-pad, and the HUD
+// has no key; the cop's nitro takes D-pad Down, and his gears have none.
+#define RACE_UP  JOYHID_BIND_DUP
+#define RACE_DN  JOYHID_BIND_DDOWN
+#define RACE_HUD N
+#define COP_UP  N
+#define COP_DN  N
+#define COP_NOS JOYHID_BIND_DDOWN
+#else
+#define RACE_UP  JOYHID_BIND_ZR
+#define RACE_DN  JOYHID_BIND_ZL
+#define RACE_HUD JOYHID_BIND_DUP
+#define COP_UP  JOYHID_BIND_ZR
+#define COP_DN  JOYHID_BIND_DDOWN
+#define COP_NOS JOYHID_BIND_ZL
+#endif
 #define DEFAULTS {                                      \
     .racer = {                                          \
         [JOYHID_ACT_THROTTLE]   = JOYHID_BIND_A,        \
@@ -112,9 +130,9 @@ static const uint32_t kBindKey[JOYHID_BIND_KEYS] = {
         [JOYHID_ACT_HORN]       = JOYHID_BIND_X,        \
         [JOYHID_ACT_CAMERA]     = JOYHID_BIND_Y,        \
         [JOYHID_ACT_LOOKBACK]   = JOYHID_BIND_L,        \
-        [JOYHID_ACT_SHIFTUP]    = JOYHID_BIND_ZR,       \
-        [JOYHID_ACT_SHIFTDOWN]  = JOYHID_BIND_ZL,       \
-        [JOYHID_ACT_HUD]        = JOYHID_BIND_DUP,      \
+        [JOYHID_ACT_SHIFTUP]    = RACE_UP,              \
+        [JOYHID_ACT_SHIFTDOWN]  = RACE_DN,              \
+        [JOYHID_ACT_HUD]        = RACE_HUD,             \
         [JOYHID_ACT_BOOST]      = N,                    \
         [JOYHID_ACT_ROADBLOCK]  = N,                    \
         [JOYHID_ACT_HELICOPTER] = N,                    \
@@ -126,10 +144,10 @@ static const uint32_t kBindKey[JOYHID_BIND_KEYS] = {
         [JOYHID_ACT_HORN]       = JOYHID_BIND_X,        \
         [JOYHID_ACT_CAMERA]     = JOYHID_BIND_Y,        \
         [JOYHID_ACT_LOOKBACK]   = N,                    \
-        [JOYHID_ACT_SHIFTUP]    = JOYHID_BIND_ZR,       \
-        [JOYHID_ACT_SHIFTDOWN]  = JOYHID_BIND_DDOWN,    \
+        [JOYHID_ACT_SHIFTUP]    = COP_UP,               \
+        [JOYHID_ACT_SHIFTDOWN]  = COP_DN,               \
         [JOYHID_ACT_HUD]        = JOYHID_BIND_DUP,      \
-        [JOYHID_ACT_BOOST]      = JOYHID_BIND_ZL,       \
+        [JOYHID_ACT_BOOST]      = COP_NOS,              \
         [JOYHID_ACT_ROADBLOCK]  = JOYHID_BIND_L,        \
         [JOYHID_ACT_HELICOPTER] = JOYHID_BIND_R,        \
     },                                                  \
@@ -146,6 +164,7 @@ void joyhid_default_bindings(JoyHidBindings *b)
     *b = kDefaults;
 }
 
+// Whether a table of keys can be used: every key known, and none given twice.
 static int32_t table_valid(const uint8_t t[JOYHID_ACT_COUNT])
 {
     uint32_t used = 0;

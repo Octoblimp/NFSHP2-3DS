@@ -1,12 +1,12 @@
-// bodysnap -- the collision bodies' part of a replay snapshot (TASKS
-// 72d-2): the three SnapshotEverything methods World's calls after the
-// smokeables', retail's 0x001d8980 (TrackPolygonCollisionBody), 0x001d6e70
-// (CollisionBody) and 0x001d6208 (CollisionBodyWitness).
+// bodysnap -- the collision bodies' part of a replay snapshot: the three
+// SnapshotEverything methods World's calls after the smokeables', retail's
+// 0x001d8980 (TrackPolygonCollisionBody), 0x001d6e70 (CollisionBody) and
+// 0x001d6208 (CollisionBodyWitness).
 //
 // A file of its own, as carsnap.c is the car's: a restore makes track
-// polygons' bodies and witnesses from the pools and their constructors,
-// which a checker records rather than runs. Every body's and witness's own
-// snapshot is collisionbody.c's (TASKS 72b).
+// polygons' bodies and witnesses from the pools and their constructors, which
+// a checker records rather than runs. Every body's and witness's own snapshot
+// is collisionbody.c's.
 //
 // Prototypes: collisionbody.h. Cross-check: tools/worldsnap_check.py.
 // Write-up: docs/formats/replay.md.

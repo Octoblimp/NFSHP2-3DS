@@ -785,6 +785,7 @@ void chopper_adjust_target_local(struct Chopper *h, ChopperTarget *t)
     chopper_rotate_to_chopper_coord(h, &t->Location, &t->Location);
 }
 
+// The ground's height at a point given in the helicopter's own axes.
 int32_t chopper_test_location(struct Chopper *h, float x, float y)
 {
     bVector2 v;

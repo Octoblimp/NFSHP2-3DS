@@ -74,6 +74,7 @@ static int32_t blown_tires(const Car *c)
 
 // -------------------------------------------------------- BaseTireSound
 
+// What every tyre's sound has: the flat tyre and the bottoming out.
 void basetiresound_construct(BaseTireSound *s)
 {
     sound3d_construct(&s->Sound);
@@ -165,6 +166,7 @@ void basetiresound_scale_road_noise(BaseTireSound *s, float f)
 
 // ------------------------------------------------------- TerrainOneShot
 
+// Sets up a sound made on crossing onto a kind of ground.
 void terrainoneshot_init(TerrainOneShot *t, BSample *sample, float *pTimeDelay,
                          CarSide side)
 {
@@ -218,6 +220,7 @@ void terrainoneshot_update(TerrainOneShot *t, Car *c, int32_t terrain,
 
 // ------------------------------------------------------ PlayerTireSound
 
+// Makes the tyre sounds of one side of a player's car.
 void playertiresound_construct(PlayerTireSound *s, Car *c, CarSide side)
 {
     SoundModule *m = sound_get();
@@ -309,6 +312,7 @@ void playertiresound_construct(PlayerTireSound *s, Car *c, CarSide side)
     sound3d_activate(&s->Base.Sound, 1);
 }
 
+// Stops and frees them.
 void playertiresound_destroy(PlayerTireSound *s, int32_t flags)
 {
     s->Base.Sound._vtable = PLAYERTIRESOUND_VTABLE;
@@ -657,6 +661,7 @@ void playertiresound_update(PlayerTireSound *s, float volume,
     }
 }
 
+// Plays the tyres' squeal, for the road or for dirt.
 void playertiresound_update_squall(PlayerTireSound *s, int32_t onRoad,
                                    float volume, uint16_t azimuth,
                                    float pitch)

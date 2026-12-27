@@ -8,11 +8,8 @@
 // literals below are all quoted as Engine.obj's .rodata, .data and
 // .lit4 -- DriveTrain has no sections of its own.
 //
-// The gearbox, the clutch and the differential: everything
-// between the crankshaft and the four rims. Ninth slice of task 25, after
-// CarState, Engine, CarTypeInfo, CarDriver, Steering, RigidBody,
-// Suspension and Wheel -- and the first one whose every dependency was
-// already on the handheld.
+// The gearbox, the clutch and the differential: everything between the
+// crankshaft and the four rims.
 //
 // It is a PhysicsComponent with exactly one state float, the clutch
 // engagement in [0, 1]. GetDerivative does not integrate anything
@@ -56,9 +53,7 @@
 #include "wheel.h"
 
 // 0x00297a30, `_vt$10DriveTrain`. The base's is rigidbody.h's
-// PHYSICSCOMPONENT_VTABLE, which the destructor puts back. Recorded
-// because the constructor writes it and a later dispatching slice will
-// want the value.
+// PHYSICSCOMPONENT_VTABLE, which the destructor puts back.
 #define DRIVETRAIN_VTABLE 0x00297a30u
 
 // GetSize (0x00183db8) is `addiu v0,zero,1`: one float, which is
@@ -211,8 +206,7 @@ typedef struct DriveTrain {
 
 // Compiled by both toolchains on purpose. An `#if __SIZEOF_POINTER__ == 4`
 // around this would make the claim disappear from the host build and the
-// exact-offset claim disappear from the ARM one, which is the trap
-// CONTINUE.md records against an earlier draft of wheel.h.
+// exact-offset claim disappear from the ARM one.
 #ifndef DRIVETRAIN_NO_ASSERT
 typedef char drivetrain_layout_check[
     (sizeof(DriveTrainState) == 4
@@ -354,8 +348,8 @@ void drivetrain_guess_clutch_torque(DriveTrain *d);
 // the summed inverse inertia of everything the clutch is tied to.
 void drivetrain_modify_clutch_torque(DriveTrain *d);
 
-// 0x00183830. `jr ra`. Empty in the shipped build, and ported as empty so
-// that the call site a later slice writes has somewhere to go.
+// Does nothing: `jr ra` in the shipped build (0x00183830). Kept so that its
+// call sites have somewhere to go.
 void drivetrain_finalize_clutch_torque(DriveTrain *d);
 
 // 0x00183838. True when the throttle is under 0.3 and the differential is

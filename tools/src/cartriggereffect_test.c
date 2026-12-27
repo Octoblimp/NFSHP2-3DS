@@ -1,5 +1,5 @@
 // Host harness for 3DS Files/source/cartriggereffect.c, Car::TriggerEffect,
-// and terraineffect.c, TerrainEffectEmitters (TASKS 60). Runs the op script
+// and terraineffect.c, TerrainEffectEmitters. Runs the op script
 // tools/cartriggereffect_check.py writes and prints the transcript it diffs
 // against the retail image, run in mipsemu over the same script.
 //

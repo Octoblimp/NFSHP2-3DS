@@ -1,5 +1,5 @@
-// demomode -- attract mode's race. TASKS 72h-2b; demomode.h has the map
-// and docs/formats/replay.md the decode.
+// demomode -- attract mode's race. demomode.h has the map and
+// docs/formats/replay.md the decode.
 #include "demomode.h"
 
 #include <stddef.h>

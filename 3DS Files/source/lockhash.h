@@ -1,5 +1,5 @@
 // lockhash -- the world's checksum in parts, for a wireless race run in
-// lockstep (TASKS 37e). The port's.
+// lockstep. The port's.
 //
 // netstep (netstep.h) has each console say its checksum of the world after
 // every frame, and say in the log when another console's differs. That
@@ -67,14 +67,13 @@ enum {
 #define LOCKHASH_LINE   8      // draws on a line of the log
 #define LOCKHASH_CARS   14     // the World's slots, WORLD_MAX_CARS
 
-// A car in pieces, for the window: its control and movement modes, then
-// its CarState from GeometryPosition to DistanceMoved in eight spans, and
-// its driver. The driver is in no part: what it holds goes into the
-// CarState on the frame it drives, so a part would only say it sooner.
-// The window's line of cars does, as each slot's word folds every piece:
-// the frame the driver first went is the first where the word differs
-// (Session 109, the post-finish split with every CarState piece of slot
-// 0 differing at once).
+// A car in pieces, for the window: its control and movement modes, then its
+// CarState from GeometryPosition to DistanceMoved in eight spans, and its
+// driver. The driver is in no part: what it holds goes into the CarState on
+// the frame it drives, so a part would only say it sooner. The window's line
+// of cars does, as each slot's word folds every piece: the frame the driver
+// first went is the first where the word differs (the post-finish split with
+// every CarState piece of slot 0 differing at once).
 enum {
     LOCKHASH_MODES,     // TheControlMode, TheMovementMode
     LOCKHASH_PLACE,     // GeometryPosition, Position
@@ -96,7 +95,15 @@ typedef struct LockHash {
     // pieces (0 for a NULL slot or one past TotalNumCars).
     uint32_t clock[2];
     uint32_t car[LOCKHASH_CARS][LOCKHASH_FIELDS];
+    // With LockHashDeep, what the simulation reads and no part has: each
+    // car's TopologyCoordinate (its box, its polygons in order, the last
+    // one hit) and the collision bodies by number. 0 without.
+    uint32_t topo[LOCKHASH_CARS];
+    uint32_t bodies;
 } LockHash;
+
+// Set to fill the two above, for the debug log.
+extern int LockHashDeep;
 
 typedef void (*LockHashLogFn)(const char* line);
 
@@ -123,6 +130,10 @@ uint16_t lockhash_ran(uint32_t n, struct World* w);
 // clocks and cars (a hash of each slot), once a race, and frame n's cars
 // in pieces.
 void lockhash_differs(uint32_t n);
+
+// A step is about to run: with LockHashDeep, logs what wrote to the cars
+// since the last one.
+void lockhash_begins(struct World* w);
 
 // The names of a car's pieces in the log, in order.
 extern const char* const kLockHashFields[LOCKHASH_FIELDS];

@@ -70,8 +70,7 @@ extern BSlotPool *NullMoverSlotPool;                // gp-23372
 // The 32 spare bodies are for the other things that fly: Smokeable and the
 // weapons build RigidBodies too. **The image takes n from
 // TheRaceParameters.NumDriverInfo** (0x00312814, `lw s0,10260(v0)`) and has
-// no argument. RaceParameters is task 26's, so until it is the port's
-// caller passes the count.
+// no argument; the port's caller passes the count.
 //
 // The slot sizes are sizeof() for all ten classes, which is the image's
 // number on the 3DS -- the layout asserts in each header say so -- and
@@ -150,10 +149,9 @@ void steering_destroy(Steering *s, int32_t flags);
 // `if (pSkidSet) SkidSet::FinishedAddingSkids(pSkidSet)` -- the trail is
 // closed off, and pSkidSet is left as it was.
 //
-// SkidSet is task 27's. Nothing in the port sets pSkidSet yet -- only
-// MakeSkid does, and it is not ported -- so the call goes through a seam
-// that task 27 fills. A set pSkidSet with no seam installed aborts: it
-// would mean a skid was started by code that does not exist.
+// SkidSet is skids.c's, and only MakeSkid sets pSkidSet, so the call goes
+// through a seam. A set pSkidSet with no seam installed aborts: it would mean
+// a skid was started by code that does not exist.
 extern void (*gSkidSetFinishedAddingFn)(void *skidSet);
 void skidmaker_destroy(SkidMaker *sm, int32_t flags);
 

@@ -77,9 +77,7 @@
 //     rest back, then draws them in the attach loops' order. A batch is a
 //     texture's strips in one solid, so the alpha sort is per batch where
 //     the engine's is per strip.
-//   * The sky. StuffSky is step 3; until then the SKYDOME and
-//     SKYDOME_ENVMAP instances in section 99 draw in the main view, from
-//     wherever the cull puts them.
+//   * The sky. sky.c's StuffSky draws the dome before anything else in the view.
 //
 // The cull runs in the PS2's pixels, 512 by 448 with H from the field of
 // view, and the projection here is cut so that the top screen's width is
@@ -119,6 +117,7 @@ typedef struct {
     const uint8_t* palette;
     bool     valid;
     uint8_t  level;             // the mip level uploaded, 0 when there was room
+    uint8_t  half;              // and halved so often from it: the Old 3DS's
     float    uvScale[2];
 
     // From its TextureInfo, zero for a texture that did not upload.
@@ -229,7 +228,7 @@ typedef struct {
     TrackTex*    texture;
     int          numTextures;
     // The entries by their TextureInfo: each bucket an entry's index plus
-    // one, 0 for none (TASKS 46). Emptied with the list.
+    // one, 0 for none. Emptied with the list.
     uint16_t     texBucket[TRACKVIEW_TEX_BUCKETS];
     TrackFrame   frame[TRACKVIEW_MAX_FRAMES];
     int          numFrames;
@@ -344,10 +343,10 @@ typedef struct {
     int  defaultedHashes;       // table names GetTextureInfo gave the default
     uint32_t defaulted[TRACKVIEW_MAX_TEXTURES];
     int  frameUploads;          // flipbook frames uploaded so far
-    int  frameFails;            // and the ones that would not
+    int  frameFails;                        // and the ones that would not
     // Every bake and upload so far, with its time in system ticks and the
-    // longest one's: what a race makes after trackview_prepare is a
-    // hitch, and its line says what each second made (2026-10-08).
+    // longest one's: what a race makes after trackview_prepare is a hitch, and
+    // its line says what each second made.
     int      bakes;
     int      bakesFailed;       // never drawn: a car with none of its body
     int      uploads;
@@ -365,6 +364,8 @@ typedef struct {
     int  preparedSkipped;
     uint32_t preparedSkippedKB; // their chains at level 0
     bool prepared;
+    bool tightWorld;            // the Old 3DS edition: the track's large
+    uint32_t worldTexKB;        // textures go in smaller (measure_world)
     // VRAM's textures, by place (trackview_swap_vram).
     bVector3* vramPoint;        // points along the route,
     uint16_t* vramList;         // the textures each is best drawn from,
@@ -421,13 +422,13 @@ bool trackview_load(TrackView* v);
 // bakes them, and the camera is left to the race's movers.
 bool trackview_attach(TrackView* v, uint8_t* data, size_t len);
 
-// The race's whole load of drawing, made before its first frame: every
-// model on ModelList baked, its replacement table applied and its
-// textures uploaded, as its first draw would; then every texture with
-// pixels in every pack, a car's other skins, lights and damage and the
-// HUD's and the effects' among them, while the linear heap and the table
-// have room to spare. What is left is made as it is drawn, as before. A
-// bake or upload mid-race was a hitch: 237 ms for one car (2026-10-08).
+// The race's whole load of drawing, made before its first frame: every model
+// on ModelList baked, its replacement table applied and its textures
+// uploaded, as its first draw would; then every texture with pixels in every
+// pack, a car's other skins, lights and damage and the HUD's and the effects'
+// among them, while the linear heap and the table have room to spare. What is
+// left is made as it is drawn, as before. A bake or upload mid-race was a
+// hitch: 237 ms for one car.
 void trackview_prepare(TrackView* v);
 
 typedef struct {

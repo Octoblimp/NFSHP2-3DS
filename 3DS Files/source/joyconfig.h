@@ -11,29 +11,27 @@
 // bscr_optbase_*).
 //
 // Retail's PreConfig has each player's Configuration, Calibration and
-// Vibration/Feedback. The port keeps Player 1's Configuration: a 3DS has
-// no second player (the user's word, 2026-10-13), its sticks need no
-// calibrating, and it does not vibrate.
+// Vibration/Feedback. The port keeps Player 1's Configuration: a 3DS has no
+// second player, its sticks need no calibrating, and it does not vibrate.
 //
 // Retail's Configuration page shows the pad's configuration, one of a few
 // fixed layouts that Left and Right cycle through, each action's button by
 // GetButtonChar (0x0023ee48). The port's is where each action's key is
-// picked (the user's word, 2026-10-16): the racer's table or the cop's car's
-// (joyhid.h's JoyHidBindings), picked on the top line with Left and Right.
-// Up, Down, Left and Right move between the actions, A waits for a key and
-// the next one pressed is the action's (joyhid_bind: the action that had
-// the key takes the moved action's old key), START stops the wait, and X
-// puts the table back to the defaults. Steering (the Circle Pad and the
-// D-pad's Left and Right) and Pause (START) are fixed, as are the C-Stick's
-// throttle and brake. The racer's Zone rows show the shift keys they use,
-// alone with an automatic box and with the camera's in the Manual half;
-// the cop's show the calls, Roadblock and Helicopter, in their place.
+// picked: the racer's table or the cop's car's (joyhid.h's JoyHidBindings),
+// picked on the top line with Left and Right. Up, Down, Left and Right move
+// between the actions, A waits for a key and the next one pressed is the
+// action's (joyhid_bind: the action that had the key takes the moved action's
+// old key), START stops the wait, and X puts the table back to the defaults.
+// Steering (the Circle Pad and the D-pad's Left and Right) and Pause (START)
+// are fixed, as are the C-Stick's throttle and brake. The racer's Zone rows
+// show the shift keys they use, alone with an automatic box and with the
+// camera's in the Manual half; the cop's show the calls, Roadblock and
+// Helicopter, in their place.
 //
 // Retail's B saves with autosave on (SaveConfiguration, then the Autosave
-// screen); the port's asks when the keys changed (the save prompt, the
-// user's word of 2026-10-13): Yes saves on the Autosave screen, No puts
-// the keys back, B stays. The keys go in controls.bin beside settings.db
-// (main.c). docs/formats/joystick.md.
+// screen); the port's asks when the keys changed: Yes saves on the Autosave
+// screen, No puts the keys back, B stays. The keys go in controls.bin beside
+// settings.db (main.c). docs/formats/joystick.md.
 
 // FlailerScreenConfig's hashes.
 #define JOYPRECONFIG_SCREEN 0x8bd5060bu

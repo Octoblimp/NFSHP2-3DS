@@ -48,6 +48,7 @@ static void put(char *out, size_t n, size_t *len, int k, const char *s)
                 : star_p ? snprintf(dst, room, spec, pr, v)              \
                 : snprintf(dst, room, spec, v))
 
+// vsnprintf with the engine's rules (bPrintf's conversions).
 int b_vsnprintf(char *out, size_t n, const char *fmt, va_list ap)
 {
     size_t len = 0;

@@ -15,7 +15,7 @@
 // reach Acceleration; the methods are here.
 //
 // The two DoSnapshots (0x00224458, 0x002248c8; retail 0x0023a0f0 and
-// 0x0023a560) are the replay's, since TASKS 72c.
+// 0x0023a560) are the replay's.
 //
 // See docs/formats/real-controller.md.
 #ifndef REALCONTROLLER_H

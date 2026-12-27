@@ -88,6 +88,7 @@ static int32_t to_upper(char c)
     return v;
 }
 
+// Compares two names, case ignored.
 static int32_t str_icmp(const char* a, const char* b)
 {
     for (;;) {
@@ -378,6 +379,7 @@ BRegion* bsound_common_region(const BSound* s)
     return s->common;
 }
 
+// Finds a loaded region by name.
 BRegion* bsound_region(const BSound* s, const char* name)
 {
     int32_t i;
@@ -430,6 +432,7 @@ void bsound_unload_region(BSound* s, const char* name)
         bregion_delete(r);
 }
 
+// Sets a category's volume, and that of its samples playing now.
 void bsound_set_category_volume(BSound* s, uint32_t category, float v)
 {
     int32_t i;
@@ -554,6 +557,7 @@ void bregion_delete(BRegion* r)
     bSlotFree(s_regionPool, r);
 }
 
+// Finds a region's sample by name, case ignored.
 BSample* bregion_sample(const BRegion* r, const char* name)
 {
     int32_t i;
@@ -655,6 +659,7 @@ void bsample_initialize_callback(BSample* s, BSoundCallback cb, void* data)
     s->callbackData = data;
 }
 
+// Ties a sample to its patch in a bank.
 void bsample_initialize(BSample* s, const char* name, const char* bank)
 {
     // 0x002732c0. "_MOVIE" is the movies' sound, which has no patch.
@@ -674,6 +679,7 @@ void bsample_initialize(BSample* s, const char* name, const char* bank)
     bsample_set_bank_name(s, bank);
 }
 
+// Keeps a voice for the sample, for its own use until it lets go.
 void bsample_lock_voice(BSample* s)
 {
     // 0x00273388. A failed lock is reported and asserted in the debug build

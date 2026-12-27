@@ -426,6 +426,7 @@ static void popup_dismissed(PauseMenu *m, BScreenCallbackData *data)
     m->State = PAUSE_MENU_STATE_MENU;
 }
 
+// The pause menu's messages.
 void pause_menu_menu_callback(PauseMenu *m, BScreenMessage msg,
                               BScreenCallbackData *data)
 {

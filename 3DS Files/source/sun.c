@@ -29,6 +29,7 @@ static void forget_sun(void)
     SunPosition.y = 0.0f;
 }
 
+// Fills in one layer of the sun's glare.
 static void glare_layer(SunLayer *l, int32_t texture, float intensity,
                         float size, float ox, float oy, uint8_t r, uint8_t g,
                         uint8_t b, int32_t angle, float sweep)
@@ -96,6 +97,7 @@ int unloader_sun(uint8_t *chunk)
     return 1;
 }
 
+// Finds the sun's textures once a track is loaded.
 void SunTrackLoader(void)
 {
     int i;

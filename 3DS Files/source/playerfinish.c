@@ -1,4 +1,4 @@
-// playerfinish -- see playerfinish.h. Step 11g-2b.
+// playerfinish -- see playerfinish.h.
 
 #include "playerfinish.h"
 

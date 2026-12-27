@@ -1,4 +1,4 @@
-// Checks lockhash.c (TASKS 37e) on the host, with bmath.c's draws.
+// Checks lockhash.c on the host, with bmath.c's draws.
 //
 // The port's alone, so there is no retail to diff against: the harness
 // builds a World of its own (two players, two AI racers, two cops, two
@@ -44,10 +44,13 @@
 #include "car.h"
 #include "cardriver.h"
 #include "chopper.h"
+#include "collisionbody.h"
 #include "lockhash.h"
 #include "race.h"
 #include "racecoord.h"
 #include "realtime.h"
+#include "smokeable.h"
+#include "topology.h"
 #include "world.h"
 
 // ------------------------------------------------------- what it reads
@@ -56,6 +59,13 @@ int32_t          WorldTimer;
 int32_t          WorldLoopCounter;
 Race*            pCurrentRace;
 RaceCoordinator* pRaceCoordinator;
+
+// Read only with LockHashDeep, which stays 0 here.
+int32_t                  AwakeSmokeablesCount;
+CollisionBodyWitnessNode CollisionBodyWitnessList;
+CollisionBody**          pCollisionBodyTable;
+NumberAllocator*         pCollisionBodyNumberAllocator;
+TopologyTree             TheTopologyTree;
 
 static uint16_t g_retail = 0x1234;
 

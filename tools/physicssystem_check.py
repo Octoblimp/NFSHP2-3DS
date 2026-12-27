@@ -78,8 +78,8 @@ SOURCES = [
     "3DS Files/source/bticker.c",
     "3DS Files/source/p32.c",
     "3DS Files/source/vtable.c",
-    # ~PhysicsComponent is physicscomponent_fini, which rigidbody.c has
-    # carried since the RigidBody slice; it brings its own includes.
+    # ~PhysicsComponent is physicscomponent_fini, in rigidbody.c, which brings
+    # its own includes.
     "3DS Files/source/rigidbody.c",
     "3DS Files/source/replay.c",
     "3DS Files/source/bmatrix.c",

@@ -1,7 +1,6 @@
-// worldsnap -- the top of a replay snapshot (TASKS 72d-2): World::DoSnapshot
-// (retail's 0x0014d148), RaceCoordinator::DoSnapshot (0x001498f0), which
-// takes the World's, the Race's and every Player's, and SnapshotCops
-// (0x00227cd8).
+// worldsnap -- the top of a replay snapshot: World::DoSnapshot (retail's
+// 0x0014d148), RaceCoordinator::DoSnapshot (0x001498f0), which takes the
+// World's, the Race's and every Player's, and SnapshotCops (0x00227cd8).
 //
 // World's takes its own state, then the clock's, the teleporter's, the
 // track graph's, every car's, the cops' and the chopper's, then the

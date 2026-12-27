@@ -1374,10 +1374,10 @@ def random_cases(sc, rng, runs=30, steps=120):
 
 def nodriver_cases(sc):
     """The port's own run, with no model: with no ndsp, main.c gives
-    bsound_init no driver, and every driver call would read through NULL
-    on a 3DS (Session 98's copies with no DSP firmware). Without a driver
-    there are no pools, so the game's samples are its own storage: every
-    op on them, of each kind of bank, and on the bSound."""
+    bsound_init no driver, and every driver call would read through NULL on a
+    3DS (a console with no DSP firmware). Without a driver there are no pools,
+    so the game's samples are its own storage: every op on them, of each kind
+    of bank, and on the bSound."""
     sc.banks()
     sc.op("arrive", "SPEECH")
     sc.op("nodriver", "C", "0x00c0ffee")

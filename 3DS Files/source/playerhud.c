@@ -526,6 +526,7 @@ static void show_gauges_outside(struct Player *p, uint32_t h, int32_t v)
     or_format(p->pFlailerSpeedString2, BUI_FMT_FIXEDWIDTH);
 }
 
+// Hides every gauge of the HUD.
 static void hide_gauges(uint32_t h)
 {
     static const uint32_t off[] = {
@@ -609,6 +610,7 @@ static void show_pursuit(struct Player *p, uint32_t h, uint32_t group,
     p->PrevPursuitLevel = 0;
 }
 
+// Shows or hides the live split times.
 static void show_live_split(struct Player *p, uint32_t h, uint32_t f)
 {
     struct FlailerObjectChunk *anchor;
@@ -721,6 +723,7 @@ static void show_radar(struct Player *p, uint32_t h, uint32_t f,
     }
 }
 
+// Shows or hides the Be The Cop panel: the damage lights and tickets.
 static void show_be_the_cop(struct Player *p, uint32_t h, uint32_t f)
 {
     int32_t i;

@@ -30,8 +30,8 @@
 //   SetHelpOverride(int *)                       0x0016d448
 //   FlailerScreenList::JoyHandler's help         0x0016cab0, 0x0016ca40
 //
-// On the 3DS the help key is Y (the user, 2026-10-16), retail's Circle.
-// docs/formats/help-menu.md has the decode.
+// On the 3DS the help key is Y, retail's Circle. docs/formats/help-menu.md
+// has the decode.
 
 #ifndef HELPMENU_H
 #define HELPMENU_H

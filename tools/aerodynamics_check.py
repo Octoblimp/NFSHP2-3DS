@@ -489,8 +489,8 @@ def s_snapshot():
         a["boost"], a["draft"] = f32(1.25), f32(0.5)
         a["throttle"], a["ge"] = f32(0.75), f32(0.625)
         # The image ORs bytes 56 and 57 (lbu at 0x001a4b58/5c), the demo's
-        # TakingSnapshotFlag and RestoringSnapshotFlag; retail's are at 60
-        # and 61, which the port's ReplaySnapshot follows (TASKS 72a).
+        # TakingSnapshotFlag and RestoringSnapshotFlag; retail's are at 60 and
+        # 61, which the port's ReplaySnapshot follows.
         if pairs[k][0] | pairs[k][1]:
             a["ge"], a["boost"], a["throttle"] = (f32(0.0),) * 3
         emit("  flags %d,%d" % pairs[k])

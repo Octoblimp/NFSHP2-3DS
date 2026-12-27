@@ -1,13 +1,13 @@
-// Host harness for the Local Wireless lobby (lobby.c, TASKS 37b).
+// Host harness for the Local Wireless lobby (lobby.c).
 //
-// Builds "3DS Files/source/lobby.c" with the flow and its popups
-// (gameflow.c, bpopup.c) over a fake link: a script of the consoles that
-// come and go on a hosted network, the races in range of a joiner, and
-// what a joined host does, all on the frame count. Each scenario starts
-// on a screen "Prev", goes to the lobby as the main menu's Local Wireless
-// does (pushed), and presses A, B and the D-pad on given frames, 60 a
-// second. The host's setup (TASKS 63) is two screens of nothing, the
-// Challenge and Single Race Setup, whose select and BACK are presses too.
+// Builds "3DS Files/source/lobby.c" with the flow and its popups (gameflow.c,
+// bpopup.c) over a fake link: a script of the consoles that come and go on a
+// hosted network, the races in range of a joiner, and what a joined host does,
+// all on the frame count. Each scenario starts on a screen "Prev", goes to the
+// lobby as the main menu's Local Wireless does (pushed), and presses A, B and
+// the D-pad on given frames, 60 a second. The host's setup is two screens of
+// nothing, the Challenge and Single Race Setup, whose select and BACK are
+// presses too.
 //
 // Nothing of retail's is ported here, so there is no model to diff. The
 // harness checks these each frame and prints a FAULT for each it finds:
@@ -20,8 +20,7 @@
 //   - the setup told on (lobby_on_setup) exactly while a setup screen is
 //     up, and the link down there;
 //   - the host's popup lists this console, then each client still on, in
-//     the order they came, with Start once there is one; with a CPU
-//     racer wish (TASKS 37c-2) a last line says as many as wished of
+//     the order they came, with Start once there is one; with a CPU racer wish a last line says as many as wished of
 //     those that fit on the 8-car grid, and CPU Racers (after Start, or
 //     alone) counts one more, none past those that fit, the highlight
 //     kept on it until a move to Start; never more than nine lines;
@@ -44,18 +43,18 @@
 //     choice) and the host's mode (on a joiner, the one it read); and
 //     under car select only Prev and the lobby on the stack, whatever
 //     setup screens the host went through;
-//   - with the console's wireless communication off (TASKS 62): no start,
+//   - with the console's wireless communication off: no start,
 //     host, scan or join asked of the link, and the lobby's link down by
 //     the end of the frame it went off on;
-//   - a joiner's LOBBY_MSG_REJOIN (37g-3), one byte, once each join and on
+//   - a joiner's LOBBY_MSG_REJOIN, one byte, once each join and on
 //     its frame; a host's lobby passing over each client's;
-//   - a racing host's answer to it (37g-3): the start told with `resume`
+//   - a racing host's answer to it: the start told with `resume`
 //     on the lobby, the place and mode it said, the host's peer and name;
 //     nothing more read by the lobby until the race is back from its load
 //     (the key "RL"); an empty one, the line that it could not join and
 //     the link down; the race's failure (lobby_resume_failed, the key "F")
 //     acting only then, the link down after;
-//   - back from the race (TASKS 37f, the key "RB"): the frontend back on
+//   - back from the race (the key "RB"): the frontend back on
 //     the lobby by gameflow's raceReturn; a host's network open again and
 //     each client still on sent one LOBBY_MSG_BACK, a joiner's one sent to
 //     the host; a client listed once its own is read, and Start only once
@@ -103,8 +102,8 @@ typedef struct {
     int         joinAt;    // the frame it comes, once the network is open
     int         leaveAt;   // the frame it goes, 0 never
     int         backAfter; // frames after the race's return it says it is
-                           // back, 0 never; negative, it comes back
-                           // restarted instead, its rejoin (37g-3)
+                           // back, 0 never; negative, it comes back restarted
+                           // instead, its rejoin
 } Client;
 
 typedef struct {
@@ -116,19 +115,18 @@ typedef struct {
 typedef struct {
     int         frame;
     const char* key;       // "A", "B", "L", "R"; "CB" is B on car select,
-                           // "X" a change to Prev from outside the lobby,
-                           // "N" the race's notice for the lobby's return
-                           // (lobby_notice_next: the link to hp2host lost);
-                           // on a setup screen "S" its select, "SB" its
-                           // BACK and "SS" the Challenge's Setup; "H" is
-                           // A, then A on Hot Pursuit if the mode is
-                           // asked, then S if a setup screen is up; "RB"
-                           // on car select is the race run and over, the
-                           // frontend back after it (netrace_end); "RL"
-                           // the same from the lobby, a console back
-                           // after a restart (37g-3: netrace's take
-                           // pushes the lobby, then loads); "F" the race's
-                           // failure to take that setup
+                           // "X" a change to Prev from outside the lobby, "N"
+                           // the race's notice for the lobby's return
+                           // (lobby_notice_next: the link to hp2host lost); on
+                           // a setup screen "S" its select, "SB" its BACK and
+                           // "SS" the Challenge's Setup; "H" is A, then A on
+                           // Hot Pursuit if the mode is asked, then S if a
+                           // setup screen is up; "RB" on car select is the
+                           // race run and over, the frontend back after it
+                           // (netrace_end); "RL" the same from the lobby, a
+                           // console back after a restart (netrace's
+                           // take pushes the lobby, then loads); "F" the
+                           // race's failure to take that setup
 } Input;
 
 typedef struct {
@@ -154,14 +152,14 @@ typedef struct {
     int         radioOffFrom;   // the frame the console's wireless goes
     int         radioOffUntil;  // off, 0 never; and comes on, 0 never
     int         shortStart;     // a joined host's start of two bytes, a
-                                // host from before TASKS 63
+                                // host from before the start carried a mode
     int         hostBackAfter;  // a joined host says it is back this many
                                 // frames after the race's return, 0 never
     int         restartAfter;   // and starts again after this many, 0
                                 // never
     int         resumeAfter;    // a joined host, racing, answers the
-                                // join's rejoin (37g-3) this many frames
-                                // after it, 0 never
+                                // join's rejoin this many frames after it, 0
+                                // never
     int         resumeRefused;  // and that answer is empty: refused
 } Scenario;
 
@@ -186,9 +184,9 @@ static const Scenario kScenarios[] = {
       {{10, "B"}}, "Prev", 0,
       {"lobby: ask", "lobby: back"}, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
 
-    // TASKS 63. Host asks the mode, Hot Pursuit highlighted; A goes to
-    // the Challenge with the cops on, its select back to the lobby, which
-    // hosts; a client, Start: the client told the host's mode.
+    // Host asks the mode, Hot Pursuit highlighted; A goes to the Challenge
+    // with the cops on, its select back to the lobby, which hosts; a client,
+    // Start: the client told the host's mode.
     { "host_mode", 300, LANG_EN, 0, 0, 0, "hp2host",
       {{"hp2join1", 60, 0, 0}}, NONE, 0, 0,
       {{10, "A"}, {20, "A"}, {30, "S"}, {200, "A"}}, "Select Car", 1,
@@ -241,8 +239,7 @@ static const Scenario kScenarios[] = {
       0, {"lobby: setup, cops on", "lobby: setup done",
           "lobby: wireless communication off", RADIO_OFF_LINE,
           "lobby: ask"}, 0, 0, 0, 0, 40, 0, 0, 0, 0, 0, 0 },
-    // A joiner of a host from before TASKS 63, whose start has no mode:
-    // none told.
+    // A joiner of an older host, whose start has no mode: none told.
     { "join_start_short", 500, LANG_EN, 0, 0, 0, "hp2join1", NONE,
       {{"hp2host", 1, 8, 0, 0}}, 60, 0,
       {{10, "R"}, {20, "A"}, {100, "A"}}, "Select Car", 1,
@@ -351,9 +348,9 @@ static const Scenario kScenarios[] = {
       0, 0, {{10, "R"}, {20, "A"}, {60, "A"}}, "Local Wireless", 0,
       {WIRELESS_OFF_LINE, "lobby: ask"}, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
 
-    // The console's wireless communication off (TASKS 62): Host or Join
-    // says so, and that it is turned on from the HOME Menu, with UDS
-    // never started; OK, the question.
+    // The console's wireless communication off: Host or Join says so, and that
+    // it is turned on from the HOME Menu, with UDS never started; OK, the
+    // question.
     { "radio_off_host", 200, LANG_EN, 0, 0, 0, "hp2host", NONE, NONE,
       0, 0, {{10, "A"}, {60, "A"}, {100, "B"}}, "Prev", 0,
       {"lobby: ask", "lobby: wireless communication off", RADIO_OFF_LINE,
@@ -567,8 +564,8 @@ static const Scenario kScenarios[] = {
       {"lobby: found 1 of 1, Andr\xe9", "lobby: joined Andr\xe9"},
       0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
 
-    // The CPU racers (TASKS 37c-2). A Full Grid: as many as fit, CPU Racers
-    // alone until a client comes, then Start first.
+    // The CPU racers. A Full Grid: as many as fit, CPU Racers alone until a
+    // client comes, then Start first.
     { "cpu_full", 300, LANG_EN, 0, 0, 0, "hp2host",
       {{"hp2join1", 60, 0, 0}}, NONE, 0, 0,
       {{10, "H"}, {200, "A"}}, "Select Car", 1,
@@ -651,8 +648,8 @@ static const Scenario kScenarios[] = {
        "lobby: list En attente de joueurs :@hp2host@hp2join1"
        "@Pilotes IA : 0"}, 0, 0, 1, LOBBY_CPU_FULL, 0, 0, 0, 0, 0, 0, 0 },
 
-    // Back from the race (TASKS 37f). The host's list without the client
-    // until it says it is back, then with it and Start; the next race.
+    // Back from the race. The host's list without the client until it says it
+    // is back, then with it and Start; the next race.
     { "host_race_back", 500, LANG_EN, 0, 0, 0, "hp2host",
       {{"hp2join1", 60, 0, 30}}, NONE, 0, 0,
       {{10, "H"}, {200, "A"}, {300, "RB"}, {400, "A"}}, "Select Car", 1,
@@ -778,8 +775,8 @@ static const Scenario kScenarios[] = {
        "lobby: list Waiting for players:@hp2host@hp2join2@hp2join3",
        "lobby: start, 3 consoles"}, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
 
-    // A client restarted as the race ended (37g-3), its rejoin heard back
-    // in the lobby: as good as back, and in the next race.
+    // A client restarted as the race ended, its rejoin heard back in the
+    // lobby: as good as back, and in the next race.
     { "host_race_back_rejoin", 500, LANG_EN, 0, 0, 0, "hp2host",
       {{"hp2join1", 60, 0, 30}, {"hp2join2", 70, 0, -60}}, NONE, 0, 0,
       {{10, "H"}, {200, "A"}, {300, "RB"}, {450, "A"}}, "Select Car", 1,
@@ -789,11 +786,10 @@ static const Scenario kScenarios[] = {
        "lobby: every console back", "lobby: start, 3 consoles"},
       0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
 
-    // A console back after a restart (37g-3): it joins a racing host,
-    // which sends something else first, then answers with the place and
-    // Start's mode; told on with the lobby still up, the console loads
-    // from there, races, and is back in the lobby as from car select,
-    // then on to the event's next race.
+    // A console back after a restart: it joins a racing host, which sends
+    // something else first, then answers with the place and Start's mode; told
+    // on with the lobby still up, the console loads from there, races, and is
+    // back in the lobby as from car select, then on to the event's next race.
     { "join_resume", 700, LANG_EN, 0, 0, 0, "hp2join1", NONE,
       {{"hp2host", 1, 8, 0, 0}}, 0, 0,
       {{10, "R"}, {20, "A"}, {100, "A"}, {300, "RL"}}, "Select Car", 1,
@@ -897,18 +893,18 @@ static struct {
     // the setup as lobby_on_setup last told it, and the cops as the
     // flow's police hook last did
     int      setupOn, cops;
-    // back from the race (37f): in it (gameflow's raceReturn asks), back
-    // and on which frame; by client, whether it raced, the host's
-    // LOBBY_MSG_BACKs to it and its own read; a joiner's sent, and the
-    // host's read; the link's timeout as last set, 0 its own
+    // back from the race: in it (gameflow's raceReturn asks), back and on
+    // which frame; by client, whether it raced, the host's LOBBY_MSG_BACKs to
+    // it and its own read; a joiner's sent, and the host's read; the link's
+    // timeout as last set, 0 its own
     int      racing, returned, returnFrame;
     int      raced[MAX_CLIENTS], backsTo[MAX_CLIENTS], backRead[MAX_CLIENTS];
     int      joinerBacks, hostBackRead;
     int      junkFrom[MAX_CLIENTS];
     uint32_t patience;
-    // back in a race after a restart (37g-3): a joiner's rejoins said this
-    // join; the host's answer queued (1) and read (2), and the race on
-    // from it until it is back; by client, its rejoin read by the host
+    // back in a race after a restart: a joiner's rejoins said this join; the
+    // host's answer queued (1) and read (2), and the race on from it until it
+    // is back; by client, its rejoin read by the host
     int      rejoinSent, resumeQueued, resumeRead;
     int      rejoinFrom[MAX_CLIENTS];
 } N;
@@ -935,9 +931,8 @@ static int inRange(const Race* r)
         && (r->until == 0 || g_frame < r->until);
 }
 
-// The console's wireless communication off (TASKS 62). The network it
-// takes down is seen to go RADIO_LAG frames later, as UDS's status lags
-// the shared page.
+// The console's wireless communication off. The network it takes down is seen
+// to go RADIO_LAG frames later, as UDS's status lags the shared page.
 #define RADIO_LAG 2
 
 static int radioIsOff(void)
@@ -1114,7 +1109,7 @@ static int fSend(int i, uint8_t type, const void* data, size_t n)
     printf("net send %d %02x %u\n", i, (unsigned)type, (unsigned)n);
     radioFault("send");
     if (!N.host) {
-        // A joiner's: that it joined (37g-3), once, as it joins.
+        // A joiner's: that it joined, once, as it joins.
         if (type == LOBBY_MSG_REJOIN && i == 0 && fPeerAlive(0)) {
             if (n != 1) fault("a rejoin of %u bytes", (unsigned)n);
             if (g_frame != N.joinedAt)
@@ -1160,9 +1155,9 @@ static int awaitedClient(int c)
     return N.returned && N.raced[c] && !N.backRead[c];
 }
 
-// A client's, to the host: its rejoin as it joins (37g-3); after the
-// race's return, the race's last first (junkFirst), then that it is back,
-// as the script has it.
+// A client's, to the host: its rejoin as it joins; after the race's return,
+// the race's last first (junkFirst), then that it is back, as the script has
+// it.
 static int hostRecv(int i, WlMsg* out)
 {
     int c;
@@ -1202,7 +1197,7 @@ static int fRecv(int i, WlMsg* out)
 {
     if (N.host) return hostRecv(i, out);
     if (!N.network || N.lost || i != 0) return 0;
-    // Back in a race (37g-3): what follows the answer is the race's.
+    // Back in a race: what follows the answer is the race's.
     if (N.resumeRead) {
         fault("the lobby read the link in the race's load");
         return 0;
@@ -1645,10 +1640,10 @@ static void checkPatience(void)
 }
 
 // The race run from car select and over (the key "RB"): the frontend
-// unlaunched at its start, the lobby left on the stack's top by
-// gameflow's raceReturn; netrace_end at its end; the frontend launched
-// again after it, on the lobby. From the lobby (the key "RL", 37g-3):
-// netrace's take, back after a restart, pushes the lobby first.
+// unlaunched at its start, the lobby left on the stack's top by gameflow's
+// raceReturn; netrace_end at its end; the frontend launched again after it, on
+// the lobby. From the lobby (the key "RL"): netrace's take, back after a
+// restart, pushes the lobby first.
 static void raceAndBack(int fromLobby)
 {
     int i;

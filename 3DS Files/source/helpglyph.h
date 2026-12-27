@@ -25,19 +25,18 @@
 //     left stick     the Circle Pad (retail's 0x90..0x94)
 //     right stick    the C-Stick (retail's 0x95..0x98)
 //
-// In the menus Triangle is B, Square X and Circle Y because main.c's
-// frontend keys are what the menus hear: B pops the screen, X is
-// MENU_SQUARE and Y summons the HELP panel (helpmenu.h, 2026-10-16), which
-// joyhid's frontend layout matches for car select's scanners. A replay
-// hears the scanners alone, which in a race have Triangle on X and Square
-// on B (HELPGLYPH_LAYOUT_SCANNERS, below). In a race
-// the keys are joyhid's gJoyHidBindings, the racer's or the cop's: the
-// defaults are joyhid.h's map, and Options' Controller changes them. A
-// key draws as its icon, D-pad Up and Down as BUTTONSOUT's; an action on
-// no key keeps retail's glyph. In the cop's car the calls are one key
-// each whatever the transmission, where retail's manual pad needs
-// Triangle with L2 or R2 (970001); helpglyph_rewrite drops the "Triangle
-// +" so that line reads as the 3DS's.
+// In the menus Triangle is B, Square X and Circle Y because main.c's frontend
+// keys are what the menus hear: B pops the screen, X is MENU_SQUARE and Y
+// summons the HELP panel (helpmenu.h), which joyhid's frontend layout matches
+// for car select's scanners. A replay hears the scanners alone, which in a
+// race have Triangle on X and Square on B (HELPGLYPH_LAYOUT_SCANNERS, below).
+// In a race the keys are joyhid's gJoyHidBindings, the racer's or the cop's:
+// the defaults are joyhid.h's map, and Options' Controller changes them. A
+// key draws as its icon, D-pad Up and Down as BUTTONSOUT's; an action on no
+// key keeps retail's glyph. In the cop's car the calls are one key each
+// whatever the transmission, where retail's manual pad needs Triangle with L2
+// or R2 (970001); helpglyph_rewrite drops the "Triangle +" so that line reads
+// as the 3DS's.
 
 #ifndef HELPGLYPH_H
 #define HELPGLYPH_H

@@ -1,10 +1,8 @@
 """Cross-check 3DS Files/source/steering.c against a model of Steering.
 
-Steering is the fifth slice of task 25, after CarState, Engine, CarTypeInfo
-and CarDriver. It is a two-field base class -- the car type, and a pointer
-to an array of per-wheel rotation matrices it does not own -- that computes
-nothing at all, plus the one subclass in the image that does:
-TwoWheelAckermanSteering.
+Steering is a two-field base class -- the car type, and a pointer to an array
+of per-wheel rotation matrices it does not own -- that computes nothing at all,
+plus the one subclass in the image that does: TwoWheelAckermanSteering.
 
 Four things this transcript exists to pin down.
 

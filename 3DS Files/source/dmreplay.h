@@ -36,9 +36,9 @@
 //   +52  pRepeat                      replaymgr.c   DemoModeReplay_pRepeat
 //   +56  ReplaySnapshotList           replaymgr.c   DemoModeReplay_SnapshotList
 //
-// and the rest are TheDemoModeReplay's below. The names are the demo's
-// (its stabs); retail put the word at +20 in. docs/formats/replay.md, 72h-2,
-// has the decode, and tools/dmreplay_check.py runs this against retail.
+// and the rest are TheDemoModeReplay's below. The names are the demo's (its
+// stabs); retail put the word at +20 in. docs/formats/replay.md has the
+// decode, and tools/dmreplay_check.py runs this against retail.
 
 #ifndef DMREPLAY_H
 #define DMREPLAY_H

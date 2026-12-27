@@ -728,9 +728,8 @@ Gear drivetrain_set_desired_gear(DriveTrain *d, Gear g)
             && e->EI->MaxRPM - K_LIMITER_MARGIN < rpm)
         return AUTOMATIC;
 
-    // Retail's (0x0018bff4, TASKS 73): or if the engine has sagged to just
-    // over idle in second or above -- one gear down, and the automatic
-    // again.
+    // Retail's (0x0018bff4): or if the engine has sagged to just over idle in
+    // second or above -- one gear down, and the automatic again.
     if (rpm < e->EI->IdleRPM + K_CRAWL_OVER_IDLE
             && !(current < SECOND_GEAR)) {
         d->DesiredGear = current - 1;

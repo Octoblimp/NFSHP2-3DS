@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Cross-check 3DS Files/source/pullover.c, the pullovers and Busted
-(12l-1), against the retail image, SLES_507.31, run in mipsemu.
+"""Cross-check 3DS Files/source/pullover.c, the pullovers and Busted, against
+the retail image, SLES_507.31, run in mipsemu.
 
 **The model** is retail's own code: tCopManager's CreatePullover
 (0x00226f30), EndPullover (0x00225878) and its callback (0x00225868),

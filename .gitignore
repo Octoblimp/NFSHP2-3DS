@@ -3,6 +3,7 @@
 
 # Build artifacts
 3DS Files/build/
+3DS Files/build-o3ds/
 *.3dsx
 *.cia
 *.elf

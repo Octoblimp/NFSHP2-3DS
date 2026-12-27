@@ -28,14 +28,14 @@
 // handheld on a positive one.
 //
 // So it is written out. tools/camera_check.py's `trunc_w` is the same
-// function on the model side and has been since the camera slice. The
-// negative threshold there is spelled `<= -2147483649.0`, which selects the
-// same set of float32 values as `< -2147483648.0f` does here: the next
-// float32 below -2^31 is -2147483904, and nothing lies between them.
+// function on the model side. The negative threshold there is spelled `<=
+// -2147483649.0`, which selects the same set of float32 values as `<
+// -2147483648.0f` does here: the next float32 below -2^31 is -2147483904, and
+// nothing lies between them.
 //
 // On the handheld the instruction is the whole of it: 0 for a NaN, and the
 // ends by the sign. Written out it was three float compares, each of which
-// stalls the VFP for its flags (TASKS 46).
+// stalls the VFP for its flags.
 static inline int32_t ee_trunc_w(float x)
 {
 #if defined(__arm__) && defined(__ARM_FP)
@@ -118,6 +118,31 @@ static inline float ee_mul(float a, float b)
 static inline float ee_sqrt(float x)
 {
     return x < 0.0f ? sqrtf(-x) : sqrtf(x);
+}
+
+// The EE only ever rounds toward zero; the VFP does it in the world's step
+// (main.c's stepRoundToZero) and rounds to nearest elsewhere. For a value
+// the simulation keeps but others may be the first to ask for: round to
+// zero, call a function that is not inlined, then restore what this
+// answered. A host build has the one rounding, and these do nothing.
+static inline uint32_t ee_round_begin(void)
+{
+    uint32_t was = 0;
+
+#ifdef __arm__
+    __asm__ volatile("vmrs %0, fpscr" : "=r"(was));
+    __asm__ volatile("vmsr fpscr, %0" : : "r"(was | 0x00c00000u) : "memory");
+#endif
+    return was;
+}
+
+static inline void ee_round_end(uint32_t was)
+{
+#ifdef __arm__
+    __asm__ volatile("vmsr fpscr, %0" : : "r"(was) : "memory");
+#else
+    (void)was;
+#endif
 }
 
 #endif

@@ -151,7 +151,7 @@ typedef char eventinfo_layout_check[
      && offsetof(EventInfo, fOpponentBoostScale) == 172
      && offsetof(EventInfo, New184) == 184) ? 1 : -1];
 
-// The view's leaf, of which this slice reads only the event (+4).
+// The view's leaf; only the event (+4) is read.
 typedef struct EventLeaf {
     struct EventTree *pTree;       //  0
     EventInfo        *pInfo;       //  4

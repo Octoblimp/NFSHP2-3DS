@@ -1,12 +1,12 @@
 // world -- the front of World, the pointer to the current one, and the
 // methods of World.obj the port has reached.
 //
-// World is 5936 bytes and task 26's: it owns the car lists, the collision
-// list, the car and position tables, the pause and time-scale state and the
-// random seed. Car reads two of its fields -- the car count and the car
-// table, which is what CalculateDraftFactor walks to find a car to draft
-// behind -- through `pCurrentWorld` at gp-22624, and a Collision joins its
-// CollisionList and asks how far the nearest player is.
+// World is 5936 bytes. It owns the car lists, the collision list, the car and
+// position tables, the pause and time-scale state and the random seed. Car
+// reads two of its fields -- the car count and the car table, which is what
+// CalculateDraftFactor walks to find a car to draft behind -- through
+// `pCurrentWorld` at gp-22624, and a Collision joins its CollisionList and
+// asks how far the nearest player is.
 //
 // This is the whole record, straight from the stab (`World:Tt4039=s5936`),
 // the collision prediction's OBBs, positions, indices and drive targets
@@ -131,7 +131,7 @@ typedef char world_tail_check[
      && sizeof(World) == 5936) ? 1 : -1];
 #endif
 
-// gp-22624, 0x00323390. NULL until task 26 builds a World.
+// gp-22624, 0x00323390. NULL until a World is built.
 extern World *pCurrentWorld;
 
 // 0x0014bbb8. The distance in three dimensions from `p` to the nearer of the
@@ -204,9 +204,8 @@ void world_do_timestep_collisions(World *w, float dt);
 
 // Not in the image. The step's time by part, in EE ticks summed over the
 // steps since main.c last logged them, while WorldStepProfOn is set (it is
-// with DebugLog 1). The 2026-10-19 device log had a 10 FPS stretch by a
-// roadblock with nothing past "world" to say where it went. With the flag
-// clear no tick is read, so a harness's scripted ticks are untouched.
+// with DebugLog 1). With the flag clear no tick is read, so a harness's
+// scripted ticks are untouched.
 enum {
     WSP_COPS,           // the teleporter and the global cop think
     WSP_THINK,          // every car's think
@@ -240,10 +239,8 @@ extern int32_t       WorldStepProfOn;
 extern WorldStepProf WorldStepProfile;
 
 // Not in the image either, and kept whatever the flags. Where the step is,
-// for hangwatch's report on a stall (main.c's note): the part (WSP_*, or
-// -1 between steps) and the car it is on (its CarIndex, or -1). A
-// player's race froze in the step three times on 2026-10-22, and the log
-// could say no more than that.
+// for hangwatch's report on a stall (main.c's note): the part (WSP_*, or -1
+// between steps) and the car it is on (its CarIndex, or -1).
 extern volatile int32_t WorldStepPart;
 extern volatile int32_t WorldStepCar;
 
@@ -268,9 +265,9 @@ extern WorldStepNaN WorldStepNaNs;
 
 // Not in the image. Each step of CarTable[0], player 1's car, while
 // WorldFallTraceOn is set ("FallLog 1"): where the move left it and every
-// contact of its that was resolved, for main.c's line a step. The user's
-// car went through the road on track 62 (2026-10-20), and the log's line
-// every 2 s showed only that it had. With the flag clear nothing is read.
+// contact of its that was resolved, for main.c's line a step. The user's car
+// went through the road on track 62, and the log's line every 2 s showed only
+// that it had. With the flag clear nothing is read.
 #define WORLD_FALL_CONTACTS 6
 
 typedef struct WorldFallContact {
@@ -299,8 +296,8 @@ extern int32_t       WorldFallTraceOn;
 extern WorldFallStep WorldFallTrace;
 
 // Not in the image either: a replayed frame's miss, for main.c's
-// "DemoReplayDrift" log (72h-2c). The checksum, the seed it was folded
-// with, and the byte the replay held.
+// "DemoReplayDrift" log. The checksum, the seed it was folded with, and the
+// byte the replay held.
 typedef struct WorldVerifyMissed {
     uint32_t checksum;
     uint32_t seed;
@@ -333,34 +330,31 @@ struct Car *world_get_car_by_number(const World *w, int32_t n);
 // 0x0014ada0, GetCarByDriverNumber. The same on pCurrentWorld.
 struct Car *world_get_car_by_driver_number(int32_t n);
 
-// The replay's (TASKS 72c), in world.c: a pointer to a car as its
-// DriverNumber in one byte, -1 for NULL, found again on a restore.
-// Retail's 0x0014d550, and DoCarPointerSnapshot (0x00130910) with the
-// arguments the other way round.
+// The replay's, in world.c: a pointer to a car as its DriverNumber in one
+// byte, -1 for NULL, found again on a restore. Retail's 0x0014d550, and
+// DoCarPointerSnapshot (0x00130910) with the arguments the other way round.
 struct ReplaySnapshot;
 void world_do_pointer_snapshot(const World *w, struct ReplaySnapshot *s,
                                struct Car **pp);
 void world_do_car_pointer_snapshot(const World *w, struct Car **pp,
                                    struct ReplaySnapshot *s);
 
-// World::DoSnapshot, retail's 0x0014d148, in worldsnap.c (TASKS 72d-2),
-// section "World": the seed, the pause and the time scale (its callback
-// as four raw bytes), the players' positions and DATs, and the two IDs.
-// A restore then flushes the clans, kills WorldEffects' effects, flushes
-// the fern shakers, sets bResetGlare and resets the camera shakers. Then
-// the clock's snapshot, the teleporter's and the track graph's (each when
-// there is one), every car's, the cops' and the chopper's; on a restore
-// every witness eliminated; then the smokeables' and the three
-// SnapshotEverythings.
+// World::DoSnapshot, retail's 0x0014d148, in worldsnap.c, section "World":
+// the seed, the pause and the time scale (its callback as four raw bytes),
+// the players' positions and DATs, and the two IDs. A restore then flushes
+// the clans, kills WorldEffects' effects, flushes the fern shakers, sets
+// bResetGlare and resets the camera shakers. Then the clock's snapshot, the
+// teleporter's and the track graph's (each when there is one), every car's,
+// the cops' and the chopper's; on a restore every witness eliminated; then
+// the smokeables' and the three SnapshotEverythings.
 void world_do_snapshot(World *w, struct ReplaySnapshot *s);
 
 // SnapshotCops, 0x00227cd8: the cop manager's snapshot when there is one.
 void snapshot_cops(struct ReplaySnapshot *s);
 
-// World's snapshot reaches these, which the port does not have yet; a
-// NULL one is skipped. FlushClans (0x001ab650) and FlushFernShakers
-// (0x001da1b0) on a restore; tCopManager::DoSnapshot (0x00223b70) and
-// Chopper::DoSnapshot (0x001e7d08), which are TASKS 72e.
+// World's snapshot reaches these as seams; a NULL one is skipped. FlushClans
+// (0x001ab650) and FlushFernShakers (0x001da1b0) on a restore;
+// tCopManager::DoSnapshot (0x00223b70) and Chopper::DoSnapshot (0x001e7d08).
 struct tCopManager;
 extern void (*gFlushClansFn)(void);
 extern void (*gFlushFernShakersFn)(void);

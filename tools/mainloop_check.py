@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cross-check MainLoop's frame profiler against the image (step 13b-2).
+"""Cross-check MainLoop's frame profiler against the image.
 
 The profiler is three functions in SLES_507.31: CalculateFrameRate
 (0x0012f090), the port's mainloop.c, and the two times it reads,

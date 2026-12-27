@@ -6,10 +6,10 @@
 
 // The race setup screens: what a Mode Select leads to before car select.
 //
-// This slice is "You're The Cop", retail's BeACopChallengeSetup
-// (0x001b6c68 .. 0x001b7748), the screen Cops On Mode Select's second item
-// opens: Players, Skill Level and Setup. With it come the two small classes
-// the setup screens share, from the frontend animation kit's object file:
+// First, "You're The Cop", retail's BeACopChallengeSetup (0x001b6c68 ..
+// 0x001b7748), the screen Cops On Mode Select's second item opens: Players,
+// Skill Level and Setup. With it come the two small classes the setup screens
+// share, from the frontend animation kit's object file:
 //
 //   tfeSineWave   0x0024a5c0   a value that swings between two bounds
 //   the arrows    0x0024a690   the pair of bitmaps either side of the value
@@ -18,9 +18,9 @@
 // The arrows class is retail's own (the demo drew its two arrows by hand in
 // every screen) and has no name in the image; the port calls it BArrows.
 //
-// The second slice is You're The Cop's Setup, "Be The Cop Setup": retail's
-// BeTheCopSetup (0x001b9248) on RaceSetupBaseClass (0x001b8390), the base
-// of every race setup, with its scroller:
+// Then You're The Cop's Setup, "Be The Cop Setup": retail's BeTheCopSetup
+// (0x001b9248) on RaceSetupBaseClass (0x001b8390), the base of every race
+// setup, with its scroller:
 //
 //   tScrollingMenuList  0x0024a888 on  the rows' Y animations and the up and
 //                                      down arrows, a window of seven rows
@@ -419,11 +419,11 @@ struct BSetup {
     BGameFlow*       gf;
     BSetupHooks      hooks;
     // The port's: 1 while the host of a Local Wireless race sets it up
-    // (TASKS 63, lobby_on_setup), the other players on consoles of their
-    // own. Players is then always "2", which reads Local Wireless, its
-    // line says up to eight consoles, and a select goes back to the lobby
-    // (lobby.h) where retail's goes to the two-pad car select. bsetup_init
-    // leaves it 0, retail's, which is what the checks run.
+    // (lobby_on_setup), the other players on consoles of their own. Players
+    // is then always "2", which reads Local Wireless, its line says up to
+    // eight consoles, and a select goes back to the lobby (lobby.h) where
+    // retail's goes to the two-pad car select. bsetup_init leaves it 0,
+    // retail's, which is what the checks run.
     int              wirelessPlayers;
     BBeACopSetup     beACop;
     BChallengeScreen challenge;

@@ -19,8 +19,8 @@
 // meter and the radar, Be The Cop's panel, the NIS overlay and the
 // trackers, and last the debug strings.
 //
-// Step 8m-3. Written up in docs/formats/hud-render.md; checked on retail's
-// image by tools/hudrender_check.py.
+// Written up in docs/formats/hud-render.md; checked on retail's image by
+// tools/hudrender_check.py.
 
 #ifndef HUDRENDER_H
 #define HUDRENDER_H
@@ -106,7 +106,7 @@ extern int32_t DisplayPlayerDebugInfo;  // gp-20700  0
 
 // ----------------------------------------------------------------- seams
 //
-// The callees not yet ported (8m-4). NULL skips the call.
+// The callees not yet ported. NULL skips the call.
 
 // GetTranslatedString(int), 0x0021e560. NULL, or a NULL answer, is "".
 extern const char *(*gHudTranslateFn)(int32_t id);

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Checks that the clusters geocull.c leaves out are ones no view shows.
 
-TASKS 46 leaves unsent each 32 triangles of a batch whose box lies wholly
-beyond one of the view's side planes (`3DS Files/source/geocull.h`). A box
-it calls outside but whose triangles reach the view would be a hole in the
-frame, so this builds geocull.c on the host (tools/src/geocull_test.c),
-hands it strips of clusters in the shader checker's scenes
-(geosolid_check.py), and runs every vertex through geosolid.v.pica on the
-PICA's 24-bit floats, through that checker's interpreter.
+The port leaves unsent each 32 triangles of a batch whose box lies wholly
+beyond one of the view's side planes (`3DS Files/source/geocull.h`). A box it
+calls outside but whose triangles reach the view would be a hole in the frame,
+so this builds geocull.c on the host (tools/src/geocull_test.c), hands it
+strips of clusters in the shader checker's scenes (geosolid_check.py), and runs
+every vertex through geosolid.v.pica on the PICA's 24-bit floats, through that
+checker's interpreter.
 
   - Each box holds its vertices and no more, and a batch's box is its
     clusters' union; there are 1 + ceil(count / 96) of them.

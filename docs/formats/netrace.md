@@ -133,7 +133,8 @@ racing on the seed it was sent. The loads draw different numbers of
 randoms on each console, so the seed at GO is the one that counts.
 
 From the lobby's Start on, the link waits up to `NETRACE_PATIENCE_MS`
-(30 s) for a quiet console (`wireless_set_patience`). A load stops a
+(90 s; 30 s until the Old 3DS edition, whose loads are several times
+slower) for a quiet console (`wireless_set_patience`). A load stops a
 console's loop for seconds, and so does the race's first frame, whose
 drawing prepares the track and the cars (8.9 s on Azahar). The first
 run on Azahar put the link's own 3 s timeout back at GO, and each

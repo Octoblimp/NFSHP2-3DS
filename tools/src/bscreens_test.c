@@ -132,10 +132,9 @@ static void hQuickRace(void* user, int transmission)
 
 // What FRONTB.BUN gives the animation kit, cut down to the objects it asks
 // about. Nothing here prints: banim's own traffic is tools/banim_check.py's
-// business, and what this file is for is what the SCREENS do -- which is
-// why the world exists at all. The exit-animation durations that used to be
-// three hand-computed constants in bscreens.h now come out of this table,
-// because tSlideOutAnimation takes the longest duration of the
+// business, and what this file is for is what the SCREENS do -- which is why
+// the world exists at all. The exit-animation durations come out of this
+// table, because tSlideOutAnimation takes the longest duration of the
 // MENUITEM_i_GROUPs it finds.
 //
 // The counts are from the bundle: MENUITEM_i_GROUP for i = 1..4 on Cops On,

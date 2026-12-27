@@ -1,4 +1,4 @@
-// carmove -- Car.obj, slice eight: one step of a car.
+// carmove -- part of Car.obj: one step of a car.
 //
 //   Car::Move                            0x00130200
 //   Car::ChangeGear                      0x00130ff8

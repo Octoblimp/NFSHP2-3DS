@@ -383,6 +383,7 @@ void data_display_calibration_defaults(int32_t *d)
 
 // ------------------------------------------------------- the defaults
 
+// Everything the save keeps, as on a first start.
 void fred_init_with_defaults(FrontendDatabase *f)
 {
     FrontendPlayerInfo *p0 = &f->FrontendPlayers[0];

@@ -1,161 +1,159 @@
-# Runs the Local Wireless lobby (TASKS 37b, lobby.h) between 2 to 8 Azahar
-# instances in a room of their own. Each boots the game to the main menu
-# and selects Local Wireless, its third row (TASKS 63, 68). A hosts: World
-# Racing on the mode question (Hot Pursuit with -CopsOn), then the
-# Challenge, its Players reading Local Wireless, selected as it stands,
-# back to the lobby. The rest search, find A's race and join it, and A
-# starts once every one is on its list. Every copy must then reach Select
-# Car, each joiner told its place of how many and the host's mode.
+# Runs the Local Wireless lobby (lobby.h) between 2 to 8 Azahar instances in a
+# room of their own. Each boots the game to the main menu and selects Local
+# Wireless, its third row (68). A hosts: World Racing on the mode question (Hot
+# Pursuit with -CopsOn), then the Challenge, its Players reading Local
+# Wireless, selected as it stands, back to the lobby. The rest search, find A's
+# race and join it, and A starts once every one is on its list. Every copy must
+# then reach Select Car, each joiner told its place of how many and the host's
+# mode.
 #
-# Where the race setup has CPU racers to choose (TASKS 37c-2, a last line
-# on the host's list), the host moves to CPU Racers and counts to -Cpu
-# (2 unless said; -1 leaves the count shown), then back to Start; the race
-# must start with that many.
+# Where the race setup has CPU racers to choose (a last line on the host's
+# list), the host moves to CPU Racers and counts to -Cpu (2 unless said; -1
+# leaves the count shown), then back to Start; the race must start with that
+# many.
 #
 # The copies are run_azahar_wireless.ps1's: portable Azahars under
-# %TEMP%\nfshp2_wl, each with its own console name and card, joined to the
-# room through Multiplayer > Direct Connect to Room. Each card gets the
-# retail data the user's own card has, a junction per folder of
-# sdmc:/NFSHP2, a copy of its SAVES (never a junction: a save on one copy
-# is not another's), so every copy starts from the same profile, and the
-# DSP firmware (sdmc:/3ds/dspfirm.cdc), so every copy has its sound. Each
-# copy walks on its own clock, driven by its own debug log ("DebugLog
-# 1"), which lands up to ~7 s late: a press that changes screen is
-# repeated only after 20 s with nothing, and a press on the lobby's popups
+# %TEMP%\nfshp2_wl, each with its own console name and card, joined to the room
+# through Multiplayer > Direct Connect to Room. Each card gets the retail data
+# your own card has, a junction per folder of sdmc:/NFSHP2, a copy of its SAVES
+# (never a junction: a save on one copy is not another's), so every copy starts
+# from the same profile, and the DSP firmware (sdmc:/3ds/dspfirm.cdc), so every
+# copy has its sound. Each copy walks on its own clock, driven by its own debug
+# log ("DebugLog 1"), which lands up to ~7 s late: a press that changes screen
+# is repeated only after 20 s with nothing, and a press on the lobby's popups
 # never is.
 #
-# With -Race (TASKS 37c, netrace.h) each copy goes on: its car, which a
-# client sends to the host and waits on "Wireless Race"; the host's first
-# track, which builds the race once every car is in; the setup taken on
-# each client, every copy's load held until the host's GO, and the race on
-# one seed, with as many drivers as consoles and CPU racers. Each copy
-# picks its own car: the host the profile's, Automatic; copy i the first
-# unlocked car (the unlocked come first, and left stops there), then
-# (i - 1) mod (u - 1) + 1 to the right of the u unlocked; Manual where i is
-# odd, Automatic where even; the first handling. Each client's car and
-# transmission must reach the host as it chose them.
+# With -Race (netrace.h) each copy goes on: its car, which a client sends to
+# the host and waits on "Wireless Race"; the host's first track, which builds
+# the race once every car is in; the setup taken on each client, every copy's
+# load held until the host's GO, and the race on one seed, with as many drivers
+# as consoles and CPU racers. Each copy picks its own car: the host the
+# profile's, Automatic; copy i the first unlocked car (the unlocked come first,
+# and left stops there), then (i - 1) mod (u - 1) + 1 to the right of the u
+# unlocked; Manual where i is odd, Automatic where even; the first handling.
+# Each client's car and transmission must reach the host as it chose them.
 #
-# With -Race the race runs in lockstep (TASKS 37d, netstep.h): once every
-# copy is racing, each holds A, the gas, for -Drive seconds (30 unless
-# said; never the brake), a shot of each every 10 s, and every copy must
-# log the lockstep's start and its frames flowing.
+# With -Race the race runs in lockstep (netstep.h): once every copy is racing,
+# each holds A, the gas, for -Drive seconds (30 unless said; never the brake),
+# a shot of each every 10 s, and every copy must log the lockstep's start and
+# its frames flowing.
 #
 # 37e: each copy logs the world's checksum in parts (lockhash.h) every 150
-# frames, and the parts and draws of the 16 frames up to the first frame
-# whose checksum differs. The verdict compares every copy's parts with the
-# host's frame by frame, and fails a copy at the first that differs, naming
-# the parts and showing both copies' draws on bDefaultSeed there (map the
-# addresses with arm-none-eabi-addr2line on the .elf), the clocks if they
-# differ, and each car slot that differs with the pieces it differs in
-# (lockhash's "cars" and "fields" lines, Session 108). With -CopsOn the
-# host hosts Hot Pursuit, so the race has cops, and every joiner must be
-# told so; with -Steer each copy also steers, left and right on the
-# D-pad by turns, its own period each (2 s for the host, 3 s for B, ...), so
-# the cars hit walls and each other.
+# frames, and the parts and draws of the 16 frames up to the first frame whose
+# checksum differs. The verdict compares every copy's parts with the host's
+# frame by frame, and fails a copy at the first that differs, naming the parts
+# and showing both copies' draws on bDefaultSeed there (map the addresses with
+# arm-none-eabi-addr2line on the .elf), the clocks if they differ, and each car
+# slot that differs with the pieces it differs in (lockhash's "cars" and
+# "fields" lines). With -CopsOn the host hosts Hot Pursuit, so the race has
+# cops, and every joiner must be told so; with -Steer each copy also steers,
+# left and right on the D-pad by turns, its own period each (2 s for the host,
+# 3 s for B, ...), so the cars hit walls and each other.
 #
-# With -Quit (TASKS 37f; -Race), once the driving is done the host pauses,
-# moves down to Quit Race (the item the log says is highlighted) and says
-# OK. The pause runs in lockstep, its screens on the host's pad, so every
-# copy quits on the same frame: each must log the lockstep's stop on the
-# host's frame, the race over and its way back to the lobby, and the host
-# every client's stop. The host then waits for every console's word that
-# it is back and starts again, and every copy must reach Select Car a
-# second time.
+# With -Quit (-Race), once the driving is done the host pauses, moves down to
+# Quit Race (the item the log says is highlighted) and says OK. The pause runs
+# in lockstep, its screens on the host's pad, so every copy quits on the same
+# frame: each must log the lockstep's stop on the host's frame, the race over
+# and its way back to the lobby, and the host every client's stop. The host
+# then waits for every console's word that it is back and starts again, and
+# every copy must reach Select Car a second time.
 #
-# With -Restart (TASKS 37f-2; -Race), once the driving is done the host
-# pauses, moves down to Restart (the pause's second item) and says OK.
-# The race restarts in place on every copy, still in lockstep: each must
-# show the race's start again and race on, and the gas is held for
-# -Drive seconds more. No copy may stop its lockstep, and every copy's
-# parts must stay the host's through both.
+# With -Restart (-Race), once the driving is done the host pauses, moves down
+# to Restart (the pause's second item) and says OK. The race restarts in place
+# on every copy, still in lockstep: each must show the race's start again and
+# race on, and the gas is held for -Drive seconds more. No copy may stop its
+# lockstep, and every copy's parts must stay the host's through both.
 #
-# With -PauseBy 1 (TASKS 37f-3; -Quit or -Restart) B pauses instead of
-# the host, and B's pad drives the pause's screens on every copy. Before B
-# moves, the host presses Down and START on B's pause: each press reaches
-# every copy on the host's port (the log's "lockstep: frame N, port 0's
-# presses"), and the pause must stay up on Resume Race, as retail's split
-# screen hears only the pad that paused (SetScreenFilterPort). Every copy
-# must log the pause on B's port on the same frame, and the host's presses
-# on the same frames. With -PauseBy 0 (the default) B makes those presses
-# on the host's pause.
+# With -PauseBy 1 (-Quit or -Restart) B pauses instead of the host, and B's pad
+# drives the pause's screens on every copy. Before B moves, the host presses
+# Down and START on B's pause: each press reaches every copy on the host's port
+# (the log's "lockstep: frame N, port 0's presses"), and the pause must stay up
+# on Resume Race, as retail's split screen hears only the pad that paused
+# (SetScreenFilterPort). Every copy must log the pause on B's port on the same
+# frame, and the host's presses on the same frames. With -PauseBy 0 (the
+# default) B makes those presses on the host's pause.
 #
-# With -NextRace (TASKS 37f-2; -Race) the host hosts Knockout (Race Type,
-# right of Single Race, on the Challenge), and each copy's config has
-# "WirelessTestFinish -Finish", so every copy finishes the race on that
-# lockstep frame (the gas alone never finishes one). -Finish is 1800
-# unless said, and must come after the driving: about 30 frames a
-# second. The host says A through the results to the End Game Menu, then
-# Next Race and OK, all in lockstep up to the save's question, where
-# every copy stops on the same frame. Each says Yes to its own save,
-# loads the event's next race and holds, and the host's GO starts them
-# all again on one seed: every copy must log race 2 loaded, a second GO
-# on the host's seed and a second lockstep start, and race on for -Drive
-# seconds more, its parts the host's in each race.
+# With -NextRace (-Race) the host hosts Knockout (Race Type, right of Single
+# Race, on the Challenge), and each copy's config has "WirelessTestFinish
+# -Finish", so every copy finishes the race on that lockstep frame (the gas
+# alone never finishes one). -Finish is 1800 unless said, and must come after
+# the driving: about 30 frames a second. The host says A through the results to
+# the End Game Menu, then Next Race and OK, all in lockstep up to the save's
+# question, where every copy stops on the same frame. Each says Yes to its own
+# save, loads the event's next race and holds, and the host's GO starts them
+# all again on one seed: every copy must log race 2 loaded, a second GO on the
+# host's seed and a second lockstep start, and race on for -Drive seconds more,
+# its parts the host's in each race.
 #
 # With -NoDsp the copies' cards have no DSP firmware, so ndsp fails and the
 # game must run silent: each copy has to log "Sound: ndsp unavailable", and
 # still pass with no unmapped read (a driver call through NULL). With
-# -SilentClients only the host has sound (37e): cop speech waits for each
-# console's own audio, so a race of a loud and a silent console must still
-# have every part the same.
+# -SilentClients only the host has sound: cop speech waits for each console's
+# own audio, so a race of a loud and a silent console must still have every
+# part the same.
 #
-# With -WirelessOff (TASKS 62) each card's config has "WirelessOff 1", the
-# console's wireless communication taken as off (Azahar's never is): the
-# host presses Host and the rest Join, and each must say so ("lobby:
-# wireless communication off", a shot of the line), go back to the
-# question on OK, and never start UDS (no "wireless: up").
+# With -WirelessOff each card's config has "WirelessOff 1", the console's
+# wireless communication taken as off (Azahar's never is): the host presses
+# Host and the rest Join, and each must say so ("lobby: wireless communication
+# off", a shot of the line), go back to the question on OK, and never start UDS
+# (no "wireless: up").
 #
-# With -Lose N (TASKS 37g-1; -Race) each card's config has
-# "WirelessHoldSeconds -HoldSeconds" (10 unless said), and once the
-# driving is done copy N (0 the host, 1 B, ...) is closed. The rest keep
-# the gas held for the hold and 25 s more, a shot of each every 2 s: the
-# race holds with the box of the lost console's name and the time left,
-# then goes on, its car the CPU's. A lost client: the host must log it
-# lost, then gone, and every copy left hand its car to the CPU on the
-# same lockstep frame. The host lost: each client must log it lost, then
-# gone, and race alone, its car the CPU's.
+# With -Lose N (-Race) each card's config has "WirelessHoldSeconds
+# -HoldSeconds" (10 unless said), and once the driving is done copy N (0 the
+# host, 1 B, ...) is closed. The rest keep the gas held for the hold and 25 s
+# more, a shot of each every 2 s: the race holds with the box of the lost
+# console's name and the time left, then goes on, its car the CPU's. A lost
+# client: the host must log it lost, then gone, and every copy left hand its
+# car to the CPU on the same lockstep frame. The host lost: each client must
+# log it lost, then gone, and race alone, its car the CPU's.
 #
-# With -Drop N (TASKS 37g-2; -Race) each card's config has the hold (30 s
-# unless -HoldSeconds says), and copy N's "WirelessTestDropFrame
-# -DropFrame" and "WirelessTestDropMs -DropMs": from that lockstep frame
-# its wireless hears and sends nothing for that long, as a console out of
-# range. Every copy drives on for the hold and 30 s more, a shot of each
-# every 3 s. The links lost at both ends, the race holds; then the
-# dropped copy finds its host again and is taken back. A dropped client:
-# it must log the host lost, back on the host's network and the host
-# back; the host the place lost, the node back in its place and the place
-# back. The host dropped: each client and the host, so, for each link.
-# None says a place gone, no car goes to the CPU, and every copy's parts
+# With -Drop N (-Race) each card's config has the hold (30 s unless
+# -HoldSeconds says), and copy N's "WirelessTestDropFrame -DropFrame" and
+# "WirelessTestDropMs -DropMs": from that lockstep frame its wireless hears and
+# sends nothing for that long, as a console out of range. Every copy drives on
+# for the hold and 30 s more, a shot of each every 3 s. The links lost at both
+# ends, the race holds; then the dropped copy finds its host again and is taken
+# back. A dropped client: it must log the host lost, back on the host's network
+# and the host back; the host the place lost, the node back in its place and
+# the place back. The host dropped: each client and the host, so, for each
+# link. None says a place gone, no car goes to the CPU, and every copy's parts
 # stay the host's to the end.
 #
-# With -Blind N (TASKS 37f-2; -Race) copy N's config has
-# "WirelessTestBlindFrame -BlindFrame" and "WirelessTestBlindFrames
-# -BlindFrames": that many of its race's frames from that lockstep frame
-# are undrawn, two blanks each, as the race's pace, while it stays in
-# step. Every copy's parts must still be the host's: what the draw does
-# is no part of the world (Session 113, the catch-up's undrawn frames).
+# With -Blind N (-Race) copy N's config has "WirelessTestBlindFrame
+# -BlindFrame" and "WirelessTestBlindFrames -BlindFrames": that many of its
+# race's frames from that lockstep frame are undrawn, two blanks each, as the
+# race's pace, while it stays in step. Every copy's parts must still be the
+# host's: what the draw does is no part of the world (the catch-up's undrawn
+# frames).
 #
-# With -Rejoin N (TASKS 37g-3; -Race; a client, 1 B, ...) each card's
-# config has the hold (150 s unless -HoldSeconds says), and once the
-# driving is done copy N is closed, its logs kept as *.before, and started
-# again on a new MAC (Azahar's host never forgets a station: its
-# EjectClient is a stub, so the old MAC is refused; a real host's UDS
-# drops it): the game from its start, Local Wireless, Join, the host's race
-# found and joined, and the console taken back in its place. It loads the
-# race, gets GO on the host's seed and runs the race from its start on the
-# host's records, undrawn but for its progress, while the rest hold with
-# its name and how far it has got (a shot of each every 10 s). The host
-# must log the place lost, back after a restart, asking back in, loaded
-# again and caught up, and its node back in place; the restarted copy
-# back in the race in its place, one GO and one lockstep start, its
-# catching up begun and over; no other copy catching up, no place gone and
-# no car the CPU's. Each node's friend code seed is shown as the host saw
-# it join and come back. Every copy then drives -Drive seconds more, and
-# every copy's parts must be the host's, the restarted copy's both before
-# its close and from its new start.
+# With -Rejoin N (-Race; a client, 1 B, ...) each card's config has the hold
+# (150 s unless -HoldSeconds says), and once the driving is done copy N is
+# closed, its logs kept as *.before, and started again on a new MAC (Azahar's
+# host never forgets a station: its EjectClient is a stub, so the old MAC is
+# refused; a real host's UDS drops it): the game from its start, Local
+# Wireless, Join, the host's race found and joined, and the console taken back
+# in its place. It loads the race, gets GO on the host's seed and runs the race
+# from its start on the host's records, undrawn but for its progress, while the
+# rest hold with its name and how far it has got (a shot of each every 10 s).
+# The host must log the place lost, back after a restart, asking back in,
+# loaded again and caught up, and its node back in place; the restarted copy
+# back in the race in its place, one GO and one lockstep start, its catching up
+# begun and over; no other copy catching up, no place gone and no car the
+# CPU's. Each node's friend code seed is shown as the host saw it join and come
+# back. Every copy then drives -Drive seconds more, and every copy's parts must
+# be the host's, the restarted copy's both before its close and from its new
+# start.
+#
+# With -Old3DS "1,2" those copies (0 the host) are Old 3DS consoles running
+# the Old 3DS edition, the rest New 3DS ones: the two editions in one race.
+# An edition's memory comes from its header, so they boot a .cxi made here
+# from build-o3ds's .elf. -OldClock is their CPU's speed in percent of
+# Azahar's own: Azahar does not time a console's CPU, but at 30 or so those
+# copies fall behind the rest as an Old 3DS would.
 #
 # Usage:
 #   powershell -File tools/run_azahar_lobby.ps1
+#   powershell -File tools/run_azahar_lobby.ps1 -Consoles 2 -Race -Old3DS 1 -OldClock 30
 #   powershell -File tools/run_azahar_lobby.ps1 -Consoles 4
 #   powershell -File tools/run_azahar_lobby.ps1 -Consoles 2 -Race
 #   powershell -File tools/run_azahar_lobby.ps1 -Consoles 2 -Race -NoDsp
@@ -185,36 +183,39 @@
 param(
     [ValidateRange(2, 8)]
     [int]$Consoles = 2,           # the host and the rest
-    [switch]$Race,                # on to a loaded race (37c)
+    [switch]$Race,                # on to a loaded race
     [switch]$NoDsp,               # no DSP firmware on the cards: silent
     [switch]$SilentClients,       # the host with sound, the rest silent
     [switch]$WirelessOff,         # each console's wireless taken as off (62)
     [switch]$CopsOn,              # the host hosts Hot Pursuit: a race with cops
     [switch]$Steer,               # -Race: steer by turns while driving
-    [switch]$Quit,                # -Race: the host's pause and Quit, all back to the lobby (37f)
-    [switch]$Restart,             # -Race: the host's pause and Restart, the race again in lockstep (37f-2)
-    [switch]$NextRace,            # -Race: Knockout, finished on -Finish's frame, Next Race in lockstep (37f-2)
+    [switch]$Quit,                # -Race: the host's pause and Quit, all back to the lobby
+    [switch]$Restart,             # -Race: the host's pause and Restart, the race again in lockstep
+    [switch]$NextRace,            # -Race: Knockout, finished on -Finish's frame, Next Race in lockstep
     [ValidateRange(0, 1)]
-    [int]$PauseBy = 0,            # -Quit, -Restart: the copy whose pad pauses, 0 the host or 1 B (37f-3)
+    [int]$PauseBy = 0,            # -Quit, -Restart: the copy whose pad pauses, 0 the host or 1 B
     [ValidateRange(-1, 7)]
-    [int]$Lose = -1,              # -Race: the copy closed once the driving is done, 0 the host (37g-1)
+    [int]$Lose = -1,              # -Race: the copy closed once the driving is done, 0 the host
     [ValidateRange(1, 255)]
     [int]$HoldSeconds = 10,       # -Lose, -Drop, -Rejoin: the hold, the cards' WirelessHoldSeconds (-Drop's 30, -Rejoin's 150)
     [ValidateRange(-1, 7)]
-    [int]$Drop = -1,              # -Race: the copy whose wireless goes deaf mid-race, 0 the host (37g-2)
+    [int]$Drop = -1,              # -Race: the copy whose wireless goes deaf mid-race, 0 the host
     [int]$DropFrame = 300,        # -Drop: the lockstep frame it goes deaf on
     [int]$DropMs = 5000,          # -Drop: for how long
     [ValidateRange(-1, 7)]
-    [int]$Blind = -1,             # -Race: the copy that draws none of -BlindFrames frames from -BlindFrame (37f-2)
+    [int]$Blind = -1,             # -Race: the copy that draws none of -BlindFrames frames from -BlindFrame
     [int]$BlindFrame = 300,       # -Blind: the lockstep frame its undrawn frames start on
     [int]$BlindFrames = 300,      # -Blind: how many
     [ValidateRange(-1, 7)]
-    [int]$Rejoin = -1,            # -Race: the client closed once the driving is done, then started again (37g-3)
+    [int]$Rejoin = -1,            # -Race: the client closed once the driving is done, then started again
     [ValidateRange(-1, 7)]
     [int]$Cpu = 2,                # the host's CPU racers; -1 as shown
     [int]$Drive = 30,             # -Race: seconds of gas once all race
     [int]$Finish = 1800,          # -NextRace: the lockstep frame every copy finishes the race on
     [int]$RunSeconds = 0,         # the walk's ceiling; 0 is 240 + 30 a console, + 300 with -Race
+    [string]$Old3DS = "",         # the copies that are Old 3DS consoles, "0,2"
+    [ValidateRange(5, 100)]
+    [int]$OldClock = 100,         # -Old3DS: their CPU clock, percent
     [string]$AzaharDir = "C:\Program Files\Azahar",
     [string]$Target3dsx = "",
     [string]$WorkDir = "",
@@ -258,6 +259,10 @@ if ($RunSeconds -le 0) { $RunSeconds = 240 + 30 * $Consoles + $(if ($Race) { 300
 $azahar = Join-Path $AzaharDir "azahar.exe"
 $roomExe = Join-Path $AzaharDir "azahar-room.exe"
 $dataRoot = Join-Path $env:APPDATA "Azahar\sdmc\NFSHP2"
+$oldOnes = @($Old3DS -split "[, ]+" | Where-Object { $_ -ne "" } | ForEach-Object { [int]$_ })
+foreach ($o in $oldOnes) {
+    if ($o -lt 0 -or $o -ge $Consoles) { throw "-Old3DS ${o}: there are only $Consoles copies" }
+}
 foreach ($f in @($azahar, $roomExe, $Target3dsx, $dataRoot)) {
     if (-not (Test-Path $f)) { throw "not found: $f" }
 }
@@ -265,7 +270,7 @@ if ($Target3dsx -like "*.cia") {
     throw "Refusing to run a .cia: Azahar cannot boot one from a path. Pass the .3dsx."
 }
 
-# Emulators on battery run slow (38% speed unplugged, 2026-10-08).
+# Emulators on battery run slow (38% speed unplugged).
 $battery = Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue
 if ($battery -and $battery.BatteryStatus -eq 1) {
     throw "on battery: plug in before an Azahar run"
@@ -345,6 +350,15 @@ $TS = [System.Windows.Automation.TreeScope]
 $VK_A = 65; $VK_B = 83; $VK_START = 77; $VK_DOWN = 71; $VK_RIGHT = 72; $VK_LEFT = 70; $VK_UP = 84
 
 New-Item -ItemType Directory -Force -Path $WorkDir | Out-Null
+if ($oldOnes.Count -gt 0) {
+    $oldCxi = Join-Path $WorkDir "NFSHP2-O3DS.cxi"
+    $files  = Join-Path $root "3DS Files"
+    $b      = Join-Path $files "build-o3ds"
+    & (Join-Path $root "tools\3ds-bin\makerom.exe") -f cxi -o $oldCxi "-DAPP_ENCRYPTED=false" -target t `
+        -elf (Join-Path $b "NFSHP2-O3DS.elf") -icon (Join-Path $b "icon.icn") `
+        -banner (Join-Path $b "banner.bnr") -rsf (Join-Path $files "meta\app-o3ds.rsf")
+    if ($LASTEXITCODE -ne 0) { throw "makerom failed on the Old 3DS edition: build it first" }
+}
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 Get-ChildItem $OutDir -Filter *.png -ErrorAction SilentlyContinue | Remove-Item -Force
 
@@ -372,8 +386,8 @@ function IsJunction([string]$path) {
     return [bool]((Get-Item $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)
 }
 
-# The card's sdmc:/NFSHP2: a junction to each of the user's data folders,
-# and SAVES a folder of its own with the user's saves copied in.
+# The card's sdmc:/NFSHP2: a junction to each of your data folders, and SAVES a
+# folder of its own with your saves copied in.
 function LinkData([string]$user, [bool]$silent) {
     $nfs = Join-Path $user "sdmc\NFSHP2"
     New-Item -ItemType Directory -Force -Path $nfs | Out-Null
@@ -431,6 +445,11 @@ function Prepare([string]$name, [string]$nick, [bool]$isHost) {
     }
     $set = @{ "Multiplayer\nickname" = $nick; "Multiplayer\ip" = "127.0.0.1";
               "Multiplayer\port" = "$Port" }
+    $isOld = $oldOnes -contains $letters.IndexOf($name)
+    if ($isOld) {
+        $set["is_new_3ds"] = "false"
+        $set["cpu_clock_percentage"] = "$OldClock"
+    }
     $ini = Get-Content (Join-Path $env:APPDATA "Azahar\config\qt-config.ini")
     $out = foreach ($line in $ini) {
         $done = $false
@@ -478,11 +497,12 @@ function Prepare([string]$name, [string]$nick, [bool]$isHost) {
         Steps = $null; Step = 0; Phase = "start"; Mark = 0; Tries = 0;
         Deadline = $null; SettleUntil = $null; Seen = @{}; Failed = $null;
         Done = $false; Shots = 0; Lost = $false
+        Target = $(if ($isOld) { $oldCxi } else { $Target3dsx })
     }
 }
 
 function Launch($side) {
-    $side.Proc = Start-Process -FilePath $side.Exe -ArgumentList "`"$Target3dsx`"" -PassThru
+    $side.Proc = Start-Process -FilePath $side.Exe -ArgumentList "`"$($side.Target)`"" -PassThru
     $deadline = (Get-Date).AddSeconds(60)
     while ((Get-Date) -lt $deadline) {
         $side.Proc.Refresh()
@@ -625,16 +645,16 @@ $boot = @(
     Step "title" @{ Pattern = "flow vis object b5761d00 b070dbc9 1"; Wait = 15; Optional = $true; Settle = 900 }
     Step "main menu" @{ Key = $VK_START; Pattern = "flow enter New Main Menu [0-9a-f]{8}"; Tries = 2 }
     Step "main menu up" @{ Pattern = "screen New Main Menu [0-9a-f]{8} .* last HIGHLIGHT"; Optional = $true; Settle = 1000 }
-    # Local Wireless, the third row, above Options (TASKS 68): down past
-    # World Racing, each move seen in its brackets (MI_2_MASK, MI_4_MASK).
+    # Local Wireless, the third row, above Options: down past World Racing,
+    # each move seen in its brackets (MI_2_MASK, MI_4_MASK).
     Step "to world racing" @{ Key = $VK_DOWN; Pattern = "flow bracket 708a0bf1"; Tries = 2 }
     Step "to wireless" @{ Key = $VK_DOWN; Pattern = "flow bracket 75345d33"; Tries = 2; Settle = 1000;
                          Shot = "main-menu" }
     Step "lobby" @{ Key = $VK_A; Pattern = "lobby: ask"; Wait = 30; Settle = 1000; Shot = "ask" }
 )
 
-# The host's list: "Waiting for players:", a name for each console, and
-# the CPU racers' line where there is a choice (37c-2).
+# The host's list: "Waiting for players:", a name for each console, and the CPU
+# racers' line where there is a choice.
 function ListFull($side) {
     $l = @(LogLines $side "lobby: list ")
     if ($l.Count -eq 0) { return $false }
@@ -743,9 +763,9 @@ if ($Race) {
     ) + $raceEnd
 }
 
-# -Rejoin (37g-3): the restarted copy's way back, from its boot: Join,
-# the host's race found and joined, the host's word that it is back in its
-# place, the setup, the load, GO, and its catching up begun and over.
+# -Rejoin: the restarted copy's way back, from its boot: Join, the host's race
+# found and joined, the host's word that it is back in its place, the setup,
+# the load, GO, and its catching up begun and over.
 $rejoinSteps = $boot + @(
     Step "join pick" @{ Key = $VK_RIGHT; Settle = 700 }
     Step "search" @{ Key = $VK_A; Pattern = "lobby: searching"; Settle = 500; Shot = "re-searching" }
@@ -794,12 +814,12 @@ function JoinSteps([int]$i) {
     return $steps + $joinRace
 }
 
-# -Quit (37f): the host's pause, Quit Race and OK, which every copy takes
-# on the same lockstep frame; then each back in the lobby, the host's
-# Start once every console is back, and Select Car again. Quit Race is
-# the pause menu's MENUITEM_7 (PAUSE_MENU_ITEM_QUIT); the menu loops, so
-# down reaches it past whatever is grayed or hidden. The Quit popup opens
-# on Cancel, OK to its left: its bloom on BUTTON1 (e0105663) is OK.
+# -Quit: the host's pause, Quit Race and OK, which every copy takes on the same
+# lockstep frame; then each back in the lobby, the host's Start once every
+# console is back, and Select Car again. Quit Race is the pause menu's
+# MENUITEM_7 (PAUSE_MENU_ITEM_QUIT); the menu loops, so down reaches it past
+# whatever is grayed or hidden. The Quit popup opens on Cancel, OK to its left:
+# its bloom on BUTTON1 (e0105663) is OK.
 function PauseOn($side, [int]$item) {
     $l = @(LogLines $side "flow state .* screen Pause Menu [0-9a-f]{8} .* item -?\d+ ")
     if ($l.Count -eq 0) { return $false }
@@ -810,13 +830,13 @@ $againEnd = @(
                               Shot = "carsel-again" }
 )
 
-# The pause (37f-3): copy $PauseBy's pad pauses, and the other of the
-# first two (the prober) presses Down, then START, on that pause before
-# the pauser moves. Each press reaches every copy on the prober's port,
-# the place it races in (the host's 0, B's 1), and the pause's screens,
-# given the pauser's port, must not hear it: the first flow state the
-# copy logs after the press is still the Pause Menu on Resume Race
-# (MENUITEM_1). Copies past B wait for the pause and go on with the rest.
+# The pause: copy $PauseBy's pad pauses, and the other of the first two (the
+# prober) presses Down, then START, on that pause before the pauser moves. Each
+# press reaches every copy on the prober's port, the place it races in (the
+# host's 0, B's 1), and the pause's screens, given the pauser's port, must not
+# hear it: the first flow state the copy logs after the press is still the
+# Pause Menu on Resume Race (MENUITEM_1). Copies past B wait for the pause and
+# go on with the rest.
 $prober = 1 - $PauseBy
 $PAUSE_HASH = "605d2bf1"
 $probePresses = "lockstep: frame \d+, port $prober's presses [0-9a-f]+, screen $PAUSE_HASH"
@@ -855,9 +875,9 @@ function PauseSteps([int]$i, $rest) {
     return @(PauseSeen)
 }
 
-# -Quit (37f, 37f-3): the pauser's Quit Race and OK, which every copy
-# takes on the same lockstep frame; then each back in the lobby, the
-# host's Start once every console is back, and Select Car again.
+# -Quit: the pauser's Quit Race and OK, which every copy takes on the same
+# lockstep frame; then each back in the lobby, the host's Start once every
+# console is back, and Select Car again.
 $quitPauser = @(
     Step "to quit" @{ Key = $VK_DOWN; Check = { param($s) PauseOn $s 7 }; Wait = 9; Tries = 8; Settle = 1000;
                      Shot = "pause-quit" }
@@ -883,9 +903,9 @@ function QuitSteps([int]$i) {
     return @(PauseSteps $i $quitPauser) + $end
 }
 
-# -Restart (37f-2, 37f-3): the pauser's Restart (MENUITEM_2) and OK, which
-# every copy takes on the same lockstep frame; the race's start again on
-# each (the race's stage, logged each second, below racing), then racing.
+# -Restart: the pauser's Restart (MENUITEM_2) and OK, which every copy takes on
+# the same lockstep frame; the race's start again on each (the race's stage,
+# logged each second, below racing), then racing.
 $restartAll = @(
     Step "restarted" @{ Pattern = "race: rc \d+, stage [0-3], "; Wait = 60 }
     Step "racing again" @{ Pattern = "race: rc \d+, stage 4, "; Wait = 90; Settle = 3000; Shot = "race-again" }
@@ -900,14 +920,13 @@ $restartPauser = @(
 )
 function RestartSteps([int]$i) { return @(PauseSteps $i $restartPauser) + $restartAll }
 
-# -NextRace (37f-2): the finish on -Finish's frame, the results, each
-# passed with the host's A (every copy on the host's pads), to the End
-# Game Menu, Next Race (MENUITEM_1, its first item) and OK, which ends
-# lockstep at the save's question. Each copy then answers its own save:
-# the question opens on No (BUTTON2, e0105664), as retail's
-# DisplayYesNoMessage does, so left to Yes (BUTTON1, e0105663) and A, to
-# the copy's own card. Then the event's next race, its hold, GO and
-# racing.
+# -NextRace: the finish on -Finish's frame, the results, each passed with the
+# host's A (every copy on the host's pads), to the End Game Menu, Next Race
+# (MENUITEM_1, its first item) and OK, which ends lockstep at the save's
+# question. Each copy then answers its own save: the question opens on No
+# (BUTTON2, e0105664), as retail's DisplayYesNoMessage does, so left to Yes
+# (BUTTON1, e0105663) and A, to the copy's own card. Then the event's next
+# race, its hold, GO and racing.
 function EndMenuOn($side, [int]$item) {
     $l = @(LogLines $side "flow state .* screen End Game Menu [0-9a-f]{8} .* item -?\d+ ")
     if ($l.Count -eq 0) { return $false }
@@ -1122,8 +1141,8 @@ try {
     }
     # -Race: the gas on every copy at once, the race in lockstep.
     if ($Race -and $Drive -gt 0 -and (NoneFailed)) { DriveAll "drive" }
-    # -Lose (37g-1): a copy closed mid-race, the rest driving on through
-    # the hold and past it.
+    # -Lose: a copy closed mid-race, the rest driving on through the hold and
+    # past it.
     if ($Lose -ge 0 -and (NoneFailed)) {
         $lostSide = $sides[$Lose]
         Write-Host ("  [{0,5:N0}s] closing {1} mid-race, the hold {2} s" -f (Elapsed), $lostSide.Name, $HoldSeconds)
@@ -1132,16 +1151,16 @@ try {
         $lostSide.Proc | Stop-Process -Force
         DriveAll "held" ($HoldSeconds + 25) 2
     }
-    # -Drop (37g-2): a copy deaf mid-race, every copy driving on through
-    # the hold, the rejoin and past it.
+    # -Drop: a copy deaf mid-race, every copy driving on through the hold, the
+    # rejoin and past it.
     if ($Drop -ge 0 -and (NoneFailed)) {
         Write-Host ("  [{0,5:N0}s] driving on: {1} deaf from frame {2} for {3} ms, the hold {4} s" -f (Elapsed), $sides[$Drop].Name, $DropFrame, $DropMs, $HoldSeconds)
         DriveAll "dropped" ($HoldSeconds + 30) 3
     }
-    # -Rejoin (37g-3): a client closed mid-race and started again, its way
-    # back walked while the rest hold, then the gas on every copy again.
-    # The game makes its log anew at boot, so the old one is kept aside
-    # and gone before the start: the walk reads the new one alone.
+    # -Rejoin: a client closed mid-race and started again, its way back walked
+    # while the rest hold, then the gas on every copy again. The game makes its
+    # log anew at boot, so the old one is kept aside and gone before the start:
+    # the walk reads the new one alone.
     if ($Rejoin -ge 0 -and (NoneFailed)) {
         $re = $sides[$Rejoin]
         Write-Host ("  [{0,5:N0}s] closing {1} mid-race to start it again, the hold {2} s" -f (Elapsed), $re.Name, $HoldSeconds)
@@ -1200,15 +1219,15 @@ try {
         Write-Host ("  [{0,5:N0}s] quitting: {1}'s pause, the other's presses, Quit Race, OK" -f (Elapsed), $pauser)
         WalkEach { param($i) QuitSteps $i } 420 "quit"
     }
-    # -Restart (37f-2): the pauser's pause and Restart, the race again on
-    # every copy in lockstep, and the gas again.
+    # -Restart: the pauser's pause and Restart, the race again on every copy in
+    # lockstep, and the gas again.
     if ($Restart -and (NoneFailed)) {
         Write-Host ("  [{0,5:N0}s] restarting: {1}'s pause, the other's presses, Restart, OK" -f (Elapsed), $pauser)
         WalkEach { param($i) RestartSteps $i } 300 "restart"
         if ($Drive -gt 0 -and (NoneFailed)) { DriveAll "drive2" }
     }
-    # -NextRace (37f-2): the finish, the results, Next Race, each copy's
-    # save, the event's next race in lockstep, and the gas again.
+    # -NextRace: the finish, the results, Next Race, each copy's save, the
+    # event's next race in lockstep, and the gas again.
     if ($NextRace -and (NoneFailed)) {
         Write-Host ("  [{0,5:N0}s] to the finish on frame {1}, the results and Next Race" -f (Elapsed), $Finish)
         WalkPhase $nextHost $nextJoin 600 "next"
@@ -1294,7 +1313,7 @@ if ($Race) {
         }
     }
 
-    # The lockstep (37d): started and flowing on every copy.
+    # The lockstep: started and flowing on every copy.
     foreach ($s in $sides) {
         Write-Host "--- $($s.Name) netstep ---"
         $ns = @(LogLines $s "netstep: |clocks at GO")
@@ -1446,9 +1465,9 @@ if ($Race) {
         if ($type -eq $hostType) { Write-Host "  (the same car as the host's)" }
     }
 
-    # -Lose (37g-1): the lost copy held for, then gone, and its car the
-    # CPU's on every copy left: a client's on one lockstep frame, the
-    # host's on each client alone.
+    # -Lose: the lost copy held for, then gone, and its car the CPU's on every
+    # copy left: a client's on one lockstep frame, the host's on each client
+    # alone.
     if ($Lose -ge 0) {
         $lostSide = $sides[$Lose]
         $handFrame = $null
@@ -1482,8 +1501,8 @@ if ($Race) {
         }
     }
 
-    # -Drop (37g-2): the dropped copy's links lost at both ends, then
-    # re-peered and back, on each; no place gone, no car the CPU's.
+    # -Drop: the dropped copy's links lost at both ends, then re-peered and
+    # back, on each; no place gone, no car the CPU's.
     if ($Drop -ge 0) {
         $dropSide = $sides[$Drop]
         $hold = $HoldSeconds * 1000
@@ -1522,10 +1541,10 @@ if ($Race) {
         }
     }
 
-    # -Rejoin (37g-3): the restarted copy back in its place on the host,
-    # loaded again, GO, and caught up; its own catching up begun and over,
-    # no other copy's; no place gone and no car the CPU's anywhere. The
-    # friend code seeds the host saw, for the record.
+    # -Rejoin: the restarted copy back in its place on the host, loaded again,
+    # GO, and caught up; its own catching up begun and over, no other copy's;
+    # no place gone and no car the CPU's anywhere. The friend code seeds the
+    # host saw, for the record.
     if ($Rejoin -ge 0) {
         $re = $sides[$Rejoin]
         foreach ($s in $sides) {
@@ -1575,8 +1594,8 @@ if ($Race) {
         }
     }
 
-    # -Quit (37f) and -NextRace (37f-2): every copy's lockstep stopped once,
-    # on the host's frame, and the host heard every client's stop.
+    # -Quit and -NextRace: every copy's lockstep stopped once, on the host's
+    # frame, and the host heard every client's stop.
     if ($Quit -or $NextRace) {
         $hostStop = $null
         foreach ($s in $sides) {
@@ -1625,9 +1644,9 @@ if ($Race) {
             if ($stops.Count -ne 0 -and -not $s.Failed) { $s.Failed = "lockstep stopped on the restart" }
         }
     }
-    # -Quit, -Restart (37f-3): every copy paused once, on the pauser's
-    # port and the host's frame, and ran the prober's presses on the pause
-    # on the host's frames (each held on Resume Race, checked as it went).
+    # -Quit, -Restart: every copy paused once, on the pauser's port and the
+    # host's frame, and ran the prober's presses on the pause on the host's
+    # frames (each held on Resume Race, checked as it went).
     if ($Quit -or $Restart) {
         $hostPause = $null
         $hostProbe = $null

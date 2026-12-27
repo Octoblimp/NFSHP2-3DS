@@ -473,6 +473,7 @@ int32_t tpursuit_remove_cop_from_pursuit(tPursuit *p, tCop *c)
     return found;
 }
 
+// Whether a cop is in the chase, roadblock cops included.
 int32_t tpursuit_is_cop_in_pursuit(const tPursuit *p, const tCop *c)
 {
     int32_t i;
@@ -517,6 +518,7 @@ void tpursuit_remove_primary_speaker(tPursuit *p, int32_t b)
     }
 }
 
+// Whether it is too soon for another roadblock.
 int32_t tpursuit_road_block_encountered_recently(const tPursuit *p)
 {
     float t;

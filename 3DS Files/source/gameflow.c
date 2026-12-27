@@ -411,6 +411,7 @@ void bgf_service(BGameFlow* gf)
     trace(gf, "service stuck %s", bgf_state_name(gf, gf->current));
 }
 
+// Moves the flow's clocks on by a frame.
 void bgf_advance_time(BGameFlow* gf, float dt)
 {
     int n;
@@ -731,6 +732,7 @@ void bgf_load_global_chunks(BGameFlow* gf)
     HOOK_VOID0(gf, displayFrame);
 }
 
+// Starts loading the menus' bundles.
 void bgf_begin_loading_frontend(BGameFlow* gf)
 {
     // Retail stores RealTime in BeginScreenFadeTime here, for the demo
@@ -758,6 +760,7 @@ void bgf_begin_loading_frontend(BGameFlow* gf)
 // three-panel slideshow and nothing else, so the port's state has no Loop:
 // leaving the state is the load callbacks' job.
 
+// Finishes the menus' setup once they are loaded, and opens the first screen.
 void bgf_end_loading_frontend(BGameFlow* gf)
 {
     // eFixUpTables, InitCarEffects, InitFrontendSounds, InitSelectCarScreen
@@ -893,6 +896,7 @@ static void titleBloomAnimate(BGameFlow* gf)
     if (a) banim_highlight_animate(a, &gf->title.highlight);
 }
 
+// Opens one of the title's movies.
 static int titleOpenMovie(BGameFlow* gf, int index)
 {
     const BTitleMovie* d = bgf_title_movie(gf, index);
@@ -950,7 +954,7 @@ static int titlePressStartReady(const BGameFlow* gf)
     return (float)(int32_t)(gf->realTimer - t->pressStart) * 0.00025f > 4.0f;
 }
 
-// The constructor, 0x0016f000.
+// Sets the title screen up as it opens (0x0016f000).
 static void titleActivate(BGameFlow* gf, BScreenCallbackData* data)
 {
     BTitleScreen* t = &gf->title;
@@ -987,7 +991,8 @@ static void titleUnactivate(BGameFlow* gf)
     memset(&gf->title, 0, sizeof(gf->title));
 }
 
-// HandleTick, 0x0016f1f0.
+// One frame of the title: its movies and the "Press START" (HandleTick,
+// 0x0016f1f0).
 static void titleTick(BGameFlow* gf)
 {
     BTitleScreen* t = &gf->title;
@@ -1146,6 +1151,7 @@ static int mumboExpired(const BGameFlow* gf, float timeout)
            > timeout;
 }
 
+// One frame of the legal panels, shown one after the other.
 static void mumboTick(BGameFlow* gf)
 {
     switch (gf->mumbo.state) {
@@ -1185,6 +1191,7 @@ static void mumboTick(BGameFlow* gf)
     }
 }
 
+// The legal panels' screen.
 void bgf_mumbo_jumbo_callback(BGameFlow* gf, BScreenMessage msg,
                               BScreenCallbackData* data)
 {
@@ -1206,6 +1213,7 @@ void bgf_mumbo_jumbo_callback(BGameFlow* gf, BScreenMessage msg,
 
 // --------------------------------------------------------- BootAutoLoader
 
+// The screen that loads the save at boot.
 void bgf_boot_autoload_callback(BGameFlow* gf, BScreenMessage msg,
                                 BScreenCallbackData* data)
 {
@@ -1329,7 +1337,7 @@ static int languageOfItem(uint32_t item, int* language)
     return 1;
 }
 
-// The constructor, 0x001f1a78.
+// Sets the language screen up, at boot or from Options (0x001f1a78).
 static void languageCtor(BGameFlow* gf, uint32_t flailer, int fromOptions)
 {
     BLanguageScreen* l = &gf->language;
@@ -1533,6 +1541,7 @@ static void menuSlideInInit(BGameFlow* gf, uint32_t screen, uint32_t object)
     if (a) banim_slide_in_init(a, &gf->mainMenu.slideIn, screen, x);
 }
 
+// Tells the main menu's selection its items.
 static void menuSelAddItems(BGameFlow* gf, uint32_t screen,
                             const uint32_t* masks, int n)
 {
@@ -1549,6 +1558,7 @@ static void menuSelAddItems(BGameFlow* gf, uint32_t screen,
     if (a) bsel_add_items(a, &gf->mainMenu.sel, masks, n);
 }
 
+// Sets the main menu up as it opens.
 static void mainMenuCtor(BGameFlow* gf)
 {
     BNewMainMenu* m = &gf->mainMenu;
@@ -1580,6 +1590,7 @@ static void mainMenuCtor(BGameFlow* gf)
     m->active = 1;
 }
 
+// Takes the main menu down.
 static void mainMenuDtor(BGameFlow* gf)
 {
     BNewMainMenu* m = &gf->mainMenu;
@@ -1669,14 +1680,14 @@ static void mainMenuTick(BGameFlow* gf)
 //   MENUITEM_4 "Local Wireless" ->           "Local Wireless", the lobby
 //   MENUITEM_5 "Debug Menu"     ->           "Port Debug Menu"
 //
-// All push New Main Menu, so BACK from there returns here. Every
-// screen name the port's own code can reach is registered (kScreens[] in
-// main.c, bscreens.c for the classes). The ten with no class yet are
-// registered to bgf_plain_screen_callback so they draw. An unregistered
-// name would be worse than a dead one: bgf_change_to_screen traces
-// "unregistered" and leaves the flow with no current screen, which is what
-// ChangeToScreen does too -- it clears pCurrent before it looks the name
-// up. See TASKS.md 33, and `python tools/screen_registry.py --check-port`.
+// All push New Main Menu, so BACK from there returns here. Every screen name
+// the port's own code can reach is registered (kScreens[] in main.c,
+// bscreens.c for the classes). The ten with no class yet are registered to
+// bgf_plain_screen_callback so they draw. An unregistered name would be worse
+// than a dead one: bgf_change_to_screen traces "unregistered" and leaves the
+// flow with no current screen, which is what ChangeToScreen does too -- it
+// clears pCurrent before it looks the name up. `python
+// tools/screen_registry.py --check-port` checks the list.
 //
 // BACK is retail's alone: the demo's table sent it nowhere. With Param 0,
 // MoveToPreviousScreen goes nowhere, and with Noise 0 it makes no sound. The
@@ -1721,6 +1732,7 @@ static void menuBloomSetItem(BGameFlow* gf, uint32_t item)
     if (a) banim_highlight_set_item(a, &gf->mainMenu.bloom, item);
 }
 
+// Shows the highlighted item: its panel, bloom and blurb.
 static void mainMenuHighlight(BGameFlow* gf, uint32_t itemHash)
 {
     menuBloomSetItem(gf, itemHash);
@@ -1760,6 +1772,7 @@ static void mainMenuHighlight(BGameFlow* gf, uint32_t itemHash)
     }
 }
 
+// The main menu's messages: each item opens its screen.
 static void mainMenuEvent(BGameFlow* gf, BScreenMessage msg,
                           BScreenCallbackData* data)
 {

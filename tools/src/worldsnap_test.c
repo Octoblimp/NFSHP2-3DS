@@ -1,6 +1,6 @@
-// worldsnap_test -- the harness of tools/worldsnap_check.py (TASKS 72d-2):
-// World's and RaceCoordinator's DoSnapshots, the cops', the smokeables' and
-// the collision bodies' SnapshotEverythings, over a script.
+// worldsnap_test -- the harness of tools/worldsnap_check.py: World's and
+// RaceCoordinator's DoSnapshots, the cops', the smokeables' and the collision
+// bodies' SnapshotEverythings, over a script.
 //
 // The same shape as racesnap_test.c, which it copies the ops of:
 // tools/worldsnap_check.py writes each record's field table in at the

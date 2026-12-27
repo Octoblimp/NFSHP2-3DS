@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Cross-check TASKS 72e-3, tCopManager::DoSnapshot (0x00223b70), against the
-retail image, SLES_507.31.
+"""Cross-check tCopManager::DoSnapshot (0x00223b70), against the retail image,
+SLES_507.31.
 
 **What is checked**: copmgrsnap.c's copmanager_do_snapshot, taken, restored
 over other values, checksummed and verified, with every part it moves: the

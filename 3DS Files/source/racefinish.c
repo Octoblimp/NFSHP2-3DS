@@ -1,4 +1,4 @@
-// racefinish -- see racefinish.h. Step 8f.
+// racefinish -- see racefinish.h.
 #include "racefinish.h"
 
 #include <stddef.h>

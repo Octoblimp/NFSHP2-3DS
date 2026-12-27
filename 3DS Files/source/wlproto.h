@@ -1,10 +1,10 @@
-// wlproto -- the local wireless link's protocol, the port's (TASKS 37a).
+// wlproto -- the local wireless link's protocol, the port's.
 //
-// Retail's two players share one PS2. The port's share the air: two
-// consoles, each with its own card, run the same race and send each other
-// only small messages (TASKS 37, "The design"). UDS, the 3DS's local
-// wireless, carries frames of up to 1478 bytes and loses some, repeats
-// some and swaps some round. This is the layer over it that does not:
+// Retail's two players share one PS2. The port's share the air: two consoles,
+// each with its own card, run the same race and send each other only small
+// messages ("The design"). UDS, the 3DS's local wireless, carries frames of
+// up to 1478 bytes and loses some, repeats some and swaps some round. This is
+// the layer over it that does not:
 //
 //   - A reliable message reaches the other console once, intact, in the
 //     order it was sent, or the link is lost. Each one carries a 15-bit
@@ -34,7 +34,8 @@
 #include <stdint.h>
 
 #define WL_MAGIC        0x48u    // 'H'
-#define WL_VERSION      2u       // 2: a restart rejoins (37g-3)
+// 2: a restart rejoins; 3: port 1 known from GO, a load waited for 90 s.
+#define WL_VERSION      3u
 #define WL_PACKET_MAX   1024     // under UDS's 1478
 #define WL_HEADER       7        // magic, version, ack (2), count, crc (2)
 #define WL_MSG_HEADER   4        // seq (2), type, len

@@ -3,12 +3,11 @@
 // copmgr.obj's tPursuit code from retail (SLES_507.31).
 //
 // The manager makes a pursuit in RequestPursuit, from its slot pool, and
-// deletes it (copmgr.c) through the table at 0x002bd460. RequestPursuit
-// and the two calls under it are tCopManager's, but are here with what
-// they make, so copmgr.c's harnesses need none of this; IsCopNearby and
-// DidRecentlyCollideWithCop are here with IsChasedCarStoppable for the
-// same reason. Making a roadblock (12i-2) and the helicopter (12k) are
-// seams.
+// deletes it (copmgr.c) through the table at 0x002bd460. RequestPursuit and
+// the two calls under it are tCopManager's, but are here with what they make,
+// so copmgr.c's harnesses need none of this; IsCopNearby and
+// DidRecentlyCollideWithCop are here with IsChasedCarStoppable for the same
+// reason. Making a roadblock and the helicopter are seams.
 
 #ifndef PURSUIT_H
 #define PURSUIT_H
@@ -60,12 +59,12 @@ tPursuit *tpursuit_construct(tPursuit *p, int8_t id, struct Car *car);
 // freed back to PursuitSlotPool on flags & 1.
 void tpursuit_destruct(tPursuit *p, int32_t flags);
 
-// DoSnapshot, 0x0022a548, the replay's (TASKS 72e-2, copsnap.c): the
-// pursuit's id verified; the chased car, the roadblock (with its speaker
-// and two cops), the chopper (as a flag, World's on a restore), the cops,
-// the states, the timers and the flags; the two drive targets, the
-// history (a player's chase only), the roadblock's state machine and the
-// barrels. docs/formats/replay.md has every move.
+// DoSnapshot, 0x0022a548, the replay's (copsnap.c): the pursuit's id
+// verified; the chased car, the roadblock (with its speaker and two cops),
+// the chopper (as a flag, World's on a restore), the cops, the states, the
+// timers and the flags; the two drive targets, the history (a player's chase
+// only), the roadblock's state machine and the barrels.
+// docs/formats/replay.md has every move.
 struct ReplaySnapshot;
 void tpursuit_do_snapshot(tPursuit *p, struct ReplaySnapshot *s);
 
@@ -201,8 +200,8 @@ void tpursuithistory_update(tPursuitHistory *h, bVector2 *out,
                             float dt);
 
 // tRoadBlockStateMachine's Update, 0x0022cdd8: the timer down to 0 while
-// there is a state, and a called-for roadblock made (CreateRoadBlock,
-// 12i-2) once it is 0, the state ROAD_BLOCK_SET if one was.
+// there is a state, and a called-for roadblock made (CreateRoadBlock) once it
+// is 0, the state ROAD_BLOCK_SET if one was.
 void trbsm_update(tRoadBlockStateMachine *s);
 
 // DoEarlyChaseCollisionCheck, 0x0022aba0: the first time a player's car
@@ -419,12 +418,12 @@ extern void (*gSpeechRaiseRoadblockRequestFn)(uint32_t speaker, int32_t b);
 extern void (*gSpeechRaiseDispatchRoadBlockNAFn)(uint32_t speaker);
 
 // collision_sound::PlayBustRoadBlock (0x001e5688), at the chased car's
-// position: task 29's sounds. NULL is silent.
+// position. NULL is silent.
 extern void (*gCollisionSoundPlayBustRoadBlockFn)(const bVector3 *pos);
 
-// Retail's RealDriver::ForceEBrakeStop(float) (0x0013b558): the e-brake
-// held on for `t` seconds while the car is faster than 20 mph. main.c
-// binds realdriver_force_ebrake_stop (12i-3); NULL does not brake.
+// Retail's RealDriver::ForceEBrakeStop(float) (0x0013b558): the e-brake held
+// on for `t` seconds while the car is faster than 20 mph. main.c binds
+// realdriver_force_ebrake_stop; NULL does not brake.
 struct RealDriver;
 extern void (*gRealDriverForceEBrakeStopFn)(struct RealDriver *d, float t);
 

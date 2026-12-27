@@ -1,11 +1,11 @@
 // capture -- the top screen as the device drew it, onto the card.
 //
-// The New 3DS XL drew the race's first view with a dark box on the rock
-// wall behind the car and a pale streak up from its roof (2026-10-05), and
-// Azahar draws neither: what the device drew can only come from the device.
-// When CAPTURE_FLAG is on the card as a race starts, the frame drawn
-// CAPTURE_SECONDS in (or as many seconds as the file's first number says)
-// and the one after it go next to the logs:
+// The New 3DS XL drew the race's first view with a dark box on the rock wall
+// behind the car and a pale streak up from its roof, and Azahar draws
+// neither: what the device drew can only come from the device. When
+// CAPTURE_FLAG is on the card as a race starts, the frame drawn
+// CAPTURE_SECONDS in (or as many seconds as the file's first number says) and
+// the one after it go next to the logs:
 //
 //   * nfshp2_cap_colour.bmp, the top screen as that frame left it, the HUD
 //     and all;
@@ -66,14 +66,14 @@ void capture_offscreen(bool on);
 int  capture_next_id(void);
 void capture_note(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
 
-// The pause's frames (TASKS 64). The road's blink on the device lasts a
-// moment, the log's lines come once a second, and Azahar never draws it;
-// but the user pauses right after seeing it. So with "PauseLog 1"
-// (configitems.h, off by default) a race keeps its last PAUSE_FRAMES frames,
-// the top screen at half size as the transfer engine scales it, and a
-// pause writes them to sdmc:/nfshp2_pause_N.bin, N from 1 each boot, with
-// each frame's numbers in the log. tools/pause_frames.py makes PNGs of
-// them. A race with them off allocates and sends nothing.
+// The pause's frames. The road's blink on the device lasts a moment, the
+// log's lines come once a second, and Azahar never draws it; but a player can
+// pause right after seeing it. So with "PauseLog 1" (configitems.h, off by
+// default) a race keeps its last PAUSE_FRAMES frames, the top screen at half
+// size as the transfer engine scales it, and a pause writes them to
+// sdmc:/nfshp2_pause_N.bin, N from 1 each boot, with each frame's numbers in
+// the log. tools/pause_frames.py makes PNGs of them. A race with them off
+// allocates and sends nothing.
 #define PAUSE_FRAMES 96
 
 // What the frame drew, for the log's line beside its picture.

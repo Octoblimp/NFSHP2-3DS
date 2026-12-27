@@ -1,12 +1,10 @@
-// cartrack -- Car.obj, slices five and seven: the methods that stand the
-// car on the ground, and the two that ask it what is under a car in the
-// air and at the start of a step.
+// cartrack -- part of Car.obj: the methods that stand the car on the ground,
+// and the two that ask it what is under a car in the air and at the start of
+// a step.
 //
-// These are Car's and live in Car.obj, but they are the first of its
-// methods to reach into TopologyCoordinate (track.c, task 27). Kept out of
-// car.c for the same reason carmodes.c is: car.c links into half a dozen
-// checkers that have no business carrying the topology, its slot pool and
-// the terrain table with them.
+// They are kept out of car.c because they reach into TopologyCoordinate
+// (track.c): car.c links into half a dozen checkers that have no business
+// carrying the topology, its slot pool and the terrain table with them.
 //
 // Prototypes: car.h. Cross-check: tools/track_check.py, which has the
 // topology loaded already. Write-up: docs/formats/car.md.

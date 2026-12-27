@@ -46,9 +46,9 @@
 //
 // The Caffeine plot helpers and the Print family are development code: the
 // plots have no callers at all, and every Print does nothing but store the
-// polyhedron it was given (PrintFeature, PrintMatrix and PrintState are
-// each a bare `jr ra`). DoSnapshot is retail's (0x001d0948), TASKS 72b, and
-// VClip is retail's (0x001d2390), TASKS 73.
+// polyhedron it was given (PrintFeature, PrintMatrix and PrintState are each
+// a bare `jr ra`). DoSnapshot is retail's (0x001d0948), and VClip is retail's
+// (0x001d2390).
 //
 // docs/formats/vclip.md has the decode.
 

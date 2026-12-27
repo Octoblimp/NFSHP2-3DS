@@ -12,9 +12,9 @@
 // in the chunk is a multiple of 4, so a malloc'd buffer keeps every
 // payload 4-aligned.
 //
-// The main menu's rows are then laid out in the port's order (TASKS 68):
-// only their Ys and visibility change, in the buffer the patch returned,
-// which bui reads live. The panel holds five rows; past that they scroll.
+// The main menu's rows are then laid out in the port's order: only their Ys
+// and visibility change, in the buffer the patch returned, which bui reads
+// live. The panel holds five rows; past that they scroll.
 //
 // Free of <3ds.h>, like bui.c, for tools/debugmenu_check.py.
 
@@ -67,11 +67,11 @@
 #define MASK_UNIT       16.0f
 #define SEPARATOR_SCALE 0.625f
 
-// The main menu's order (TASKS 68, the user's ask of 2026-10-15): every
-// row above Options but the debug menu's, which is the only one under it.
-// Hot Pursuit, World Racing, Local Wireless, Options, then Debug Menu once
-// shown. MAIN_SLOTS rows fit the panel, a row's step (55 px) apart; with
-// more, the window of rows shown follows the highlight.
+// The main menu's order: every row above Options but the debug menu's, which
+// is the only one under it. Hot Pursuit, World Racing, Local Wireless,
+// Options, then Debug Menu once shown. MAIN_SLOTS rows fit the panel, a row's
+// step (55 px) apart; with more, the window of rows shown follows the
+// highlight.
 #define MAIN_SLOTS      5
 #define MAIN_ROWS       5
 
@@ -363,8 +363,8 @@ static int put_main_menu(Out* o, const uint8_t* payload, uint32_t size)
     o->p[def + SCREEN_NUM_OBJS] += 6;     // 31 on disc, so no carry
     wrf(o->p + filler + OBJ_SCALE_Y, SEPARATOR_SCALE);
 
-    // Local Wireless (TASKS 63): its LanguageID the port's (portlang.h),
-    // the inline string the same in English.
+    // Local Wireless: its LanguageID the port's (portlang.h), the inline
+    // string the same in English.
     if (!put_row(o, &m, 1, &sWireless, BGF_ITEM_MENUITEM_4, "MENUITEM_4",
                  MI_4_MASK, "MI_4_MASK", DEBUGMENU_FILL_4, "PORT_FILL_4", 1))
         return 0;

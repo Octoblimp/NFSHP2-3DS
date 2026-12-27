@@ -8,10 +8,10 @@
 // by its mover). Everything else is the port's own: car.c, carstate.c,
 // carinfo.c, drivetarget.c, trackpath.c, table.c and the maths.
 //
-// For aiaction.c (11c) it also owns four AIActions, the slot pool's four
-// calls, DestoryTargetMarkers, __builtin_delete (bmem's free hook), a test
-// AIAction table whose three tests answer the script's values, and a
-// CarDriver table whose GetSteerToPoint answers each car's point.
+// For aiaction.c it also owns four AIActions, the slot pool's four calls,
+// DestoryTargetMarkers, __builtin_delete (bmem's free hook), a test AIAction
+// table whose three tests answer the script's values, and a CarDriver table
+// whose GetSteerToPoint answers each car's point.
 //
 // A float prints as its bits, every NaN as "nan", and a pointer by what it
 // points at. The ops and every line's format are the checker's.
@@ -39,8 +39,7 @@
 #include "vtable.h"
 #include "world.h"
 
-// The DoSnapshots (TASKS 72c) call these; nothing here takes a
-// snapshot.
+// The DoSnapshots call these; nothing here takes a snapshot.
 static void snapshot_unreached(const char *f)
 {
     fprintf(stderr, "%s reached\n", f);

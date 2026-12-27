@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Cross-check Car's fourth slice -- the movement and control modes --
-against the image itself, run in mipsemu.
+"""Cross-check Car's movement and control modes against the image itself, run
+in mipsemu.
 
     3DS Files/source/carmodes.{c,h}      Car::SetControlMode, SetMovementMode,
                                          SetToPhysicsMode, SetFrictionBoost;
@@ -17,15 +17,15 @@ against the image itself, run in mipsemu.
                                          ResetToRoutePoint, DebugSetPosition.
     3DS Files/source/replay.c            ReplayManager::RegisterInterestingEvent
                                          and InvalidateInterestingEvents.
-    3DS Files/source/carrace.c           Car's slice nine: GetDistanceAndSpeed,
+    3DS Files/source/carrace.c           GetDistanceAndSpeed,
                                          the blown tires, PleaseResetMeLater,
                                          GetDrivingLineSpeed, DeliverMeFromEvil.
 
 The oracle and the machinery are mellowmover_check's and physicscar_check's,
 imported: the header parse and the check against mdebug, the generated dump
-functions, the emulator's stubs for the slot pools, the terrain and the
-ticker. What is this slice's is here: the general heap, the stand-ins for
-the eight classes task 26 has not ported, the labels, and the scenarios.
+functions, the emulator's stubs for the slot pools, the terrain and the ticker.
+What is only needed here is here: the general heap, the stand-ins for the eight
+mover, controller and driver classes, the labels, and the scenarios.
 
 **The heap.** Every `new` in the four methods but NullMover's and
 MellowMover's is `bMalloc(size, name, 0, 16)`, and every delete is
@@ -36,15 +36,14 @@ never reuse either. So a field a constructor forgets shows as 0xa5, and a
 read of a destroyed object as 0xdd, on both sides alike.
 
 **The stand-ins.** TrafficCar, DeliveryMover, CopMover, BeltMover,
-RealController, AIDriver, TrafficDriver and CopDriver are task 26's. In the
-model their constructors are stubbed by symbol; in the harness the seams
-point at the same stand-ins. RealController is ported now, and
-realcontroller_check.py checks it; it stays a stand-in here so that this
-checker sees only Car's side of the seam, and only its size is the real
-one's. A mover's writes its vptr; a controller's
-writes pCar, a fresh stand-in driver and its vptr. Their tables are at
-fixed addresses above the image, installed on both sides, and every entry
-the four methods reach logs its `this` and its arguments.
+RealController, AIDriver, TrafficDriver and CopDriver, in the model their
+constructors are stubbed by symbol; in the harness the seams point at the same
+stand-ins. RealController has its own checker, realcontroller_check.py; it is a
+stand-in here so that this checker sees only Car's side of the seam, and only
+its size is the real one's. A mover's writes its vptr; a controller's writes
+pCar, a fresh stand-in driver and its vptr. Their tables are at fixed addresses
+above the image, installed on both sides, and every entry the four methods
+reach logs its `this` and its arguments.
 
 **Labels during a call** are the fixed objects and the heap's blocks only.
 The mover being torn down is half freed then, and the port's slot pools
@@ -80,8 +79,7 @@ bVector3 leave to the stack, which the port writes as 0 -- and that token
 becomes `*`, which matches whatever the port printed. Any other
 difference stops the check.
 
-Slice ten, Car::TriggerCarTerrainEffects, is retail's now, and
-careffects_check.py checks it against the retail image.
+Car::TriggerCarTerrainEffects is checked by careffects_check.py.
 
     python tools/carmode_check.py
     python tools/carmode_check.py --mutate
@@ -134,12 +132,12 @@ SOURCES_PORT = [CMC, CCC, CBC, CDC, CRC, RPC, CVC,
                 "3DS Files/source/trackpath.c",
                 "3DS Files/source/quickspline.c",
                 "3DS Files/source/bchunk.c",
-                # CarCollisionBody's constructor, destructor and move: slice C.
+                # CarCollisionBody's constructor, destructor and move.
                 "3DS Files/source/collisionbody.c",
                 "3DS Files/source/polyhedra.c",
                 "3DS Files/source/vclip.c",
                 "3DS Files/source/terraintype.c",
-                # FinishMovement, and the Collision tests it asks: slice 11.
+                # FinishMovement, and the Collision tests it asks.
                 "3DS Files/source/carfinish.c",
                 "3DS Files/source/collision.c"]
 SOURCES_PORT += [s for s in mmc.SOURCES_PORT if s not in SOURCES_PORT]
@@ -631,7 +629,7 @@ MOVES = [
        full=True),
 ]
 
-# ---- slice nine: what the race, the AI and the pursuit ask of a car
+# ---- what the race, the AI and the pursuit ask of a car
 
 G_BEACOP = 0x00312790              # TheRaceParameters.BeACop
 G_MAXCOPS = 0x0031277c             # TheRaceParameters.nMaxCops
@@ -690,7 +688,7 @@ DELIVER = [
     (2, 0x8000, 99.0, -1.0),
 ]
 
-# ---- slice eleven: FinishMovement
+# ---- FinishMovement
 
 G_LOOP = GP - 20200                # WorldLoopCounter, 100000 on the disc
 G_BORING = GP - 23156              # BoringAIForCameraTuningOn
@@ -1263,7 +1261,7 @@ class Model(mmc.Model):
         self.dist = self.snd = self.copmgr = self.dpos = 0
         self.pursued = 0
         self.nline = 0
-        self.fm_topo = []          # slice eleven's scripted answers
+        self.fm_topo = []          # FinishMovement's scripted answers
         self.fm_jc = self.fm_rz = 0
         e.stub("bMalloc__FiPCcii", self.on_malloc)
         e.stub("__builtin_delete", self.on_free)
@@ -1380,7 +1378,8 @@ class Model(mmc.Model):
         self.say("esp obj=%s pos=%s" % (self.label(em.reg[4] & M32),
                                         self.label(em.reg[5] & M32)))
 
-    # ---- slice nine's five seams, and RealDriver::ForceEBrakeStop
+    # ---- the race, AI and pursuit calls' five seams, and
+    # RealDriver::ForceEBrakeStop
 
     def on_effect(self, em):
         pos = em.reg[7] & M32
@@ -1418,7 +1417,7 @@ class Model(mmc.Model):
             self.label(em.reg[4] & M32), self.label(em.reg[5] & M32),
             s32(em.reg[6]), em.fpr[12] & M32, em.fpr[13] & M32))
 
-    # ---- slice eleven's topology test and the four Player seams
+    # ---- FinishMovement's topology test and the four Player seams
 
     def on_has_topology(self, em):
         xy = em.reg[5] & M32
@@ -2324,7 +2323,7 @@ class Model(mmc.Model):
         self.set_ctrl(0)
         self.set_move(0)
 
-    # ---- slice nine
+    # ---- what the race, the AI and the pursuit ask of a car
 
     def blown(self, what):
         c = self.car
@@ -3512,7 +3511,7 @@ MUTATIONS = [
     ("tm-plain-cast", TMC, "(uint32_t)ee_trunc_w(seconds * 4000.0f)",
      "(uint32_t)(seconds * 4000.0f)"),
 
-    # ---- slice nine: carrace.c, and the body's GetDistanceAndSpeed
+    # ---- carrace.c, and the body's GetDistanceAndSpeed
     ("dcb-speed-kept", CBC, "    *speed = 0.0f;" + NL, ""),
     ("dcb-returns-other", CBC, "    return *speed;", "    return 1.0f;"),
     ("fix-bits-kept", CRR, "    c->BlownTireBits = 0;" + NL, ""),
@@ -3609,8 +3608,7 @@ MUTATIONS = [
      "pos, 0, speed, time);"),
     ("dme-pos-null", CRR, "(c->pCarMover, pos, angle,",
      "(c->pCarMover, NULL, angle,"),
-    # ---- slice eleven: FinishMovement
-    # -- the accelerations, the odometer
+    # ---- FinishMovement -- the accelerations, the odometer
     ("fm-dt-le", CFM, "    if (0.0f < dt) {", "    if (0.0f <= dt) {"),
     ("fm-dt-nonzero", CFM, "    if (0.0f < dt) {", "    if (dt != 0.0f) {"),
     ("fm-plain-div", CFM, "float inv = ee_div(1.0f, dt);",

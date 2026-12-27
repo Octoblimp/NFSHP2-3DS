@@ -154,6 +154,7 @@ typedef struct {
 
 static BssStream g_ss;
 
+// Opens a streamed file by its disc name.
 static FILE* open_card(const char* path)
 {
     char rel[GAMEDATA_MAX_PATH], full[GAMEDATA_MAX_PATH];
@@ -352,6 +353,7 @@ static bool pump(BssStream* s)
     return s->n < BSS_WAVES && !s->done;
 }
 
+// The stream's thread: keeps its buffers full until told to quit.
 static void worker_main(void* arg)
 {
     BssStream* s = (BssStream*)arg;

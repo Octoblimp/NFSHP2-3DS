@@ -48,14 +48,10 @@ typedef struct WheelState {
     float w; // 4
 } WheelState;
 
-// 4 bytes, `.mdebug` type#1083: a single `SkidSet *pSkidSet`. It is
-// embedded in Wheel, not pointed at -- the destructor runs
-// `_$_9SkidMaker(this + 384, 2)` and MaybeMakeSkids passes `this + 384`
-// to MakeSkid. An earlier draft of this header had the field as a bare
-// `void *`, which happens to have the same size and alignment as a struct
-// wrapping one pointer and so kept every offset right, but it made the
-// two calls read as though the wheel held a pointer to somebody else's
-// SkidMaker. The skid trail itself belongs to task 27.
+// 4 bytes, `.mdebug` type#1083: a single `SkidSet *pSkidSet`. It is embedded
+// in Wheel, not pointed at -- the destructor runs `_$_9SkidMaker(this + 384,
+// 2)` and MaybeMakeSkids passes `this + 384` to MakeSkid. The skid trail
+// itself is skids.c's.
 typedef struct SkidMaker {
     void *pSkidSet; // 0
 } SkidMaker;
@@ -103,13 +99,7 @@ typedef struct Wheel {
     float     CatchupFrictionMultiplier; // 380
     SkidMaker TheSkidMaker;              // 384
     uint8_t   _pad1[12];                 // 388  Wheel is 16-aligned
-} Wheel;                                 // 400
-//
-// Terrain was a `void *` in the first draft of this header, on the reading
-// that `TerrainType` was a class. It is not -- `.mdebug` type#140 is a
-// 32-bit enum, GetTerrain returns it by value through `lw`, and
-// GetDerivative multiplies it by 140 to index TerrainTypeInfoTable. That
-// removes one of the pointers the slack count used to carry; see below.
+} Wheel;                                    // 400
 
 // Five pointers, spread through the record rather than gathered at the
 // front, so the widening on a 64-bit host is not one term -- see
@@ -332,19 +322,17 @@ typedef float (*TerrainRoadNoiseFn)(const bVector2 *xy, int32_t terrain);
 extern TopologyGetElevationFn gTopologyGetElevationFn;
 extern TerrainRoadNoiseFn     gTerrainRoadNoiseFn;
 
-// CheckTerrain reads the TopologyCoordinate out of `CS->[4]`, a CarState
-// field the CarState slice left as an undecoded word. Rather than reach
-// into it here, wheel.c asks for it through this -- NULL is fine, the seam
-// above ignores it.
+// CheckTerrain reads the TopologyCoordinate out of `CS->[4]`. Rather than
+// reach into it here, wheel.c asks for it through this -- NULL is fine, the
+// seam above ignores it.
 typedef void *(*WheelTopologyOfCarStateFn)(void *carState);
 extern WheelTopologyOfCarStateFn gWheelTopologyOfCarStateFn;
 
 // Retail's 0x001a5520 (the demo's 0x0019b2d0), MaybeMakeSkids. Unlike
 // MaybeMakeSmoke it still has a body -- MakeSkid and MakeNoSkid on the
 // SkidMaker at +384 -- and the skid marks are skids.c's, so
-// wheel_maybe_make_skids hands the wheel, the mover's car and the time
-// step to this; main.c points it at skids_maybe_make_skids (TASKS 78b).
-// NULL makes no skids.
+// wheel_maybe_make_skids hands the wheel, the mover's car and the time step
+// to this; main.c points it at skids_maybe_make_skids. NULL makes no skids.
 struct Car;
 typedef void (*WheelMaybeMakeSkidsFn)(Wheel *w, struct Car *car, float dt);
 extern WheelMaybeMakeSkidsFn gWheelMaybeMakeSkidsFn;
@@ -354,8 +342,7 @@ struct ReplaySnapshot;
 // ------------------------------------------ what Suspension asks Wheel
 //
 // Suspension calls these two through function pointers that suspension.c
-// defines and that were NULL until this slice landed. wheel_install_seams
-// points them at the real methods.
+// defines. wheel_install_seams points them at the real methods.
 
 // 0x0019a2a0. Forwards to CheckTerrain with the wheel's own ContactNormal
 // and Terrain as the out parameters.

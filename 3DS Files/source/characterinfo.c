@@ -49,6 +49,7 @@ int loader_character_info(uint8_t *chunk)
     return 0;
 }
 
+// Lets go of the character and body tables as their chunks unload.
 int unloader_character_info(uint8_t *chunk)
 {
     uint32_t id = bchunk_u32(chunk);

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Cross-check 3DS Files/source/racespeech.c, the race's own speech
-(RE-5, 14-10c), and the speech conversions it uses in speechconv.c,
-against the retail image, SLES_507.31, run in mipsemu.
+"""Cross-check 3DS Files/source/racespeech.c, the race's own speech, and the
+speech conversions it uses in speechconv.c, against the retail image,
+SLES_507.31, run in mipsemu.
 
 **The model** is retail's own code: RaceSpeech.obj from FlipCoinNoReplay
 (0x00206900) to PlayerSingleP1OrP2 (0x00207840), with
@@ -772,8 +772,8 @@ C = SC
 TABLE_RX = re.compile(r"static const uint32_t (\w+)\[\d+\] = \{\n(.*?)\n\};",
                       re.S)
 NUM_RX = re.compile(r"\b(0x[0-9a-fA-F]+|\d+)\b")
-# speechconv.c's tables that this slice added; kCarTypeDescription is
-# pursuit speech's (pursuitspeech_check.py).
+# speechconv.c's tables checked here; kCarTypeDescription is pursuit speech's
+# (pursuitspeech_check.py).
 SC_TABLES = ("kRewardCarType", "kHotPursuitEventA", "kHotPursuitEventB",
              "kChampionshipEventA", "kChampionshipEventB")
 

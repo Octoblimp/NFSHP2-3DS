@@ -1,13 +1,13 @@
 // drivetarget -- DriveTarget.obj (0x002086f8 .. 0x0020a840), plus the copy
 // constructor at 0x001da210 and the three free functions the class calls.
 //
-// Retail's (step 11b-1): DriveTarget.obj is retail's 0x0021b918 ..
-// 0x0021dbb8. Retail added a byte at 516, LastPointToScore, which Clear
-// sets and the copy constructor copies, and three methods: the accessor
-// EstimateScore reads it through, and the two halves of a CalculateMaxSpeed
-// it split so that EstimateScore's first corner could start from the car's
-// velocity. The other changed functions moved CarState's fields and
-// nothing else. The addresses below are the demo's where nothing changed.
+// Retail's: DriveTarget.obj is retail's 0x0021b918 .. 0x0021dbb8. Retail
+// added a byte at 516, LastPointToScore, which Clear sets and the copy
+// constructor copies, and three methods: the accessor EstimateScore reads it
+// through, and the two halves of a CalculateMaxSpeed it split so that
+// EstimateScore's first corner could start from the car's velocity. The other
+// changed functions moved CarState's fields and nothing else. The addresses
+// below are the demo's where nothing changed.
 //
 // Written from the listing. Every float expression keeps the image's
 // association and its divides: `(b + c) * 0.5f` is not `b * 0.5f + c * 0.5f`
@@ -872,12 +872,11 @@ void drivetarget_resample(DriveTarget *t, Car *car)
         travelled = travelled + step;
         j++;
 
-        // The port's bound. With a finite length the n-th point is past it
-        // and the test below ends the walk there. With an infinite one
-        // (inf <= inf) and a NaN `travelled` (inf - inf) nothing ever did:
-        // the walk wrote NaN vectors up the main stack and on through the
-        // heap until the speech worker woke on its own clobbered stack --
-        // the device's race-end crash of 2026-10-11, at 0x7fc00000.
+        // PORT: a bound on the walk. With a finite length the n-th point is
+        // past it and the test below ends the walk there. With an infinite
+        // one (inf <= inf) and a NaN `travelled` (inf - inf) nothing ends it:
+        // the walk would write NaN vectors up the main stack and on through
+        // the heap.
         if (j >= limit) break;
         if (!(emitted <= t->Length)) break;
         if (!(k < n)) goto done_keep;

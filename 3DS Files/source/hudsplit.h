@@ -1,6 +1,6 @@
-// hudsplit -- the race HUD on two screens (step 8m-5). The port's own:
-// the PS2 drew the whole HUD on one 640x480 screen, and there is no
-// retail function behind this.
+// hudsplit -- the race HUD on two screens. The port's own: the PS2 drew the
+// whole HUD on one 640x480 screen, and there is no retail function behind
+// this.
 //
 // What the player watches all the time stays on the top screen with the
 // road: the speedometer and tach, the radar, the pursuit meter, the

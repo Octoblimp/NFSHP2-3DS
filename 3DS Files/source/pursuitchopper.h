@@ -1,4 +1,4 @@
-// pursuitchopper -- the helicopter's side of a chase (12k-7): tPursuit's
+// pursuitchopper -- the helicopter's side of a chase: tPursuit's
 // UpdateChopper and IsChopperNearCar, and tCopManager's IsChopperAvailable,
 // RequestChopper and Be A Cop's two requests, from retail's copmgr.obj and
 // pursuit.obj.
@@ -69,8 +69,8 @@ void tcopmanager_be_a_cop_request_road_block(tCopManager *m);
 //     attacks, or follows the chased car first if it is on another.
 void tpursuit_update_chopper(tPursuit *p);
 
-// tPursuit::IsChopperNearCar, 0x0022bab8. ATTACKING with the helicopter
-// under 200 from the chased car in x and y. The speech fillers' (task 29).
+// Whether the helicopter is attacking and under 200 from the chased car in x
+// and y (tPursuit::IsChopperNearCar, 0x0022bab8). The speech fillers ask it.
 int32_t tpursuit_is_chopper_near_car(const tPursuit *p);
 
 // pursuit.c's two seams: the word at 960, and FollowThisCar without its

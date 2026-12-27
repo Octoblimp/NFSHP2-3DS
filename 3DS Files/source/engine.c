@@ -87,6 +87,7 @@ float engine_get_torque(Engine *e)
     return t;
 }
 
+// The torque at an engine speed; past the rev limit it turns to braking.
 float engine_get_engine_torque(Engine *e, float rpm)
 {
     float t = table_get_value(&e->TorqueCurve, rpm)
@@ -194,7 +195,7 @@ void engine_set_catchup_torque_multiplier(Engine *e, float m)
 
 // ---------------------------------------------------------------- the replay
 
-// 0x0018a8e8.
+// Saves or restores the engine for a replay snapshot (0x0018a8e8).
 void engine_do_snapshot(Engine *e, ReplaySnapshot *s)
 {
     if (s->TakingSnapshotFlag || s->RestoringSnapshotFlag)

@@ -303,6 +303,7 @@ float rigidbody_get_energy(const RigidBody *rb)
     return lin * 0.5f + ang * 0.5f;
 }
 
+// The energy the body would have after an impulse, without giving it.
 float rigidbody_get_test_impulse_energy(RigidBody *rb, const bVector4 *j,
                                         const bVector4 *at)
 {

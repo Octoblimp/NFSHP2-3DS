@@ -97,6 +97,7 @@ static void cap_point(bVector4 *o, const bVector4 *p, float s)
     o->w = p->w * s;
 }
 
+// Gives a quad's four corners one colour.
 static void cap_colours(ePoly *p, uint32_t colour)
 {
     int32_t k;

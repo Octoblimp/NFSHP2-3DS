@@ -72,6 +72,7 @@ void spch_get_event_dat_info(const uint8_t *dat, uint32_t *a, uint32_t *b)
     *b = dat[9];
 }
 
+// Takes in an event file, once its version is right.
 int32_t spchi_bind_data(const uint8_t *dat, uint32_t channel)
 {
     uint32_t a, b;

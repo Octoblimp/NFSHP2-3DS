@@ -79,6 +79,7 @@ static uint32_t ramp_entry(int32_t a, int32_t len, float range)
     return (uint32_t)ee_trunc_w(v) << 24 | 0x808080u;
 }
 
+// Fills a palette with how blurred each depth is, from the camera's focus.
 static int create(eView *view, uint32_t *palette, EFocusBand *band)
 {
     float    d[256];
@@ -171,6 +172,7 @@ int CreateFocusPalette(eView *view, uint32_t *palette)
 
 // ------------------------------------------------------------ the attach
 
+// Adds the blur of what is out of focus to each player's view.
 int eattach_depth_of_field(void)
 {
     EFocusBand band[2];
@@ -359,6 +361,7 @@ static uint32_t sat8(int32_t v)
     return v < 0 ? 0u : v > 255 ? 255u : (uint32_t)v;
 }
 
+// The blur's strength at one depth.
 static uint32_t step_alpha(const EFocusStep *s, uint32_t d24)
 {
     int32_t  b = (int32_t)(d24 >> 8 & 0xffu);

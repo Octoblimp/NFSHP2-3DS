@@ -1,10 +1,8 @@
 """Cross-check 3DS Files/source/suspension.c against a model of Suspension.
 
-Suspension is the sixth slice of task 25, after CarState, Engine,
-CarTypeInfo, CarDriver, Steering and RigidBody. One corner of the car: a
-spring and a damper along the wheel's z axis, a sway bar tying it to the
-corner opposite, and the bookkeeping that turns the result into a wheel
-matrix and a force on the body.
+Suspension is one corner of the car: a spring and a damper along the wheel's z
+axis, a sway bar tying it to the corner opposite, and the bookkeeping that
+turns the result into a wheel matrix and a force on the body.
 
 This model is written from the disassembly at 0x0019bc58 and from the
 `.mdebug` layout, not from the C. The ten tuning globals and the two
@@ -881,8 +879,7 @@ def s_compute_aux():
         pf("  Force", s.Force)
     g_timestep = f32(G_UGLY_TIMESTEP_HACK)
 
-    # And once with the seam left NULL, which is the state the handheld is
-    # in until the Wheel slice lands.
+    # And once with the seam left NULL.
     s = susp_init(Susp(), 1, Body(0), Wheel(WI()), None, SI())
     calibrate(s, 3400.0)
     s.pSwayBar = Susp()
@@ -1065,9 +1062,7 @@ MUTATIONS = [
      "#define SUSPENSION_VTABLE 0x00298fa0u"),
 
     # -- the two constants --------------------------------------------------
-    # The bug this slice actually had: 1.5708f is thirty ulps off the
-    # word the image loads, and it stood in the header until the model
-    # read gp-29656 out of the ELF instead of trusting it.
+    # 1.5708f is thirty ulps off the word the image loads, so the model reads gp-29656 out of the ELF instead of trusting the header.
     ("su-halfpi-rounded", SH,
      "#define SUSPENSION_IMAGE_HALF_PI    1.57079649f  // 0x3fc90fdc",
      "#define SUSPENSION_IMAGE_HALF_PI    1.5708f"),

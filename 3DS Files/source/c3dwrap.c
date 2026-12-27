@@ -1,5 +1,5 @@
-// citro3d's uniform upload, skipped when no uniform has changed (step 13b-4).
-// Its draws and its clears too, below.
+// citro3d's uniform upload, skipped when no uniform has changed. Its draws
+// and its clears too, below.
 //
 // Every C3D_DrawArrays starts with C3Di_UpdateContext, which ends with
 // C3D_UpdateUniforms for the vertex shader and again for the geometry
@@ -19,26 +19,26 @@
 // What goes to the GPU is what citro3d sent: its function sends it, with
 // the same flags, whenever it has anything to send.
 //
-// Then the float uniforms themselves (TASKS 46). A model changes its mvp,
-// fog and light rows, so nearly a thousand draws a frame find some dirty,
-// and citro3d's walk sends them: a byte at a time over all 96 flags, two
-// GPUCMD_Add calls a run, newlib's word-at-a-time memcpy and two memsets.
-// Azahar's samples put that walk and its calls at about a fifth of the
-// models' time. send_floats sends the same words itself: for each run of
-// dirty registers, FLOATUNIFORM_CONFIG with the run's first in 32-bit
-// mode, then the run's words to FLOATUNIFORM_DATA as one GPUCMD_Add
-// writes them, its padding word too. The flags are cleared as citro3d
-// clears them. citro3d also marks what it sent "ever dirty", in a table
-// of uniforms.o's own, so that C3Di_DirtyUniforms (after the HOME menu)
-// marks it dirty again; s_ever keeps that for what is sent here, and
-// __wrap_C3Di_DirtyUniforms marks it too. Whatever else is dirty -- the
-// shader's constants, an integer or the bools -- is citro3d's to send, as
-// before, after the floats as its own function orders them. The first 64
-// sends go both ways, and one that differs leaves the floats to citro3d
-// (check_floats; the log says "c3d: float uniforms sent here").
+// Then the float uniforms themselves. A model changes its mvp, fog and light
+// rows, so nearly a thousand draws a frame find some dirty, and citro3d's
+// walk sends them: a byte at a time over all 96 flags, two GPUCMD_Add calls a
+// run, newlib's word-at-a-time memcpy and two memsets. Azahar's samples put
+// that walk and its calls at about a fifth of the models' time. send_floats
+// sends the same words itself: for each run of dirty registers,
+// FLOATUNIFORM_CONFIG with the run's first in 32-bit mode, then the run's
+// words to FLOATUNIFORM_DATA as one GPUCMD_Add writes them, its padding word
+// too. The flags are cleared as citro3d clears them. citro3d also marks what
+// it sent "ever dirty", in a table of uniforms.o's own, so that
+// C3Di_DirtyUniforms (after the HOME menu) marks it dirty again; s_ever keeps
+// that for what is sent here, and __wrap_C3Di_DirtyUniforms marks it too.
+// Whatever else is dirty -- the shader's constants, an integer or the bools
+// -- is citro3d's to send, as before, after the floats as its own function
+// orders them. The first 64 sends go both ways, and one that differs leaves
+// the floats to citro3d (check_floats; the log says "c3d: float uniforms sent
+// here").
 //
-// Two more, for the race's lit batches and strips (step 13b-5), which set
-// the same program and uniforms again for every draw:
+// Two more, for the race's lit batches and strips, which set the same program
+// and uniforms again for every draw:
 //   * __wrap_C3D_BindProgram does nothing for the program citro3d has
 //     already. citro3d's own would load that shader's constants again, and
 //     send them again;
@@ -49,11 +49,11 @@
 //     straight from the shader (C3Di_LoadShaderUniforms) and not through
 //     the copy, so the registers they take are not known again until set.
 //
-// And the draws themselves (step 13b-6). C3D_DrawElements and
-// C3D_DrawArrays write a draw as 15 and 11 single registers, each through
-// libctru's GPUCMD_Add: about 700 instructions an indexed draw, where the
-// words are the same every time but for the indices' offset and count.
-// The race draws two thousand and more of them a frame. So:
+// And the draws themselves. C3D_DrawElements and C3D_DrawArrays write a draw
+// as 15 and 11 single registers, each through libctru's GPUCMD_Add: about 700
+// instructions an indexed draw, where the words are the same every time but
+// for the indices' offset and count. The race draws two thousand and more of
+// them a frame. So:
 //   * __wrap_C3D_DrawElements (triangles) and __wrap_C3D_DrawArrays bring
 //     the state up to date as citro3d's do, with C3Di_UpdateContext, then
 //     write the draw's words in one go from a template, and mark the frame
@@ -65,15 +65,12 @@
 //     rest of citro3d's state does most of: the same two words libctru's
 //     writes, without its loop.
 //
-// And the clears (TASKS 64). C3D_FrameBufClear clears a target's colour
-// and depth with one GX_MemoryFill: the colour as its first buffer, on
-// the PSC's first fill unit, and the depth as its second, on the other.
-// __wrap_C3D_FrameBufClear makes a clear of both two fills, each on the
-// first unit (8402e29). That was for the user's road blink on track 31,
-// on the theory that a list queued behind a clear could start while the
-// depth fill was still going. It cannot: GSP runs the GX commands in its
-// queue one after another. The blink stayed (the user, 2026-10-20); the
-// two fills cost nothing seen, and stay.
+// And the clears. C3D_FrameBufClear clears a target's colour and depth with
+// one GX_MemoryFill: the colour as its first buffer, on the PSC's first fill
+// unit, and the depth as its second, on the other. __wrap_C3D_FrameBufClear
+// makes a clear of both two fills, each on the first unit. It is a precaution
+// with no measured cost, and no known fault needs it: GSP runs the GX
+// commands in its queue one after another.
 
 #include <stdint.h>
 #include <string.h>
@@ -110,9 +107,9 @@ void __wrap_C3D_FrameBufClear(C3D_FrameBuf* fb, C3D_ClearBits clearBits,
 // citro3d's own, from base.o.
 void C3Di_UpdateContext(void);
 
-// The head of citro3d's C3D_Context, as its source/internal.h has it in
-// the release devkitPro ships (1.7.1, 2023-10-28): the flags, and the
-// vertex buffers' base the index buffer's offset is from.
+// The head of citro3d's C3D_Context, as its source/internal.h has it in the
+// release devkitPro ships (1.7.1): the flags, and the vertex buffers' base
+// the index buffer's offset is from.
 typedef struct {
     gxCmdQueue_s     gxQueue;
     u32*             cmdBuf;
@@ -173,6 +170,7 @@ typedef struct {
     u32 w[16];
 } __attribute__((may_alias)) Words16;
 
+// Whether any of `n` flags is set, read a word at a time.
 static bool any_set(const bool* flags, int n)
 {
     uint32_t acc = 0;
@@ -198,6 +196,7 @@ static u32* room(u32 n);
 // one write's 256 words (GPUCMD_Add splits it), or no room (GPUCMD_Add
 // stops the app). No loop here is a memset or memcpy call.
 __attribute__((optimize("no-tree-loop-distribute-patterns")))
+// Sends the changed float uniforms, runs of neighbours together.
 static bool send_floats(int t)
 {
     bool*            dirty = C3D_FVUnifDirty[t];
@@ -320,6 +319,7 @@ static void check_floats(GPU_SHADER_TYPE type, int t)
     }
 }
 
+// citro3d's uniform upload, sending only what changed.
 void __wrap_C3D_UpdateUniforms(GPU_SHADER_TYPE type)
 {
     int t = type == GPU_GEOMETRY_SHADER ? 1 : 0;
@@ -350,6 +350,8 @@ void __wrap_C3D_UpdateUniforms(GPU_SHADER_TYPE type)
     }
 }
 
+// A new shader brings its own constants, so what was known of those registers
+// is forgotten.
 void __wrap_C3Di_LoadShaderUniforms(shaderInstance_s* si)
 {
     int i;
@@ -472,6 +474,7 @@ void c3d_unif_bool(int id, bool on)
     s_boolKnown |= m;
 }
 
+// Marks for sending every uniform that was ever set.
 void __wrap_C3Di_DirtyUniforms(GPU_SHADER_TYPE type)
 {
     int t = type == GPU_GEOMETRY_SHADER ? 1 : 0;
@@ -578,6 +581,8 @@ static uint8_t check(const char* what, u32 at, const u32* words, u32 n)
     return same ? LEAN_ON : LEAN_OFF;
 }
 
+// An indexed draw with fewer commands than citro3d's, once its output has
+// been checked.
 void __wrap_C3D_DrawElements(GPU_Primitive_t primitive, int count, int type,
                              const void* indices)
 {
@@ -621,6 +626,7 @@ void __wrap_C3D_DrawElements(GPU_Primitive_t primitive, int count, int type,
     __C3D_Context.flags |= C3DIF_DRAW_USED;
 }
 
+// The same for a draw with no indices.
 void __wrap_C3D_DrawArrays(GPU_Primitive_t primitive, int first, int size)
 {
     u32* w;

@@ -1,11 +1,10 @@
 # Boots NFSHP2-3DS.3dsx in Azahar and walks Options' Player Names
-# (TASKS 54, nameentry.h): A on Player 1's name opens the 3DS keyboard,
-# which Azahar shows as a dialog of its own; a name typed there and OK
-# lands on the screen, and Cancel keeps it. A gender switched, no Player 2
-# rows to move to, B back to Options and in again with the name kept.
-# The capture and key methods are run_azahar_test.ps1's; see its header
-# for why each is the way it is. NFSHP2/SAVES/settings.db is put back
-# after, in case autosave wrote it.
+# (nameentry.h): A on Player 1's name opens the 3DS keyboard, which Azahar
+# shows as a dialog of its own; a name typed there and OK lands on the screen,
+# and Cancel keeps it. A gender switched, no Player 2 rows to move to, B back
+# to Options and in again with the name kept. The capture and key methods are
+# run_azahar_test.ps1's; see its header for why each is the way it is.
+# NFSHP2/SAVES/settings.db is put back after, in case autosave wrote it.
 #
 # Usage:
 #   powershell -File tools/run_azahar_nameentry.ps1

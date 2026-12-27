@@ -1,12 +1,12 @@
 # Boots NFSHP2-3DS.3dsx in Azahar and plays a You're The Cop race from the
-# frontend, as a player would (12m-5): Hot Pursuit, You're The Cop, A on
-# Players, the first car with Automatic and its first handling, A on Select
-# Track's first track. The race loads, the Pre Race Blurb comes up over the
-# fly-by, and the run leaves it to end on its own; then the gas is held
-# until the race is over, and A steps through the screens after it. It
-# reports the flow, the race start, the chases and the race's end from
-# sdmc:/nfshp2_debug.txt. The capture and key methods are
-# run_azahar_test.ps1's; see its header for why each is the way it is.
+# frontend, as a player would: Hot Pursuit, You're The Cop, A on Players, the
+# first car with Automatic and its first handling, A on Select Track's first
+# track. The race loads, the Pre Race Blurb comes up over the fly-by, and the
+# run leaves it to end on its own; then the gas is held until the race is over,
+# and A steps through the screens after it. It reports the flow, the race
+# start, the chases and the race's end from sdmc:/nfshp2_debug.txt. The capture
+# and key methods are run_azahar_test.ps1's; see its header for why each is the
+# way it is.
 #
 # sdmc:/nfshp2_config.txt must not set SkipFE: the run needs the frontend.
 #

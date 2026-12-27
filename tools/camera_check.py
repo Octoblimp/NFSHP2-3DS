@@ -610,9 +610,9 @@ def diff(a, b, limit=40):
 
 # ---------------------------------------------------------------- mutations
 #
-# One per behavioural claim the two modules make. A mutation that does not
-# move a line is either an untested rule or an equivalent mutant, and the
-# difference has to be worked out rather than assumed -- see CONTINUE.md.
+# One per behavioural claim the two modules make. A mutation that does not move
+# a line is either an untested rule or an equivalent mutant, and the difference
+# has to be worked out rather than assumed.
 
 CAM = "3DS Files/source/camera.c"
 MOV = "3DS Files/source/cammover.c"

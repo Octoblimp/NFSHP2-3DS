@@ -27,8 +27,8 @@ typedef enum {
     LS_SEARCHING,   // scanning, with nothing found yet
     LS_FOUND,       // a race found: Join or Next
     LS_JOINED,      // on a host's network, until it starts
-    LS_RESUMING,    // back in a race after a restart (37g-3): its setup
-                    // coming, then its load
+    // Back in a race after a restart: its setup coming, then its load.
+    LS_RESUMING,
     LS_GONE         // on to car select, with the link up
 } LobbyState;
 
@@ -71,6 +71,7 @@ static struct {
     int          awaited[WIRELESS_MAX_CONSOLES];
 } L = { .popup = -1 };
 
+// A line for the log, when there is one.
 static void say(const char* fmt, ...)
 {
     char    line[MESSAGE_MAX + 64];
@@ -208,8 +209,8 @@ static void linkDown(void)
     say("lobby: link down");
 }
 
-// The console's wireless communication turned off (TASKS 62): nothing
-// local starts, and what was up has gone.
+// The console's wireless communication turned off: nothing local starts, and
+// what was up has gone.
 static int radioOff(void)
 {
     return L.net.radioOff && L.net.radioOff();
@@ -242,10 +243,10 @@ static void backDone(void)
     say("lobby: every console back");
 }
 
-// What came from client `i`: whether it says it is back. Nothing else is
-// the lobby's (the race's last, its stop said again), and none of it may
-// reach the next race. A client that joined (37g-3: one that restarted
-// and came back as the race ended) waits in its lobby, as good as back.
+// What came from client `i`: whether it says it is back. Nothing else is the
+// lobby's (the race's last, its stop said again), and none of it may reach
+// the next race. A client that joined (one that restarted and came back as
+// the race ended) waits in its lobby, as good as back.
 static void readBack(int i)
 {
     WlMsg m;
@@ -397,6 +398,7 @@ static void nextCpu(BGameFlow* gf)
     showList(gf);
 }
 
+// Opens a network for the others to join, and shows the list.
 static void startHosting(BGameFlow* gf)
 {
     if (radioOff() || !L.net.start()) {
@@ -415,8 +417,8 @@ static void startHosting(BGameFlow* gf)
     showList(gf);
 }
 
-// Host's question (TASKS 63): the main menu's two modes, the one hosted
-// last highlighted.
+// Host's question: the main menu's two modes, the one hosted last
+// highlighted.
 static void toMode(BGameFlow* gf)
 {
     hidePopup(gf);
@@ -489,6 +491,8 @@ static void raceInit(LobbyRace* r, int consoles, int place)
     for (i = 0; i < WIRELESS_MAX_CONSOLES; i++) r->peer[i] = -1;
 }
 
+// Closes the network to newcomers and tells every console the race and its
+// place in it.
 static void startRace(BGameFlow* gf)
 {
     int       i, place = 0, consoles = clientsAlive() + 1, cpu = cpuShown();
@@ -570,8 +574,8 @@ static void showJoined(BGameFlow* gf)
     showPopup(gf, 0, 0, 0, 0, 0, 0);
 }
 
-// Joined, it says so: a host racing takes it back into its place
-// (37g-3), and one in its lobby lets it be.
+// Joined, it says so: a host racing takes it back into its place, and one in
+// its lobby lets it be.
 static void joinFound(BGameFlow* gf)
 {
     const WirelessHost* h = &L.hosts[L.hostIndex];
@@ -587,10 +591,10 @@ static void joinFound(BGameFlow* gf)
     showJoined(gf);
 }
 
-// The racing host's answer to the join (37g-3): this console back in its
-// place, Start's mode, and the race's setup after, which the race takes
-// while the wait stays up; it loads from here. Nothing in it: the race
-// would not take it back.
+// The racing host's answer to the join: this console back in its place,
+// Start's mode, and the race's setup after, which the race takes while the
+// wait stays up; it loads from here. Nothing in it: the race would not take
+// it back.
 static void resumed(BGameFlow* gf, const WlMsg* m)
 {
     LobbyRace race;
@@ -667,6 +671,7 @@ static void backFromRace(BGameFlow* gf)
     }
 }
 
+// One frame of the lobby: who joined, who left, and what the host said.
 static void tick(BGameFlow* gf)
 {
     if (radioWent()) {

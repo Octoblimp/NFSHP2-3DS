@@ -161,6 +161,7 @@ static bool write_bmp(const char* path, const uint32_t* buf, int shift)
     return ok;
 }
 
+// Writes the text that says what each captured id is.
 static bool write_legend(const char* path)
 {
     FILE* f = fopen(path, "w");

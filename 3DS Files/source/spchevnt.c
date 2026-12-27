@@ -88,6 +88,7 @@ int32_t spchi_get_filter_length(const uint8_t *req)
 
 // ---- the queue
 
+// Empties the speech events' queue.
 void spchi_init_event_queue(void)
 {
     SpchQueue *q = &gSpch.queue;

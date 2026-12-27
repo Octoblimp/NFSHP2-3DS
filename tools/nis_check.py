@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Cross-check 3DS Files/source/nisinfo.c and nismanager.c, the NIS table
-and the NisManager's state (12l-2), against the retail image, SLES_507.31,
-run in mipsemu.
+"""Cross-check 3DS Files/source/nisinfo.c and nismanager.c, the NIS table and
+the NisManager's state, against the retail image, SLES_507.31, run in mipsemu.
 
 **The model** is retail's own code: LoaderNisInfo (0x001b3358) and
 UnloaderNisInfo (0x001b33a0); GetNumNisInfo (0x001b3490), GetNisInfo(int)

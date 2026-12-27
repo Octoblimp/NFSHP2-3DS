@@ -1,5 +1,5 @@
 // geosolidunif -- what geosolid.v.pica and geolit.v.pica are handed for a
-// model (TASKS 46).
+// model.
 //
 // The shaders take the model-view and the projection as one matrix, and
 // the fog's row and the light's direction in the model's own space, so a

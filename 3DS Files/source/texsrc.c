@@ -12,6 +12,7 @@
 // of seeks. A Type == 0, Size == 0 header is inter-chunk padding and not a
 // terminator, exactly as in bchunk_next().
 
+// Reads a chunk's type and size from the file.
 static bool read_header(FILE* fp, long off, uint32_t* type, uint32_t* size)
 {
     uint8_t hdr[8];
@@ -27,6 +28,7 @@ static bool read_header(FILE* fp, long off, uint32_t* type, uint32_t* size)
     return true;
 }
 
+// Reads part of the file into memory of its own.
 static uint8_t* read_block(FILE* fp, long off, uint32_t size)
 {
     uint8_t* buf;
@@ -120,6 +122,7 @@ static void add_pack(TexSource* ts, long off, uint32_t len)
     ts->numPacks++;
 }
 
+// Notes every texture pack in the file, containers included.
 static void scan(TexSource* ts, long off, long end, int depth)
 {
     // A .BUN nests its packs a few containers deep; nothing on the disc goes

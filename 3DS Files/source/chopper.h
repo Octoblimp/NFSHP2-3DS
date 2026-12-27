@@ -1,8 +1,7 @@
 // chopper -- Chopper.obj, the police helicopter (retail 0x001e7a90 ..
 // 0x001eae04), and the bombing runs' table.
 //
-// Chopper is task 26's, and 12k ports it in slices. The demo's is 752
-// bytes (.mdebug type#2444); retail's is 976:
+// The demo's Chopper is 752 bytes (.mdebug type#2444); retail's is 976:
 //   - its TopologyCoordinate is 704 bytes where the demo's was 560, so
 //     everything after it is 144 further on;
 //   - two words follow Timeout (824 and 828, the port's names below);
@@ -11,18 +10,15 @@
 //   - and a word follows EmitDust (960), set by the constructor when Easter
 //     egg 5 is on.
 //
-// 12k-2 has the object: the constructor and destructor, ClearVariables,
-// following and attacking a car, finding the bombing run's target spot,
-// and placing the helicopter in the world and taking it out. 12k-3a has
-// the chase logic under the planning: arriving and leaving, following a
-// route, staking out a signpost, hanging about near a point and keeping
-// the target over the sheet. 12k-3b has the plans over them:
-// HighLevelPlanning, CleverPursuitPlan and BombRunLogic. 12k-4a has the
-// flying under them, Think, and 12k-4b Fly, the moving and the dust.
-// 12k-7 has the chase's side, tPursuit's UpdateChopper and the manager's
-// requests, in pursuitchopper.c. 12k-6 has the salvos: FireSalvo in
-// chopperfire.c, and the rockets, smoke bombs and spikes it launches in
-// munition.c, smokeables of their own.
+// In chopper.c: following and attacking a car, finding the bombing run's
+// target spot, placing the helicopter in the world and taking it out; the
+// chase logic (arriving and leaving, following a route, staking out a
+// signpost, hanging about near a point, keeping the target over the sheet);
+// the plans over it, HighLevelPlanning, CleverPursuitPlan and BombRunLogic;
+// and the flying, Think and Fly, with the dust. pursuitchopper.c has the
+// chase's side, tPursuit's UpdateChopper and the manager's requests.
+// chopperfire.c has the salvos, FireSalvo, and munition.c the rockets, smoke
+// bombs and spikes it launches, smokeables of their own.
 //
 // The ChopperSound is 14-7's, in choppersound.c; main.c sets
 // gCreateChopperSoundFn to choppersound_create. Without it the port
@@ -221,11 +217,11 @@ int32_t chopper_follow_this_car(struct Chopper *h, struct Car *car);
 // is one, and 0.
 int32_t chopper_attack_car(struct Chopper *h, ChopperAttackType type);
 
-// 0x001ead40, unnamed (TASKS 73): retail's RealDriver::StartHonkHorn ends
-// in a jump here, where the demo's ended in HandyDebuggingFunction. With
-// the world's helicopter one of Easter egg 5's (New960), the player's horn
-// sends it on a smoke bomb run (AttackCar 1). Nothing otherwise, nor with
-// no world or helicopter.
+// 0x001ead40, unnamed: retail's RealDriver::StartHonkHorn ends in a jump
+// here, where the demo's ended in HandyDebuggingFunction. With the world's
+// helicopter one of Easter egg 5's (New960), the player's horn sends it on a
+// smoke bomb run (AttackCar 1). Nothing otherwise, nor with no world or
+// helicopter.
 void chopper_honk_attack(void);
 
 // 0x001e8140. The run's lead is Ahead seconds of the car's speed, at least
@@ -489,9 +485,9 @@ void chopper_subtract_from_yaw(struct Chopper *h, float f);
 
 // ---- moving (12k-4b)
 
-// MunitionEffectsHandler::DoTimestep (0x001bfa38) on TheMunitionEffectsHandler
-// (gp-18384), which Fly calls each step: the munitions' (12k-6). NULL skips
-// it.
+// MunitionEffectsHandler::DoTimestep (0x001bfa38) on
+// TheMunitionEffectsHandler (gp-18384), which Fly calls each step: the
+// munitions'. NULL skips it.
 extern void (*gMunitionEffectsDoTimestepFn)(float dt);
 
 // 0x001e9ee8. One step of `dt`:
@@ -533,7 +529,7 @@ void chopper_do_tweaker_triggers(struct Chopper *h);
 // the plan END_CHASE.
 void chopper_fly(struct Chopper *h, float dt);
 
-// 0x001ea8c0, in chopperfire.c. One salvo of the run's munitions: 12k-6's.
+// Fires one salvo of the run's munitions (0x001ea8c0, in chopperfire.c).
 void chopper_fire_salvo(struct Chopper *h);
 
 struct ReplaySnapshot;

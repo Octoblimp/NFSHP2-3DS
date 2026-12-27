@@ -346,6 +346,7 @@ void sound_unload_regions(SoundModule* m)
 
 // ------------------------------------------------------------- the update
 
+// Every frame's sound work: regions, speech, music and volumes.
 void sound_update(SoundModule* m)
 {
     JBSound* jb = m->jb;
@@ -399,6 +400,7 @@ static float smooth(float a, float b, float step)
     return b;
 }
 
+// Fades the sound down in the zones that muffle it.
 void sound_update_volume_muffler(SoundModule* m)
 {
     float rate = 0.1f;
@@ -463,6 +465,7 @@ void sound_scale_category_volumes(SoundModule* m, float scale, int speechToo)
 
 // ---------------------------------------------------------------- muting
 
+// Pauses or resumes all of the game's sound.
 void sound_mute(SoundModule* m, int32_t on)
 {
     JBSound* jb = m->jb;
@@ -492,6 +495,7 @@ void sound_mute(SoundModule* m, int32_t on)
         CALL1(chopper_mute, on);
 }
 
+// Pauses or resumes the sound while a replay winds; the music is left alone.
 void sound_mute_replay(SoundModule* m, int32_t on)
 {
     if (!SoundEnabled)
@@ -505,6 +509,7 @@ void sound_mute_replay(SoundModule* m, int32_t on)
         CALL1(chopper_mute, on);
 }
 
+// Pauses or resumes every car's sound.
 void sound_mute_car_sounds(SoundModule* m, int32_t on)
 {
     int n = H && H->num_cars ? H->num_cars(H->ctx) : 0;

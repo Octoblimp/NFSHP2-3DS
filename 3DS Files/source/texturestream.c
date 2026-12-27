@@ -80,13 +80,10 @@ static void record_from_disc(TextureInfo *t, const uint8_t *d)
     memcpy(&t->ImageVramAddress, d + 162, 2);
 }
 
-// The port's one check, which the image hasn't: that the table the
-// header points at, and its length, lie inside the n bytes read. The
-// image takes the header's word, and a file that isn't a pack has it read
-// anywhere: a friend's device (2026-10-21) had another file under
-// HUDTEX.BIN's name, from an extraction that named a different release's
-// entries by index, and faulted 1.7 GB past the buffer. Where it holds,
-// the image's own test below decides as before.
+// PORT: a check the image hasn't: that the table the header points at, and
+// its length, lie inside the n bytes read. The image takes the header's word,
+// and a file that isn't a pack has it read far past the buffer. Where it
+// holds, the image's own test below decides.
 static int table_inside(const uint8_t *buf, int32_t n)
 {
     uint32_t at, len;

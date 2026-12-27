@@ -7,11 +7,11 @@
 // a two-byte back-reference of 3..18 bytes from up to 4095 back.
 //
 // The EE original unrolls 16 tokens at a time and only drops to one at a time
-// inside the last 32 bytes of the payload, which is what keeps a short final
-// group from overrunning. That structure is kept here so the two stay
-// comparable, with explicit bounds checks added on top: assets come off an SD
-// card the user can edit, so a corrupt block has to fail rather than walk off
-// the end of the heap.
+// inside the last 32 bytes of the payload, which keeps a short final group
+// from overrunning. That structure is kept here so the two stay comparable.
+// PORT: explicit bounds checks on top: assets come off an SD card anyone can
+// edit, so a corrupt block has to fail rather than walk off the end of the
+// heap.
 
 #include <stdlib.h>
 #include <string.h>

@@ -1,5 +1,5 @@
-// rcstates -- the race coordinator's states up to the finish. Step 8f;
-// rcstates.h has the map and docs/formats/race-coordinator.md the decode.
+// rcstates -- the race coordinator's states up to the finish. rcstates.h has
+// the map and docs/formats/race-coordinator.md the decode.
 #include "rcstates.h"
 
 #include <stddef.h>
@@ -303,6 +303,7 @@ static int finish_shown(const struct Player *p)
            < WorldTimeFrames;
 }
 
+// One tick of a race under way.
 static void race_in_progress_tick(RaceCoordinator *rc)
 {
     struct ReplayManager *rm = pReplayManager;

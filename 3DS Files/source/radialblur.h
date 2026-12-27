@@ -1,6 +1,6 @@
-// radialblur -- the radial blur (TASKS 80d): the nitro's, the zones' and
-// the replay's, retail 0x0010f0d0 to 0x0010f4f0 (eview.cpp). The demo has
-// the same functions at 0x0010dc80 to 0x0010dff0.
+// radialblur -- the radial blur: the nitro's, the zones' and the replay's,
+// retail 0x0010f0d0 to 0x0010f4f0 (eview.cpp). The demo has the same
+// functions at 0x0010dc80 to 0x0010dff0.
 //
 // A view's blur is a texture pointer, RADIALBLUR (pTextureInfoRadialBlur),
 // at retail's eView+108; the port keeps the demo's layout, where it is

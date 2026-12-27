@@ -291,6 +291,7 @@ void basecarsound_destroy(BaseCarSound *s, int32_t flags)
     sound3d_destroy(&s->Sound, flags);
 }
 
+// What every car's sound does each step: where it is, its horn and its siren.
 void basecarsound_update(BaseCarSound *s, float volume, uint16_t azimuth,
                          float pitch)
 {
@@ -453,7 +454,7 @@ BSample *basecarsound_get_splash_sample(int32_t i)
 
 // ----------------------------------------------------- BasePlayerCarSound
 
-// 0x0018d9a0.
+// Makes a player's car's sound, with its wind, horn and reverb (0x0018d9a0).
 void baseplayercarsound_construct(BasePlayerCarSound *s, Car *c)
 {
     TopologyCoordinate *tc;
@@ -499,7 +500,7 @@ void baseplayercarsound_construct(BasePlayerCarSound *s, Car *c)
     sound3d_activate(&s->Base.Sound, 1);
 }
 
-// 0x0018db78.
+// Stops and frees them (0x0018db78).
 void baseplayercarsound_destroy(BasePlayerCarSound *s, int32_t flags)
 {
     s->Base.Sound._vtable = BASEPLAYERCARSOUND_VTABLE;
@@ -512,7 +513,8 @@ void baseplayercarsound_destroy(BasePlayerCarSound *s, int32_t flags)
     basecarsound_destroy(&s->Base, flags);
 }
 
-// 0x0018dbf0.
+// A player's car's sound each step, balanced for the camera's view
+// (0x0018dbf0).
 void baseplayercarsound_update(BasePlayerCarSound *s, float volume,
                                uint16_t azimuth, float pitch)
 {
@@ -541,7 +543,7 @@ void baseplayercarsound_update(BasePlayerCarSound *s, float volume,
         player_clear_zone_sound(p);
 }
 
-// 0x0018dd10.
+// Pauses or resumes all of it (0x0018dd10).
 void baseplayercarsound_mute(BasePlayerCarSound *s, int32_t on)
 {
     Player *p;
@@ -726,7 +728,7 @@ void baseplayercarsound_update_dynamic_body_reflections(
 
 // --------------------------------------------------------- BaseAICarSound
 
-// 0x0018e6e8.
+// Makes an AI car's sound: an engine and a horn (0x0018e6e8).
 void baseaicarsound_construct(BaseAICarSound *s, Car *c)
 {
     HornSound3d *h;
@@ -839,6 +841,7 @@ void hornsound3d_update(HornSound3d *h, float volume, uint16_t azimuth,
 
 // ----------------------------------------------------------- SirenSound3d
 
+// Makes a siren, with its three samples.
 void sirensound3d_construct(SirenSound3d *s)
 {
     BRegion *r;

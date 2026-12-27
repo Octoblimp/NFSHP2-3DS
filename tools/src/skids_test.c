@@ -1,7 +1,6 @@
-// Host harness for 3DS Files/source/skids.c (the skid marks' sets and
-// clans, TASKS 78). Runs the op script tools/skids_check.py writes and
-// prints the transcript it diffs against the retail image, run in mipsemu
-// over the same script.
+// Host harness for 3DS Files/source/skids.c (the skid marks' sets and clans).
+// Runs the op script tools/skids_check.py writes and prints the transcript it
+// diffs against the retail image, run in mipsemu over the same script.
 //
 // The slot pools, bPNode's nodes, GetTextureInfo, the elevation seam, the
 // box and pixel tests and the ePoly seam are stand-ins that print what

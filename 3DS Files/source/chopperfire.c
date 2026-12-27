@@ -1,5 +1,5 @@
-// chopperfire -- the helicopter's salvos (retail 0x001ea8c0 .. 0x001ead3c),
-// 12k-6's: FireSalvo, Launch and the two velocities.
+// chopperfire -- the helicopter's salvos (retail 0x001ea8c0 .. 0x001ead3c):
+// FireSalvo, Launch and the two velocities.
 //
 // A salvo of one comes from under the helicopter's matrix: a rocket from
 // one of four launchers in turn, 0.06 forward and 1.3 or 1.62 out to
@@ -99,6 +99,7 @@ static void launch(struct Chopper *h, float spread, const bMatrix4 *m)
     }
 }
 
+// Launches the bombing run's next salvo.
 void chopper_fire_salvo(struct Chopper *h)
 {
     const BombRunBehaviour *row = &BombRunBehaviours[h->BombRunType];

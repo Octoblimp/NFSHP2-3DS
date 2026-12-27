@@ -1,8 +1,7 @@
 // collisionbody -- see collisionbody.h.
 //
-// CollisionBody.obj, the eleventh slice of task 27 (everything in the
-// object that does not move) and the twelfth (DynamicCollisionBody). The
-// car-body methods Car reaches are in carcollisionbody.c.
+// CollisionBody.obj: the bodies, and DynamicCollisionBody. The car-body
+// methods Car reaches are in carcollisionbody.c.
 
 #include "collisionbody.h"
 
@@ -1179,6 +1178,7 @@ void dynamiccollisionbody_interpolate(CollisionBody *b, bVector3 *pos,
     lanes_blend(&rot->v3, d3, f, &d->BackupRotation.v3);
 }
 
+// The body's velocity `t` seconds back toward its backup.
 void dynamiccollisionbody_interpolate_velocity(DynamicCollisionBody *d,
                                                bVector3 *out, float t)
 {

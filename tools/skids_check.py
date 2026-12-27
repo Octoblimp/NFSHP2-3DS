@@ -1,21 +1,19 @@
 #!/usr/bin/env python3
-"""Cross-check 3DS Files/source/skids.c (the skid marks' sets and clans,
-TASKS 78) against the retail image itself, run in mipsemu.
+"""Cross-check 3DS Files/source/skids.c (the skid marks' sets and clans)
+against the retail image itself, run in mipsemu.
 
-The model is the image: SkidSegment's SetPoints, GetPoints and
-GetEndPoints, SkidSet's constructor, destructor, AddSegment,
-FinishedAddingSkids and GetLastPoints, CreateNewSkidSet, SkidMaker's
-MakeSkid and MakeNoSkid, InitSkids, CloseSkids and DeleteThisSkid, and the
-clans -- Clan's constructor, destructor and ExpandBoundingBox, InitClans,
-FlushClans, CloseClans and GetClan (0x001aa788 .. 0x001abaa0) -- run as
-shipped, with bStringHash, the bounding box functions, ~bPNode and the
-list destructors under them -- and Wheel::MaybeMakeSkids (0x001a5520,
-TASKS 78b), with bRotateVector and bNormalize under it, on four wheels at
-retail's offsets -- and the drawing, TASKS 78c: SkidSet::Render
-(0x001aacc0), with the ePoly constructor under it, RenderSkids
-(0x001ab248) and RenderClans (0x001ab810). The harness
-(tools/src/skids_test.c) runs the port over the same script, and the two
-transcripts are diffed.
+The model is the image: SkidSegment's SetPoints, GetPoints and GetEndPoints,
+SkidSet's constructor, destructor, AddSegment, FinishedAddingSkids and
+GetLastPoints, CreateNewSkidSet, SkidMaker's MakeSkid and MakeNoSkid,
+InitSkids, CloseSkids and DeleteThisSkid, and the clans -- Clan's constructor,
+destructor and ExpandBoundingBox, InitClans, FlushClans, CloseClans and GetClan
+(0x001aa788 .. 0x001abaa0) -- run as shipped, with bStringHash, the bounding
+box functions, ~bPNode and the list destructors under them -- and
+Wheel::MaybeMakeSkids (0x001a5520), with bRotateVector and bNormalize under it,
+on four wheels at retail's offsets -- and the drawing: SkidSet::Render
+(0x001aacc0), with the ePoly constructor under it, RenderSkids (0x001ab248) and
+RenderClans (0x001ab810). The harness (tools/src/skids_test.c) runs the port
+over the same script, and the two transcripts are diffed.
 
 Stubbed on both sides, each printing what it is given:
   - the slot pools (bNewSlotPool, bDeleteSlotPool, bMalloc(SlotPool *),

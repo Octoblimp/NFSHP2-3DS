@@ -15,11 +15,10 @@
 // penalised for driving over the strip.
 //
 // copmanager.h has both layouts. The pieces are drawn with the other world
-// objects, which is the renderer's (12j-2b). The default constructor
-// (0x00241308, here) and DoSnapshot (0x00241898, copsnap.c) are the
-// replay's, and
-// DroppedSpikes::MakeSpikeBelt (0x001bf188), AddSpikeStrip's other caller,
-// is not reached.
+// objects, which is the renderer's. The default constructor (0x00241308,
+// here) and DoSnapshot (0x00241898, copsnap.c) are the replay's, and
+// DroppedSpikes::MakeSpikeBelt (0x001bf188), AddSpikeStrip's other caller, is
+// not reached.
 
 #ifndef SPIKESTRIP_H
 #define SPIKESTRIP_H
@@ -41,9 +40,9 @@ tspikestriprenderelement_construct(tSpikeStripRenderElement *e);
 void tspikestriprenderelement_destruct(tSpikeStripRenderElement *e,
                                        int32_t flags);
 
-// tSpikeStrip::tSpikeStrip(void), 0x00241308: the table and the twenty
-// pieces built in order, nothing else. The replay's: the cop manager's
-// snapshot builds a strip with it and restores the rest (TASKS 72e-3).
+// tSpikeStrip::tSpikeStrip(void), 0x00241308: the table and the twenty pieces
+// built in order, nothing else. The replay's: the cop manager's snapshot
+// builds a strip with it and restores the rest.
 tSpikeStrip *tspikestrip_construct_default(tSpikeStrip *s);
 
 // tSpikeStrip::tSpikeStrip(bVector2 const &, bVector2 const &, int, float),

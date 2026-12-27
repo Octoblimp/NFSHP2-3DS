@@ -21,7 +21,7 @@
 //   FrontendDatabase::GetBestTotalTimesTable     0x00186d98
 //   FrontendDatabase::GetBestLapTimesTable       0x00186dd0
 //
-// Slice RE-3. docs/formats/best-times.md has the decode.
+// docs/formats/best-times.md has the decode.
 
 #ifndef HIGHSCORE_H
 #define HIGHSCORE_H

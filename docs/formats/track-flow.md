@@ -134,6 +134,10 @@ a callback:
 Each hash is in a word of its own on the stack: the pack keeps the pointer
 only for the call.
 
+The port's own: a wireless race has two player cars but each console shows
+one, so step 1 loads that player's (`PlayerNetLocal`). Until 2026-12-25 it
+was left at retail's count, and a wireless race had needles and no dials.
+
 ### ChooseLoadableTextures -- 0x001ee3c0
 
 Also called by `Player::SetHudFeatures` (`0x001796b0`), so it is in

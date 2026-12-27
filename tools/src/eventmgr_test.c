@@ -1,8 +1,8 @@
 // Host harness for 3DS Files/source/eventmgr.c (the event manager),
 // fernshaker.c (the fern shakers), emodelanim.c (eModel's rigid animation
-// timing) and carevents.c (Car::TriggerEvents) (TASKS 73). Runs the op
-// script tools/eventmgr_check.py writes and prints the transcript it diffs
-// against the retail image, run in mipsemu over the same script.
+// timing) and carevents.c (Car::TriggerEvents). Runs the op script
+// tools/eventmgr_check.py writes and prints the transcript it diffs against
+// the retail image, run in mipsemu over the same script.
 //
 // The slot pools, bMalloc and bFree, the ticker, vAABBTree::QueryLeaf, the
 // WorldObject, the effects, the replay and VisibleDrivingLine's

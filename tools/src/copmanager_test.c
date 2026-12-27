@@ -45,9 +45,8 @@
 int32_t WorldTimer;
 int32_t WorldLoopCounter;
 
-// tPlayerCop's and tAICop's DoSnapshots, slot 32 of their tables
-// (copsnap.c, TASKS 72e-2, checked by tools/copsnap_check.py): in the
-// tables, never called here.
+// tPlayerCop's and tAICop's DoSnapshots, slot 32 of their tables (copsnap.c,
+// checked by tools/copsnap_check.py): in the tables, never called here.
 void tplayercop_do_snapshot(tPlayerCop *c, struct ReplaySnapshot *s)
 {
     (void)c;
@@ -277,8 +276,8 @@ void trpoint_get_position2(const TrackRoutePoint *p, bVector2 *o, float d,
     printf("  getpos %s %08x %08x\n", sym(p), fb(d), fb(l));
 }
 
-// World::Random's answers: the script's queue first (12j-1), then the
-// bits with 0x00300000 flipped (the float's) or 0 (the int's).
+// World::Random's answers: the script's queue first, then the bits with
+// 0x00300000 flipped (the float's) or 0 (the int's).
 #define RQ_MAX 256
 static uint32_t rq[RQ_MAX];
 static int32_t  riq[RQ_MAX];
@@ -381,7 +380,7 @@ void car_set_control_mode(Car *c, ControlMode mode)
     unreached("car_set_control_mode");
 }
 
-// tAICop::Teleport's, under SetSpeedTrap (12j-1).
+// tAICop::Teleport's, under SetSpeedTrap.
 void car_set_movement_mode(Car *c, MovementMode mode)
 {
     printf("  movement %s %d\n", sym(c), (int)mode);
@@ -407,7 +406,7 @@ void bSlotFree(BSlotPool *pool, void *slot)
     unreached("bSlotFree");
 }
 
-// The drive target's (12d), which cop_check checks.
+// The drive target's, which cop_check checks.
 TrackRoute *car_get_route(Car *c, int find)
 {
     (void)c; (void)find;
@@ -415,8 +414,8 @@ TrackRoute *car_get_route(Car *c, int find)
     return NULL;
 }
 
-// The reset direction's (TASKS 74): a point by the car asked about, 1 on
-// for P0, 0 for none.
+// The reset direction's: a point by the car asked about, 1 on for P0, 0 for
+// none.
 static int routept[NCARS];
 
 TrackRoutePoint *car_get_route_point(Car *c, int find)
@@ -462,8 +461,8 @@ void drivetarget_add_point3(DriveTarget *t, const bVector3 *p, int8_t route,
     unreached("drivetarget_add_point3");
 }
 
-// tAICop::Think's and ResetAllDamage's (12g). The script's cops think
-// through this harness's own tables, so these are never reached.
+// tAICop::Think's and ResetAllDamage's. The script's cops think through this
+// harness's own tables, so these are never reached.
 int32_t             CameraFollowThisCarInstead = -1;
 DriveTargetRenderer TheDriveTargetRenderer;
 
@@ -500,7 +499,7 @@ int32_t world_random_i(World *w, int32_t range)
     return v;
 }
 
-// The chase's (12g-3), which cop_check checks.
+// The chase's, which cop_check checks.
 
 void carstate_world_to_car2(CarState *s, bVector2 *out, const bVector2 *in)
 {
@@ -508,7 +507,7 @@ void carstate_world_to_car2(CarState *s, bVector2 *out, const bVector2 *in)
     unreached("carstate_world_to_car2");
 }
 
-// The radar's (12n). IsCarInFront answers by the car asked about, and
+// The radar's. IsCarInFront answers by the car asked about, and
 // CompareDistances by its second distance's bits (0 for one not given).
 static int32_t  infront[NCARS];
 static uint32_t cmp_key[16], cmp_ans[16];
@@ -681,7 +680,7 @@ static void beacop_think(tCopManager *m)
     printf("  beacopthink %s\n", sym(m));
 }
 
-// ------------------------------------------- SpawnSpeedTraps's (12j-1)
+// ------------------------------------------- SpawnSpeedTraps's
 
 static int32_t  split_set;
 static uint32_t split_bits;
@@ -1414,9 +1413,9 @@ static void op(char **a, int na)
         link_tail(&m->SpikeStripList, &s->Node);
         s->vptr = VT_SPIKE;
     } else if (think_op(m, a)) {
-        // Think's (12f).
+        // Think's.
     } else if (spawn_op(m, a)) {
-        // SpawnSpeedTraps's (12j-1).
+        // SpawnSpeedTraps's.
     } else {
         fprintf(stderr, "unknown op %s\n", o);
         exit(2);

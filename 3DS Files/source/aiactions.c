@@ -1847,6 +1847,8 @@ int32_t aiavoidroadblock_calculate_score(DrivingInformation *info,
     return found ? AIRB_SCORE : AIA_NO_SCORE;
 }
 
+// Whether the car is done avoiding its roadblock: both its cops gone, or the
+// car past it.
 int aiavoidroadblock_has_been_accomplished(AIActionAvoidRoadBlock *a,
                                            DrivingInformation *info)
 {

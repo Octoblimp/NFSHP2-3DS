@@ -116,6 +116,7 @@ static void packet_send(WlLink *l, Packet *p)
     p->count = 0;
 }
 
+// Adds a message to the packet, sending it first when full.
 static void packet_put(WlLink *l, Packet *p, const WlMsg *m)
 {
     size_t need = WL_MSG_HEADER + m->len;
@@ -188,6 +189,8 @@ static void drain_held(WlLink *l)
     }
 }
 
+// Takes a message that came: in order, or held until the ones before it
+// arrive.
 static void take(WlLink *l, const WlMsg *m)
 {
     uint16_t d;

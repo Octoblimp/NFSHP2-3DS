@@ -17,8 +17,7 @@
 // out of the spline's w lane.
 //
 // Everything in the object is here except PlotToCaffeine, a debug plot into
-// Caffeine that nothing calls. The two DoSnapshots are retail's (TASKS
-// 72b).
+// Caffeine that nothing calls. The two DoSnapshots are retail's.
 //
 // Retail's TrackPath.obj has three functions the demo's lacks, and the
 // rest are the same. FindClosestPoint gains an overload that weighs the

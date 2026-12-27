@@ -221,6 +221,7 @@ static AIAction *new_pull_over(AIDriver *d, float pullOverTimeout)
                             d->Base.CurrentDrivingLocation)->Base;
 }
 
+// Makes the action of a type forced on a driver.
 static AIAction *new_forced(AIDriver *d, AIActionType type)
 {
     // The switch on type - 2 (the table at 0x002ae300): 3, 4, 8 and 9,

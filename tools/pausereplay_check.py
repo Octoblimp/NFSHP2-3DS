@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Cross-check 3DS Files/source/pausereplay.c, the pause pages' special
-events, against the retail image, SLES_507.31 (TASKS 72h-1).
+"""Cross-check 3DS Files/source/pausereplay.c, the pause pages' special events,
+against the retail image, SLES_507.31.
 
 **The model** is retail's HandlePauseMenuReplaySpecialEvents (0x001703e0)
 run in retail_model.RetailEmu, with retail's Player::SetDrivingStyle

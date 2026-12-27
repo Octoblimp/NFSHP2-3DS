@@ -363,6 +363,7 @@ int32_t spchi_sentence_get_choices(SpchPick *ctx, const uint8_t *sent,
     return 1;
 }
 
+// Shuffles the choices for a phrase.
 void spchi_randomize_phrase_picks(uint8_t *arr, int32_t n)
 {
     int32_t i, j;
@@ -376,6 +377,7 @@ void spchi_randomize_phrase_picks(uint8_t *arr, int32_t n)
     }
 }
 
+// Shuffles the choices for each phrase of a sentence.
 void spchi_randomize_sentence_picks(const uint8_t *sent, SpchPick *ctx)
 {
     int32_t nph = sent[3] >> 2, i, k, j;
@@ -597,6 +599,7 @@ void spchi_init_sentence_pick_info(SpchPick *ctx)
     ctx->numPicks = 0;
 }
 
+// Clears the sentence being chosen.
 void spchi_init_sentence_choice(void)
 {
     SpchChoice *c = &gSpch.choice;

@@ -1,15 +1,15 @@
 // collision -- see collision.h.
 //
-// Collision.obj whole: InitCollision and CloseCollision, the
-// constructor and destructor, AddImpulse, Update, End, GetTerrainType and
-// the four questions about who is in it, and the inline bTNode destructor
-// and operator delete beside them. The sixteenth slice of task 27.
+// Collision.obj whole: InitCollision and CloseCollision, the constructor and
+// destructor, AddImpulse, Update, End, GetTerrainType and the four questions
+// about who is in it, and the inline bTNode destructor and operator delete
+// beside them.
 //
 // AddImpulse's vectors are the VU's quadwords, as contact.c's are: the add
 // is all four lanes, and a length is `sqrt.s` of the squares summed x, then
 // y, then z.
 //
-// Retail's: the 112-byte record and ImpulseDirection (step 8m-4b).
+// Retail's: the 112-byte record and ImpulseDirection.
 
 #include "collision.h"
 
@@ -321,6 +321,7 @@ void collision_get_colliding_cars(Collision *c, struct Car **car1,
         *car2 = ((CarCollisionBody *)(void *)w->pBody2)->pCar;
 }
 
+// Whether either of the colliding cars is a player's.
 int32_t collision_is_player_involved(Collision *c)
 {
     struct Car *car1, *car2;

@@ -482,8 +482,8 @@ int32_t car_shadow_ch2d(bVector3 **P, int32_t n);
 // account, and a view whose player is in the jump cam draws no damage
 // above the cars.
 
-// Car::DamageAbove(bVector3 *, bVector3 *), 0x00135280, with the camera's
-// eye and direction: cardamageabove.c (TASKS 51d), and NULL skips it.
+// Car::DamageAbove(bVector3 *, bVector3 *), 0x00135280, with the camera's eye
+// and direction: cardamageabove.c, and NULL skips it.
 extern void (*gCarDamageAboveFn)(Car *c, bVector3 *eye, bVector3 *direction);
 
 // 0x00133190: 0 in a view with the override, else Car::IsBlinking or the

@@ -260,6 +260,7 @@ void cop_disable_my_car(tCop *c, int32_t b)
 
 // ---------------------------------------------------- the drive target
 
+// Whether the cop is close to the car it chases.
 int32_t taicop_is_near_pursuit_target(const tAICop *c)
 {
     const tPursuit *p = c->Base.pMyPursuit;

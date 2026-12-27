@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
-"""Cross-check TASKS 72e, the cops' part of the replay's snapshot, against
-the retail image, SLES_507.31.
+"""Cross-check the cops' part of the replay's snapshot, against the retail
+image, SLES_507.31.
 
-**What is checked**: 72e-1's DroppedSpikes' (0x001bef90) and Rocket's
-(0x001bf910) DoSnapshots, tSpikeStrip's (0x00241898) and the Chopper's
-(0x001e7d08); 72e-2's tPursuit's (0x0022a548), tPlayerCop's (0x0022d7e8)
-and tAICop's (0x0022dd20), with what they call in copsnap.c: tCop's
-(0x0022d440), the history's, the roadblock state machine's, the barrels'
-and the cop manager's pursuit, cop and radar trap pointers. Each is taken,
-restored over other values, checksummed and verified. Source checks hold
-munition.c's DroppedSpikes and Rocket tables to the new DoSnapshots in
-slot 16, main.c to binding the chopper's, and cop.c's tPlayerCop and
-tAICop tables to theirs in slot 32.
+**What is checked**: DroppedSpikes' (0x001bef90) and Rocket's (0x001bf910)
+DoSnapshots, tSpikeStrip's (0x00241898) and the Chopper's (0x001e7d08);
+tPursuit's (0x0022a548), tPlayerCop's (0x0022d7e8) and tAICop's (0x0022dd20),
+with what they call in copsnap.c: tCop's (0x0022d440), the history's, the
+roadblock state machine's, the barrels' and the cop manager's pursuit, cop and
+radar trap pointers. Each is taken, restored over other values, checksummed and
+verified. Source checks hold munition.c's DroppedSpikes and Rocket tables to
+the new DoSnapshots in slot 16, main.c to binding the chopper's, and cop.c's
+tPlayerCop and tAICop tables to theirs in slot 32.
 
 **The layouts** are the port's headers, parsed by carsnap_check.py (which
 this imports and extends). The harness, tools/src/copsnap_test.c, gets the
@@ -19,15 +18,14 @@ same field list as a generated table of offsetof and sizeof, so each side
 writes and dumps a field at its own offset, and a pointer prints as the
 object and field it points into.
 
-**The model** is retail's own code in retail_model.RetailEmu. Run real on
-both sides: ReplaySnapshot and the functions above. Recorded on both sides,
-as lines both print: Smokeable's snapshot, World's car pointer and plain
-pointer, the route manager's route and point pointers,
-TrackPathCoordinate's snapshot, the strip's Init, the chopper's
-RemoveChopperFromWorld and ClearVariables, the cop manager's roadblock
-pointer (TASKS 72c's), the pursuit's IsCopInPursuit (0x0022c920, which
-returns what the script says) and DriveTarget's snapshot. The globals are
-set by ops of their own on both sides.
+**The model** is retail's own code in retail_model.RetailEmu. Run real on both
+sides: ReplaySnapshot and the functions above. Recorded on both sides, as lines
+both print: Smokeable's snapshot, World's car pointer and plain pointer, the
+route manager's route and point pointers, TrackPathCoordinate's snapshot, the
+strip's Init, the chopper's RemoveChopperFromWorld and ClearVariables, the cop
+manager's roadblock pointer, the pursuit's IsCopInPursuit (0x0022c920, which
+returns what the script says) and DriveTarget's snapshot. The globals are set
+by ops of their own on both sides.
 
 What the linked port files reach outside that is stubbed by
 tools/src/copsnap_stubs.c and copsnap_stubdata.c, which `--stubs` writes
@@ -185,7 +183,7 @@ def sc_chopper():
     return out
 
 
-# ------------------------------------------------------------------ 72e-2
+# ------------------------------------------------------------------ the pursuit and the cops
 
 def sc_cops_setup():
     """The cop manager, three cops in its Cops (0, 1 and 4), four pursuits
@@ -823,7 +821,7 @@ MUTATIONS = [
       L("copsnap.c", "&h->TotalSalvos") +
       "    ReplaySnapshot_EndNamedSection(s);\n",
       L("copsnap.c", "&h->TotalSalvos")),
-    # -- the cop manager's pointers (72e-2) ---------------------------------
+    # -- the cop manager's pointers ---------------------------------
     M("pp-restore-taking", "copsnap.c",
       "    int8_t c = -1;\n\n    if (s->RestoringSnapshotFlag) {",
       "    int8_t c = -1;\n\n    if (s->TakingSnapshotFlag) {"),

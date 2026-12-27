@@ -1061,9 +1061,9 @@ SIREN = "CopSiren01"         # INGAME bank: the pursuit wail, a 5.3 s loop
 SIREN_FROM = 5.0             # its lowest pitch (~620 Hz), just before the loop point
 SIREN_SECONDS = 2.9          # the HOME Menu plays at most ~3 s
 SIREN_FADE = 0.45            # out as the wail tips over its top (~1440 Hz)
-# The HOME Menu plays a mono banner sound as its default chime instead (seen
-# on a 3DS); stereo 16-bit at 32 kHz is the format of a banner sound that
-# plays on the user's 3DS.
+# The HOME Menu plays a mono banner sound as its default chime instead (seen on
+# a 3DS); stereo 16-bit at 32 kHz is the format of a banner sound that plays on
+# a 3DS.
 SOUND_RATE = 32000
 
 

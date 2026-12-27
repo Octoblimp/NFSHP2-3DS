@@ -12,16 +12,17 @@
 
 #include "bticker.h"
 #include "configitems.h"
+#include "edition.h"
 #include "frameprof.h"
 #include "georender.h"
 #include "logwriter.h"
 
 // citro3d's context, whose first member is the GX queue its frames go
 // through: C3D_FrameBegin waits on it, stops it and clears it, and
-// C3D_FrameEnd runs it. The type is citro3d's own and not in its headers.
-// In the libcitro3d.a this links (disassembled, 2026-10-05) its command
-// buffer is at 20 and its flags at 32; hangwatch_gpu_begin checks the
-// first before a timing frame sets the second.
+// C3D_FrameEnd runs it. The type is citro3d's own and not in its headers. In
+// the libcitro3d.a this links (disassembled) its command buffer is at 20 and
+// its flags at 32; hangwatch_gpu_begin checks the first before a timing frame
+// sets the second.
 extern u8  __C3D_Context[];
 extern u32 __ctru_linear_heap, __ctru_linear_heap_size;
 
@@ -208,6 +209,7 @@ void hangwatch_note(void (*fn)(char *buf, size_t n))
     s_note = fn;
 }
 
+// The watching thread: reports when the main one stops moving.
 static void watch_main(void *arg)
 {
     uint32_t frames = 0, marks = 0, next = 3000, stalledAt = 0;
@@ -405,9 +407,8 @@ void hangwatch_gpu_top(void *colour, void *depth)
 
 // The top screen's buffers as they were before the replays. The CPU reads
 // VRAM but may not write it: on the device the write is a permission fault
-// (Coastal Parklands' countdown, 2026-10-18), which Azahar lets through. So
-// the GPU copies them back from the linear heap, as texpack.c fills a VRAM
-// texture.
+// (Coastal Parklands' countdown), which Azahar lets through. So the GPU
+// copies them back from the linear heap, as texpack.c fills a VRAM texture.
 static void give_back(void)
 {
     static bool checked;
@@ -437,6 +438,8 @@ static void give_back(void)
     checked = true;
 }
 
+// Uses the top screen's own buffers for the timing draws when there is no
+// VRAM for others.
 static bool borrow_top(void)
 {
     if (s_offColour && !s_borrowed) vramFree(s_offColour);
@@ -453,6 +456,7 @@ static bool borrow_top(void)
     return true;
 }
 
+// Makes the timing draws' buffers. False when there is no room.
 static bool targets_made(void)
 {
     if (s_offColour && s_offDepth && s_standin) return true;
@@ -480,23 +484,17 @@ static bool targets_made(void)
     return false;
 }
 
-// The ways a list is sent again. The last three are 13b-4f's questions.
-// The early depth test (GPUREG_EARLYDEPTH_*) is the PICA's test before the
-// texture fetch and the combiners. Its buffer is the GPU's own and how it
-// updates is not documented anywhere public, and Azahar does not emulate
-// it, so the device has to say both what it saves and whether the picture
-// stays the same: each early variant's target is compared with the list's
-// as drawn. The port's depth is nearer-greater (GEQUAL, cleared to 0), and
-// the registers do not say which side of the compare the buffer is on, so
-// both are tried. RGB8 reads every RGBA8 texture as RGB8: the texels are
-// wrong, but the fetch is the three bytes a texel that the lossless RGB8
-// of the textures with one alpha would fetch (memory: gpu-speed-plan).
-// TASKS 46 adds two more. The blends that write no depth test for an alpha
-// over 0 (georender.c's set_pass), which leaves the picture as it was only
-// if the PICA's blend keeps the frame whole at alpha 0: "alpha test 0 off"
-// sends those tests off, and its picture is compared too. "Texture unit 1
-// off" is the fog's fraction unread, which the sprites read as a texture
-// of one value: its texels are wrong, and its time is what the fetch costs.
+// The ways a list is sent again, to time what each part costs. The early
+// depth test (GPUREG_EARLYDEPTH_*) is the PICA's test before the texture
+// fetch and the combiners. How its buffer updates is not documented anywhere
+// public, and Azahar does not emulate it, so each early variant's picture is
+// compared with the list's as drawn. The port's depth is nearer-greater
+// (GEQUAL, cleared to 0), and the registers do not say which side of the
+// compare the buffer is on, so both are tried. RGB8 reads every RGBA8 texture
+// as RGB8: the texels are wrong, but the fetch is three bytes a texel. "alpha
+// test 0 off" sends the blends that write no depth with no test for an alpha
+// over 0 (georender.c's set_pass), and its picture is compared too. "Texture
+// unit 1 off" leaves the fog's fraction unread, for what that fetch costs.
 enum { V_DRAWN, V_TEX8, V_PIXEL, V_VERTS, V_NOCLEAR, V_EARLY_GE,
        V_EARLY_LE, V_RGB8, V_NOAT0, V_UNIT1OFF, V_COUNT };
 
@@ -740,7 +738,9 @@ void hangwatch_gpu_race(bool racing)
     if (!s_racing) {
         s_racing = true;
         s_nextMs = t + 5000;
-        s_wanted = ConfigGpuLog != 0;
+        // Not in the Old 3DS edition, whatever the config says: a timing
+        // frame holds a race there for half a second.
+        s_wanted = !NFS_O3DS && ConfigGpuLog != 0;
         s_log("gpu time: timing frames %s (GPULog %d)",
               s_wanted ? "on" : "off", (int)ConfigGpuLog);
     }
@@ -781,9 +781,9 @@ static void time_stage(const char *name, bool split)
     double        ms = 0.0;
 
     if (split) {
-        // The flush after the split, as C3D_FrameEnd has it: the split
-        // writes the list's FINALIZE, and flushed before it those words
-        // stay in the New 3DS's L2 cache (a2aa69f).
+        // The flush after the split, as C3D_FrameEnd has it: the split writes
+        // the list's FINALIZE, and flushed before it those words stay in the
+        // New 3DS's L2 cache.
         C3D_FrameSplit(0);
         GSPGPU_FlushDataCache((const void *)__ctru_linear_heap,
                               __ctru_linear_heap_size);
@@ -843,19 +843,19 @@ void hangwatch_gpu_frame_end(void)
 
 static bool s_sendsOn;     // this frame goes to the GPU in parts
 
-// How a send flushes the linear heap (TASKS 65): 0 not yet chosen, 1 the
-// kernel's svcFlushProcessDataCache from this thread, 2 GSP's
-// FlushDataCache. GSP's is a request to GSP's own thread on the system
-// core, which then makes the same kernel call on our range: a send waited
-// on that thread too. In the device's slow second (world 186 s, 10.7 FPS)
-// the four stages a send ends were each 10 ms longer, the rest as before.
-// The kernel's call does the same flush with no request: the CIA's
-// exheader allows it (app.rsf, FlushProcessDataCache), a 3DSX's host
-// title might not, and calling a call not allowed ends the app, so a 3DSX
-// from a homebrew launcher keeps GSP's. A failed kernel call, or
-// "KernelFlush 0", goes back to GSP's.
+// How a send flushes the linear heap: 0 not yet chosen, 1 the kernel's
+// svcFlushProcessDataCache from this thread, 2 GSP's FlushDataCache. GSP's is
+// a request to GSP's own thread on the system core, which then makes the same
+// kernel call on our range: a send waited on that thread too. In the device's
+// slow second (world 186 s, 10.7 FPS) the four stages a send ends were each
+// 10 ms longer, the rest as before. The kernel's call does the same flush
+// with no request: the CIA's exheader allows it (app.rsf,
+// FlushProcessDataCache), a 3DSX's host title might not, and calling a call
+// not allowed ends the app, so a 3DSX from a homebrew launcher keeps GSP's. A
+// failed kernel call, or "KernelFlush 0", goes back to GSP's.
 static int s_flushBy;
 
+// Flushes the linear heap out of the CPU's cache, by the kernel or GSP.
 static void flush_heap(void)
 {
     if (s_flushBy == 0) {

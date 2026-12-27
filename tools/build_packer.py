@@ -218,8 +218,8 @@ def scan(exe):
 
 
 def neutral(stage):
-    """The stage under a spare drive letter on Windows (subst), so no path
-    in the build has the user's folder in it. (path, letter or None)"""
+    """The stage under a spare drive letter on Windows (subst), so no path in
+    the build names the builder's folder. (path, letter or None)"""
     if os.name != "nt":
         return stage, None
     for letter in "PQRSTUVWXY":

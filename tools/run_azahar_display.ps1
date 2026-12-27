@@ -1,12 +1,11 @@
-# Boots NFSHP2-3DS.3dsx in Azahar and walks Options' Display (TASKS 71c,
-# displayoptions.h): every Display Options row changed with Right, the
-# track map back with Left, Down past Customize P1 HUD (the hidden P2 and
-# Calibrate rows stop it), Customize P1 HUD's seven rows changed, B back;
-# then B with the save prompt, stayed and answered No (the settings put
-# back, checked on the way in again), and the track map with Yes (saved on
-# the Autosave screen). The capture and key methods are
-# run_azahar_test.ps1's; see its header for why each is the way it is.
-# NFSHP2/SAVES/settings.db is put back after.
+# Boots NFSHP2-3DS.3dsx in Azahar and walks Options' Display
+# (displayoptions.h): every Display Options row changed with Right, the track
+# map back with Left, Down past Customize P1 HUD (the hidden P2 and Calibrate
+# rows stop it), Customize P1 HUD's seven rows changed, B back; then B with the
+# save prompt, stayed and answered No (the settings put back, checked on the
+# way in again), and the track map with Yes (saved on the Autosave screen). The
+# capture and key methods are run_azahar_test.ps1's; see its header for why
+# each is the way it is. NFSHP2/SAVES/settings.db is put back after.
 #
 # Usage:
 #   powershell -File tools/run_azahar_display.ps1

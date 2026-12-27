@@ -508,6 +508,20 @@ struct Camera **get_active_cameras(void)
     return acams;
 }
 
+// topology.h's private copies: retail's, the car's own.
+TopologyCoordinate *topology_look(TopologyCoordinate *tc,
+                                  TopologyCoordinate *own)
+{
+    (void)own;
+    return tc;
+}
+
+void topology_look_done(TopologyCoordinate *tc, TopologyCoordinate *look)
+{
+    (void)tc;
+    (void)look;
+}
+
 float topology_get_elevation(TopologyCoordinate *tc, const bVector3 *pt,
                              int32_t *terrain, bVector3 *normal,
                              int32_t *found)

@@ -29,8 +29,7 @@ float   AISlowCarSpeed = 20.0f;        // gp-15120, 0x00331de0
 float   AISlowTrafficSpeed = 10.0f;    // gp-15116, 0x00331de4
 float   TryToDriveAroundCarMinSpeedForDrivingLine = 20.0f; // gp-15136
 
-// AICarController.obj's (0x00330a48), here until step 11e ports the
-// controller.
+// AICarController.obj's (0x00330a48).
 int32_t AICarControllerNumDrivingLinesToConsider = 1;      // gp-20136
 
 // Retail's constants. The two speeds are 60 and 66 mph in metres a second.
@@ -319,6 +318,7 @@ int drivingchoice_get_preferred_side_of_car(NearbyCar *nc, NearbyCarList *list,
 
 // ------------------------------------------- the walk along the route
 
+// Adds a route point ahead to the list.
 void futurepointlist_add(FuturePointList *l, int32_t route, int32_t point,
                          int32_t line, float offset, int crossed)
 {

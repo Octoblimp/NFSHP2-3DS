@@ -205,6 +205,7 @@ static void arrowsUpdateVisibility(BSetup* s, BArrows* r)
     if (r->hasRight) HOOK(s, setBitmapVisible, r->screen, r->right, visible);
 }
 
+// Sets up a row's left and right arrows, which pulse.
 void barrows_init(BSetup* s, BArrows* r, uint32_t screen, uint32_t left,
                   uint32_t right)
 {
@@ -270,10 +271,10 @@ static int32_t valueChanger(int32_t cur, int32_t d, int32_t lo, int32_t hi)
 }
 
 // MaybeChangeNumPlayers (0x001b5c90): 1 or 2, wrapping, and 1 whenever the
-// second pad is not plugged in. A 3DS has no second pad (main.c's hook
-// says so), so it is 1, as on a PS2 with one pad, but for the host's setup
-// for Local Wireless (TASKS 63), when it is always 2, which reads Local
-// Wireless. Answers whether it changed.
+// second pad is not plugged in. A 3DS has no second pad (main.c's hook says
+// so), so it is 1, as on a PS2 with one pad, but for the host's setup for
+// Local Wireless, when it is always 2, which reads Local Wireless. Answers
+// whether it changed.
 static int maybeChangeNumPlayers(BSetup* s, BChallengeData* d, int32_t n)
 {
     int32_t v = n > 0 ? n : 2;

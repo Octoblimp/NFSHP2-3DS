@@ -72,6 +72,7 @@ const char *cartypeinfo_get_manufacturer_name(const CarTypeInfo *ct,
                                outLen);
 }
 
+// One of the car's skins at random.
 int32_t cartypeinfo_get_random_skin(const CarTypeInfo *ct)
 {
     // v0 is cleared in the branch's delay slot, so the no-skins answer is

@@ -37,7 +37,7 @@
 //                                                    0x001e24f8,
 //                                                    0x001e2510
 //
-// Slice RE-6d. docs/formats/end-event.md has the decode.
+// docs/formats/end-event.md has the decode.
 
 #ifndef ENDEVENT_H
 #define ENDEVENT_H

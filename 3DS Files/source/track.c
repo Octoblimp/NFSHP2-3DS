@@ -175,8 +175,8 @@ TrackPositionMarker *track_get_position_marker_named(const char *name, int i)
 
 // ---------------------------------------------------------- TrackPolygon
 
-// 0x001514a8.
-TrackPolygon *trackpolygon_init(TrackPolygon *tp, TopologyTreePolygon *p)
+static __attribute__((noinline)) void build_polygon(TrackPolygon *tp,
+                                                    TopologyTreePolygon *p)
 {
     unsigned m;
     int i;
@@ -231,6 +231,18 @@ TrackPolygon *trackpolygon_init(TrackPolygon *tp, TopologyTreePolygon *p)
     p->TrackPolygonNumber =
         (int16_t)bGetSlotNumber(TrackPolygonSlotPool, tp);
     tp->pPolygon = p;
+}
+
+// 0x001514a8. A polygon is built once and shared by whoever stands on it, so
+// its plane cannot depend on who came first: a camera's or a shadow's lookup
+// rounds to nearest, the world's step toward zero, and two consoles' cameras
+// differ. Without this, wireless races go out of step.
+TrackPolygon *trackpolygon_init(TrackPolygon *tp, TopologyTreePolygon *p)
+{
+    uint32_t was = ee_round_begin();
+
+    build_polygon(tp, p);
+    ee_round_end(was);
     return tp;
 }
 
@@ -362,6 +374,7 @@ static float track_max(float m, float c)
     return m < c ? c : m;
 }
 
+// How far a point is outside the polygon; zero or less is inside.
 static float track_polygon_inside(const TrackPolygon *tp, float px, float py)
 {
     const bVector3 *v = tp->Vertices;
@@ -410,7 +423,31 @@ void topology_destroy(TopologyCoordinate *tc)
                     tc->TotalNumTrackPolygons);
 }
 
-// 0x00151cd0.
+// The port's; see topology.h.
+int32_t TopologyPrivateLooks;
+
+TopologyCoordinate *topology_look(TopologyCoordinate *tc,
+                                  TopologyCoordinate *own)
+{
+    int i;
+
+    if (!TopologyPrivateLooks)
+        return tc;
+    *own = *tc;
+    // The copy holds its polygons too: a lookup outside its box lets them go
+    // and takes others, and topology_look_done lets go of what it ends with.
+    for (i = 0; i < own->TotalNumTrackPolygons; i++)
+        own->TrackPolygonTable[i]->ReferenceCount++;
+    return own;
+}
+
+void topology_look_done(TopologyCoordinate *tc, TopologyCoordinate *look)
+{
+    if (look != tc)
+        topology_destroy(look);
+}
+
+// Forgets the area the cache was built for, and its polygons (0x00151cd0).
 void topology_clear_interest_bbox(TopologyCoordinate *tc)
 {
     bInitializeBoundingBox2(&tc->InterestBBoxMin, &tc->InterestBBoxMax);
@@ -776,7 +813,7 @@ int topology_constrain(TopologyCoordinate *tc, int type, int twoSided,
 
 // ---------------------------------------------------------- TopologyTree
 
-// 0x00152b10.
+// An empty topology tree (0x00152b10).
 void topotree_init(TopologyTree *t)
 {
     t->TrackPolygonList.pNext = p32_of(&t->TrackPolygonList);

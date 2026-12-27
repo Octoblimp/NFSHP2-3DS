@@ -424,9 +424,8 @@ int main(int argc, char **argv)
     return 0;
 }
 
-// ----------------------------------------------- the snapshots, unreached
-// The replay snapshot code in shake.c (TASKS 72d) calls these;
-// nothing here takes a snapshot.
+// ----------------------------------------------- the snapshots, unreached The
+// replay snapshot code in shake.c calls these; nothing here takes a snapshot.
 
 static void snapshot_unreached_72d(const char *f)
 {

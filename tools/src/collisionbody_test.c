@@ -1,7 +1,6 @@
-// collisionbody_test -- the harness tools/collisionbody_check.py runs
-// against the first two slices of CollisionBody.obj, 3DS Files/source/
-// collisionbody.c, with track.c's tree, polyhedra.c's wafers and
-// rigidbody.c beneath it.
+// collisionbody_test -- the harness tools/collisionbody_check.py runs against
+// CollisionBody.obj, 3DS Files/source/ collisionbody.c, with track.c's tree,
+// polyhedra.c's wafers and rigidbody.c beneath it.
 //
 // It reads the checker's op script from argv[1] -- little-endian words, the
 // op and then its operands -- and prints what the model prints for the

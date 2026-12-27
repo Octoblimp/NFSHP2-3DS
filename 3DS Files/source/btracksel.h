@@ -1,6 +1,5 @@
 // btracksel -- track select: retail's SelectTrackScreen, the screen car
-// select goes on to for every game but the event games, as logic and 2D
-// (step 12m-3c-1).
+// select goes on to for every game but the event games, as logic and 2D.
 //
 // What is ported, retail's addresses (SLES_507.31):
 //

@@ -1,5 +1,4 @@
-// world -- see world.h. The globals, and the World.obj methods the port has
-// reached, until task 26 brings the rest.
+// world -- see world.h. The globals, and World.obj's smaller methods.
 
 #include "world.h"
 
@@ -75,6 +74,7 @@ float world_get_distance_to_closest_player(const World *w, const bVector3 *p)
     return min_s(d0, d1);
 }
 
+// The distance to the nearer of the two players, height left out.
 float world_get_distance_to_closest_player_2d(const World *w,
                                               const bVector2 *p)
 {

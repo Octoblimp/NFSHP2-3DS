@@ -52,6 +52,7 @@ enum { ANSWER_STAY, ANSWER_DISCARD, ANSWER_SAVE };
 
 static DisplayOptionsHooks sHooks;
 
+// A line for the log, when main.c gave a hook for it.
 static void say(const char* fmt, ...)
 {
     char    line[160];
@@ -356,12 +357,13 @@ static void displayDestruct(DisplayScreen* d)
 
 // ---------------------------------------------------------- the prompt
 //
-// The port's (the user's word, 2026-10-13): B with Fred not as it was when
-// Options opened the page asks "Save your changes to the SD Card?" in the
-// page's place, as Audio Options does. Yes saves on the Autosave screen, in
-// this page's place, so its end moves back to Options; No puts all four
-// back as they were, then moves back; B on the popup stays.
+// PORT: B with Fred not as it was when Options opened the page asks "Save
+// your changes to the SD Card?" in the page's place, as Audio Options does.
+// Yes saves on the Autosave screen, in this page's place, so its end moves
+// back to Options; No puts all four back as they were, then moves back; B on
+// the popup stays.
 
+// Puts up the "Save your changes?" popup in the page's place.
 static void askToSave(BGameFlow* gf, DisplayScreen* d)
 {
     BPopupConfig cfg;
@@ -392,6 +394,7 @@ static void askToSave(BGameFlow* gf, DisplayScreen* d)
     showScreen(gf, d->inst.screen, 0);
 }
 
+// What the popup's answer does: save, put the options back, or stay.
 static void answered(BGameFlow* gf, DisplayScreen* d, int answer)
 {
     if (!d->asking) return;

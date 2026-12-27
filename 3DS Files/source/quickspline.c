@@ -76,6 +76,7 @@ static void halve(bMatrix4 *m)
     halve_row(&m->v3);
 }
 
+// Fills in the splines' basis matrices, once.
 void quickspline_init_basis_matricies(void)
 {
     bMatrix4 *m = QuickSplineBasisMatricies;
@@ -171,6 +172,7 @@ void quickspline_destroy(QuickSpline *s, int32_t flags)
         bFree(s);
 }
 
+// Sets a spline's kind and how its ends behave.
 void quickspline_setup(QuickSpline *s, QuickSplineEndPointType ept,
                        QuickSplineBasisType basis)
 {

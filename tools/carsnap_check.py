@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Cross-check TASKS 72b, the replay's DoSnapshots for the cars and their
-physics, against the retail image, SLES_507.31.
+"""Cross-check the replay's DoSnapshots for the cars and their physics, against
+the retail image, SLES_507.31.
 
 **What is checked**: RigidBody, Wheel, Suspension, Engine, DriveTrain,
 Aerodynamics, TwoWheelAckermanSteering, PhysicsCar (and CarMover's empty
@@ -21,28 +21,26 @@ Car). The harness gets the same field list as a generated table of
 offsetof and sizeof, so each side writes and dumps a field at its own
 offset, and a pointer prints as the object and field it points into.
 
-**The model** is retail's own code in retail_model.RetailEmu. Run real on
-both sides: ReplaySnapshot, the snapshots themselves, CarCollisionBody's
-SetupPhysicsPointers, GetPosition, UpdatePosition and SetBBoxMinMax (the
-body alone in CollisionBodyList), the damage's ApplyDamage (no damage
-models), VClip's feature codes, CarState's CalculateWheelMatrices (with
-the wheels' suspension heights and WheelInfo's word at 24 zero, where
-retail and the port part, TASKS 73), bIdentity and bSPrintf. Recorded on
-both sides, as lines both print: a recording vtable (the RigidBody's
-ComputeAuxiliaries, the controller's DoSnapshot, the CarController's
-driver), ClearInterestBBox, SetControlMode, SetMovementMode, SwitchSkin,
-UpdateCarReplacementTextures, AnimatedDriver::DoSnapshot, and the new
-Collision (bOMalloc and the constructor in retail, gCollisionNewFn in the
-port). bBreak counts, as replay_breaks does.
+**The model** is retail's own code in retail_model.RetailEmu. Run real on both
+sides: ReplaySnapshot, the snapshots themselves, CarCollisionBody's
+SetupPhysicsPointers, GetPosition, UpdatePosition and SetBBoxMinMax (the body
+alone in CollisionBodyList), the damage's ApplyDamage (no damage models),
+VClip's feature codes, CarState's CalculateWheelMatrices (with the wheels'
+suspension heights and WheelInfo's word at 24 zero, where retail and the port
+part), bIdentity and bSPrintf. Recorded on both sides, as lines both print: a
+recording vtable (the RigidBody's ComputeAuxiliaries, the controller's
+DoSnapshot, the CarController's driver), ClearInterestBBox, SetControlMode,
+SetMovementMode, SwitchSkin, UpdateCarReplacementTextures,
+AnimatedDriver::DoSnapshot, and the new Collision (bOMalloc and the constructor
+in retail, gCollisionNewFn in the port). bBreak counts, as replay_breaks does.
 
-**A disc replay's cars** (TASKS 72h-2b): retail gives every car but
-traffic an AnimatedDriver, and the port none, so while a disc replay plays
-the port moves the driver's section itself (car.h,
-gCarSnapshotRetailDrivers). The model's car has a real driver for the call
-alone (`rdriver`), and retail's AnimatedDriver::DoSnapshot runs for real;
-its restore's CancelAllAnimations is stubbed silently, with no animations
-to cancel. The harness's car has none, and the flag. A racer, a traffic
-car and a racer with the flag clear.
+**A disc replay's cars**: retail gives every car but traffic an AnimatedDriver,
+and the port none, so while a disc replay plays the port moves the driver's
+section itself (car.h, gCarSnapshotRetailDrivers). The model's car has a real
+driver for the call alone (`rdriver`), and retail's AnimatedDriver::DoSnapshot
+runs for real; its restore's CancelAllAnimations is stubbed silently, with no
+animations to cancel. The harness's car has none, and the flag. A racer, a
+traffic car and a racer with the flag clear.
 
     python tools/carsnap_check.py
     python tools/carsnap_check.py --fields
@@ -858,9 +856,9 @@ def sc_car():
             car_fixed(c, anim=anim, skin=skins[1], physics=False) + ids
         out += cycle(["call|car|" + c], car_dumps(c), refill,
                      ["set|%s|OldSpeed|%s" % (c, fl(-4.0))])
-    # A disc replay's cars (TASKS 72h-2b): retail's with its driver, run
-    # for real, against the port's with none and the stand-in's section; a
-    # traffic car, which has no driver in retail either; and the flag off.
+    # A disc replay's cars: retail's with its driver, run for real, against the
+    # port's with none and the stand-in's section; a traffic car, which has no
+    # driver in retail either; and the flag off.
     for c, usage, flag, idx in (("cd", 0, 1, (2, 1)), ("ce", 2, 1, (6, 4)),
                                 ("cf", 1, 0, (3, 7))):
         out += ["# car %s usage %d flag %d" % (c, usage, flag),

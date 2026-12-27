@@ -18,12 +18,12 @@ is imported from bvector_check, itself a model of bVector.obj written from
 the ELF, so the chain of custody for every number here runs back to an
 address rather than to another port.
 
-Where retail changed the object, the model is retail's (task 36). The
-Signpost is 12 bytes, with an AI hint word at 8. The loader divides by 12.
-The constructor clears a third flag, DontTakeTarget, which InitTrackRoutes
-sets on the route of every DontTake sign. Every other function is the
-same in both images. The last scenario loads retail TRACKB12's and
-TRACKB21's own routes and signs, from extracted-retail/.
+Where retail changed the object, the model is retail's. The Signpost is 12
+bytes, with an AI hint word at 8. The loader divides by 12. The constructor
+clears a third flag, DontTakeTarget, which InitTrackRoutes sets on the route of
+every DontTake sign. Every other function is the same in both images. The last
+scenario loads retail TRACKB12's and TRACKB21's own routes and signs, from
+extracted-retail/.
 
 Everything is float32. The EE has no double.
 
@@ -1764,7 +1764,7 @@ def diff(a, b, limit=40):
 #
 # One per behavioural claim the module makes. A mutation that does not move a
 # line is either an untested rule or an equivalent mutant, and the difference
-# has to be worked out rather than assumed -- see CONTINUE.md.
+# has to be worked out rather than assumed.
 
 TR = "3DS Files/source/trackroute.c"
 
@@ -1935,7 +1935,7 @@ MUTATIONS = [
     ("signpost-chunk-shift", TR,
      "        NumSignposts  = bchunk_u32(chunk + 4) / (uint32_t)sizeof(Signpost);",
      "        NumSignposts  = bchunk_u32(chunk + 4) >> 2;"),
-    # Retail's (task 36).
+    # Retail's.
     ("signpost-chunk-demo-shift", TR,
      "        NumSignposts  = bchunk_u32(chunk + 4) / (uint32_t)sizeof(Signpost);",
      "        NumSignposts  = bchunk_u32(chunk + 4) >> 3;"),

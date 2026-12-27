@@ -225,7 +225,8 @@ void enginevoice_set_azimuth(EngineVoiceAttr *v, uint16_t a)
 
 // ---------------------------------------------------- PlayerEngineSound
 
-// 0x0020fc70.
+// Makes a player's engine sound: its layered samples and the nitro's
+// (0x0020fc70).
 void playerenginesound_construct(PlayerEngineSound *s, Car *c)
 {
     int32_t i;
@@ -277,7 +278,7 @@ void playerenginesound_construct(PlayerEngineSound *s, Car *c)
     sound3d_activate(&s->Sound, 1);
 }
 
-// 0x0020fe70.
+// Stops and frees them (0x0020fe70).
 void playerenginesound_destroy(PlayerEngineSound *s, int32_t flags)
 {
     int32_t i;
@@ -668,6 +669,7 @@ void playerenginesound_update_engine(PlayerEngineSound *s)
     }
 }
 
+// The engine's sound each step, from the revs, the throttle and the camera.
 void playerenginesound_update(PlayerEngineSound *s, float volume,
                               uint16_t azimuth, float pitch)
 {
@@ -736,6 +738,7 @@ void playerenginesound_update(PlayerEngineSound *s, float volume,
     playerenginesound_update_engine(s);
 }
 
+// Hands the layers their volume, doppler and tone.
 void playerenginesound_set(PlayerEngineSound *s, int32_t volume,
                            int32_t ratio, int32_t throttle, int32_t dist2,
                            int32_t doppler, int32_t azimuth, float facing,
@@ -761,6 +764,7 @@ void playerenginesound_set(PlayerEngineSound *s, int32_t volume,
 
 // -------------------------------------------------------- AIEngineSound
 
+// Makes an AI car's engine sound, one sample.
 void aienginesound_construct(AIEngineSound *s, Car *c)
 {
     sound3d_construct(&s->Sound);

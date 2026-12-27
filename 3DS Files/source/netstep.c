@@ -17,6 +17,7 @@
 static NetStep  s_own;
 static NetStep* S = &s_own;
 
+// A line for the log, when there is one.
 static void say(const char* fmt, ...)
 {
     char    line[256];
@@ -119,9 +120,9 @@ static void buildRecord(uint32_t n, uint8_t live, uint8_t q)
 
 // ------------------------------------------------------------ the history
 
-// The host's every record from GO (37g-3), for a console that restarted
-// and must run the race again from its first frame: NetStep's hist. A
-// block not had keeps no record from there, and no console can rejoin.
+// The host's every record from GO, for a console that restarted and must run
+// the race again from its first frame: NetStep's hist. A block not had keeps
+// no record from there, and no console can rejoin.
 static int histByte(uint8_t v)
 {
     uint32_t b = S->histLen / NETSTEP_HIST_BLOCK;
@@ -230,6 +231,7 @@ static const NetStepFrame* histGet(uint32_t n)
     return r;
 }
 
+// Frees the frames kept for a console that comes back.
 static void histFree(void)
 {
     int i;
@@ -340,9 +342,9 @@ static uint8_t hostHeld(uint32_t now, uint32_t* msLeft)
     return mask;
 }
 
-// The places loading or catching up after a restart (37g-3), and how far
-// the furthest behind has got, in percent: one loading, none, its need 0
-// until its pads come. The host has built NETSTEP_DELAY records at least.
+// The places loading or catching up after a restart, and how far the furthest
+// behind has got, in percent: one loading, none, its need 0 until its pads
+// come. The host has built NETSTEP_DELAY records at least.
 static uint8_t hostRejoining(uint8_t* pct)
 {
     uint8_t  mask = 0;
@@ -437,14 +439,13 @@ static uint32_t sendFrames(int p, uint32_t first, uint32_t end, uint32_t now)
     return n;
 }
 
-// Each racing client's pads. Not those of one gone or stopped, nor any
-// past a message not the race's: what it sends from its stop on is the
-// lobby's, left on the link for it. One that came before its stop was
-// heard says the client has gone on all the same. Pads from a place held
-// for, its link re-peered, say it is back in the race (37g-2). A place
-// held for or loading after a restart (37g-3) has a console that came
-// back from the lobby: what it sends that is not pads is netrace's (its
-// rejoin, its load), left for it.
+// Each racing client's pads. Not those of one gone or stopped, nor any past a
+// message not the race's: what it sends from its stop on is the lobby's, left
+// on the link for it. One that came before its stop was heard says the client
+// has gone on all the same. Pads from a place held for, its link re-peered,
+// say it is back in the race. A place held for or loading after a restart has
+// a console that came back from the lobby: what it sends that is not pads is
+// netrace's (its rejoin, its load), left for it.
 static void hostRead(void)
 {
     WlMsg m;
@@ -467,19 +468,20 @@ static void hostRead(void)
     }
 }
 
+// The host's turn: reads every pad, notes who left, and sends out the frames.
 static void hostPoll(uint32_t now)
 {
     uint32_t from;
     int      p;
 
     hostRead();
-    // A client that stopped has left the race: from the next record on it
-    // is built without. One whose link is lost is held for (37g): no
-    // record is built without its pad until the hold is over, and then
-    // the records are built without it, as without one left. One gone
-    // already at the first poll is not held for. One on the link again
-    // (37g-2) is sent the records, and is back once its pads come; it is
-    // waited for a little past the hold, as a client waits for its host.
+    // A client that stopped has left the race: from the next record on it is
+    // built without. One whose link is lost is held for: no record is built
+    // without its pad until the hold is over, and then the records are built
+    // without it, as without one left. One gone already at the first poll is
+    // not held for. One on the link again is sent the records, and is back
+    // once its pads come; it is waited for a little past the hold, as a
+    // client waits for its host.
     for (p = 0; p < NETSTEP_MAX; p++) {
         if (p == S->place || !((S->live >> p) & 1)) continue;
         if (S->left[p]) {
@@ -516,8 +518,8 @@ static void hostPoll(uint32_t now)
     }
     from = S->built;
     hostBuild();
-    // A restarted place caught up (37g-3): its pads came for the record
-    // the race held on, and it is built (none is, with a place lost).
+    // A restarted place caught up: its pads came for the record the race held
+    // on, and it is built (none is, with a place lost).
     for (p = 0; p < NETSTEP_MAX && S->built > from; p++) {
         if (S->rejoin[p] != 2) continue;
         S->rejoin[p] = 0;
@@ -680,6 +682,7 @@ static void tell(uint32_t now)
     if (--S->tells == 0) say("netstep: the stop said");
 }
 
+// A client's turn: takes the host's frames and sends its own pad.
 static void clientPoll(uint32_t now)
 {
     WlMsg m;
@@ -696,8 +699,8 @@ static void clientPoll(uint32_t now)
             S->net.recv(S->peer[0], &m);
             got |= takeFrames(&m);
         }
-        // The host's records again, its link re-peered (37g-2): it has
-        // this place back, and the race goes on.
+        // The host's records again, its link re-peered: it has this place
+        // back, and the race goes on.
         if (S->lost[0] && got) {
             S->lost[0] = 0;
             say("netstep: the host back at frame %lu, after %lu ms",

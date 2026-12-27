@@ -1,13 +1,13 @@
 // playerupdate -- the Player's frame outside the game state: what MainLoop
 // runs for each player after the world's step. The addresses are retail's.
 //
-// This is step 8l-3b: UpdateNonGameState (0x00180e60), the loop over the
-// players (UpdatePlayersNonGameState, 0x00181d88) and BeginCountdownCameras
-// (0x001768e0). In a race, UpdateNonGameState gives a player with no
-// camera the countdown cameras while the race counts down and the drive
-// camera after, unless a NIS plays; it retires a driving line that has
-// outlived its lifetime, and pauses for a pad pulled out or swapped. Out
-// of a race it notes the pad's type. Then UpdateHud.
+// Here: UpdateNonGameState (0x00180e60), the loop over the players
+// (UpdatePlayersNonGameState, 0x00181d88) and BeginCountdownCameras
+// (0x001768e0). In a race, UpdateNonGameState gives a player with no camera
+// the countdown cameras while the race counts down and the drive camera
+// after, unless a NIS plays; it retires a driving line that has outlived its
+// lifetime, and pauses for a pad pulled out or swapped. Out of a race it
+// notes the pad's type. Then UpdateHud.
 //
 // The countdown's coordinator and the HUD are seams, NULL until their
 // classes are ported. With the coordinator's NULL, BeginCountdownCameras

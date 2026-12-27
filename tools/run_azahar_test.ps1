@@ -190,10 +190,10 @@ function Shot([string]$tag) {
 # seconds follow. From the main menu the run walks the two screens it leads
 # to that the port has: Cops On Mode Select and Options.
 
-# LoadGlobalChunks puts LOADING up before anything else, and it stays up
-# while the frontend bundles decode. Then the Pre FE language screen; A
-# takes its first item, English, and the boot goes on to BootAutoload and
-# the movies. Retail asks first and loads the card after (TASKS 56).
+# LoadGlobalChunks puts LOADING up before anything else, and it stays up while
+# the frontend bundles decode. Then the Pre FE language screen; A takes its
+# first item, English, and the boot goes on to BootAutoload and the movies.
+# Retail asks first and loads the card after.
 $loading = Wait-ForLog "global chunks loaded" 60
 Write-Host ("  LOADING drawn: {0}" -f $loading)
 if ($loading) { Start-Sleep -Milliseconds 800; Shot "loading" }
@@ -380,8 +380,7 @@ if ($booted) {
             Shot "copson-missing"
         }
 
-        # MENUITEM_3 is Options, three down from the top, under Local
-        # Wireless (TASKS 68).
+        # MENUITEM_3 is Options, three down from the top, under Local Wireless.
         [Hp2Cap]::PressKey($hwnd, $VK_G)
         Start-Sleep -Milliseconds 400
         [Hp2Cap]::PressKey($hwnd, $VK_G)

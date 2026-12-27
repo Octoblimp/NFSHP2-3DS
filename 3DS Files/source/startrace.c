@@ -162,6 +162,7 @@ void start_race_add_screen(tStartRaceScreenManager *m, const char *name)
         m->Screens[m->NumScreens++] = name;
 }
 
+// Lists the screens to show before this race.
 void start_race_enable(tStartRaceScreenManager *m)
 {
     // Screens 2 and 3 are left as they were.
@@ -350,6 +351,7 @@ PreRaceStatsLine *pre_race_stats_get_stats_for_race_position(
     return NULL;
 }
 
+// Sets up the statistics shown before a race.
 PreRaceStats *pre_race_stats_construct(PreRaceStats *s, uint32_t screen)
 {
     int32_t ko, tour, i;

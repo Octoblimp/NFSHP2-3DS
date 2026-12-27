@@ -1,14 +1,13 @@
-// trackmap -- TrackMap, the minimap (step 8m-6). The addresses are
-// retail's (SLES_507.31); the names and the fields are the demo's .mdebug
-// record (176 bytes), and retail's offsets are the same.
+// trackmap -- TrackMap, the minimap. The addresses are retail's
+// (SLES_507.31); the names and the fields are the demo's .mdebug record (176
+// bytes), and retail's offsets are the same.
 //
 // SetHudFeatures makes one per player when the HUD's TRACK_MAP feature
 // comes on (`new TrackMap`, playerhud.h's gNewTrackMapFn) and deletes it
 // when the feature goes off. SetTrackMapMode writes CurrentMode, and
 // Render draws the mode CurrentlyDisplayedMode names.
 //
-// 8m-6a holds the mode table and what Render reads the map's place and
-// turn from:
+// The mode table and what Render reads the map's place and turn from:
 // - InitTrackMapModeInfo (0x001bd1f8) fills TrackMapModeInfo, eleven
 //   modes, and TrackMapMarkerInfo, nine marker colours. Every
 //   constructor runs it again.
@@ -21,7 +20,7 @@
 //   texture's UVs, and GetBoxOnMap (0x001bcae8) turns a box about a point
 //   on the map.
 //
-// 8m-6b draws the map itself, as Flailer polys through gEPolyRenderFn:
+// The map itself, drawn as Flailer polys through gEPolyRenderFn:
 // - DrawMap (0x001bb7a8) cuts the part of the map texture about the car,
 //   tilts and projects it with MapToScreen (0x001bcc58), and clips it.
 // - ClipPolygon (0x001bc140) clips a poly to the mode's box with
@@ -30,7 +29,7 @@
 // - DrawOverOrUnderLay (0x001bbf88) draws the frame and the backing over
 //   the mode's box. CalculateCentroidOfQuad (0x001bda40) is DrawMap's.
 //
-// 8m-6c draws the markers and the whole map:
+// The markers and the whole map:
 // - DrawMarker (0x001bbc50) places a marker about a world point, if
 //   IsPointInPoly (0x001cb1f0) finds it on the map's part.
 // - Render (0x001bade8), which Player::RenderTrackMap (0x00181c08) calls

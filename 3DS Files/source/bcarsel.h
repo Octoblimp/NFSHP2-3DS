@@ -1,6 +1,5 @@
-// bcarsel -- car select: retail's SelectCarScreen and CarSelector, the
-// screen You're The Cop's Setup and every other race setup lead to, as
-// logic and 2D (step 16, slice SC-1).
+// bcarsel -- car select: retail's SelectCarScreen and CarSelector, the screen
+// You're The Cop's Setup and every other race setup lead to, as logic and 2D.
 //
 // What is ported, retail's addresses (SLES_507.31):
 //
@@ -166,9 +165,9 @@ typedef struct BCarSelHooks {
     // 0x0016caa8: the screen list's per-pad press filter, on while two
     // players choose at once.
     void (*setPerPortJoy)(void* user, int on);
-    // The port's: 1 in a Local Wireless race, whose Fred.NumPlayerCars is
-    // 2 for its consoles though each has one player, on the one-player
-    // screen (TASKS 67). NULL is retail's, never.
+    // The port's: 1 in a Local Wireless race, whose Fred.NumPlayerCars is 2
+    // for its consoles though each has one player, on the one-player screen.
+    // NULL is retail's, never.
     int (*wirelessRace)(void* user);
     // FlailerScreenList::StopMovie, from SelectCarScreen's constructor.
     void (*stopMovie)(void* user);

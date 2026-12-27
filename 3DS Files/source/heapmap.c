@@ -149,6 +149,7 @@ static int walk(Visit v, void* ctx)
     return 1;
 }
 
+// Adds one block, used or free, to the totals.
 static void take_one(void* ctx, const Chunk* c, uint32_t size, int used,
                      int top)
 {
@@ -193,6 +194,7 @@ typedef struct {
     int          n, dropped;
 } Lines;
 
+// Adds one block to the line being written about its stretch of the heap.
 static void lines_one(void* ctx, const Chunk* c, uint32_t size, int used,
                       int top)
 {

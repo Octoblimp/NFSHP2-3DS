@@ -1,4 +1,4 @@
-// smokesnap -- the smokeables' part of a replay snapshot (TASKS 72d-2):
+// smokesnap -- the smokeables' part of a replay snapshot:
 // VirginSmokeable::DoSnapshot (retail's 0x00220128) and Smokeable's
 // (0x002208a0), slot 16 of their tables, and SnapshotAllSmokeables
 // (0x0021fb30), which World's calls.

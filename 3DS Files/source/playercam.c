@@ -238,6 +238,7 @@ void player_restore_camera_mover(struct Player *p)
         m->vtbl->Enable(m);
 }
 
+// Deletes the player's camera mover and the saved ones.
 void player_remove_camera_movers(struct Player *p)
 {
     player_change_camera_mover(p, CM_NONE, 0);

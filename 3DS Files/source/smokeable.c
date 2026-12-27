@@ -214,6 +214,7 @@ int32_t smokeable_spawn(int32_t type, SmokeableInfo *info, uint32_t name_hash,
     return id;
 }
 
+// Makes a smokeable at a matrix. -1 when there is no room.
 int32_t smokeable_spawn_matrix(int32_t type, SmokeableInfo *info,
                                uint32_t name_hash, const bMatrix4 *m)
 {
@@ -279,12 +280,12 @@ void close_smokeables(void)
 
 // The list's head on the stack is a whole CollisionBody, as the image's
 // bTList<CollisionBody> is reached: through the bodies' own links. A bare
-// CollisionBodyNode written through them is, to GCC's strict aliasing at
-// -O3, never written, and the loop that empties the list went: every
-// smokeable and virgin stayed alive, off the body list, its WorldObject
-// still on WorldObjectList, after its pool was freed (Restart Race's
-// world went round a NULL node, TASKS 37f-2). The Makefile's
-// -fno-strict-aliasing covers CollisionBodyList, reached the same way.
+// CollisionBodyNode written through them is, to GCC's strict aliasing at -O3,
+// never written, and the loop that empties the list went: every smokeable and
+// virgin stayed alive, off the body list, its WorldObject still on
+// WorldObjectList, after its pool was freed (Restart Race's world went round
+// a NULL node). The Makefile's -fno-strict-aliasing covers CollisionBodyList,
+// reached the same way.
 //
 // A body moved from CollisionBodyList to the tail of `list`.
 static void move_to_list(CollisionBody *list, CollisionBody *b)
@@ -417,6 +418,7 @@ void spawn_smokeables(void)
     }
 }
 
+// Deletes every smokeable and their pools.
 void clear_smokeables(void)
 {
     bNode *n;
@@ -587,6 +589,7 @@ static void copy_emitters(Smokeable *s, bNode *list, int dynamic)
     }
 }
 
+// Sets up a smokeable: its body, its shape and its emitters.
 Smokeable *smokeable_init(Smokeable *s, int32_t id, SmokeableInfo *info,
                           uint32_t name_hash)
 {
@@ -676,6 +679,7 @@ static void drain_emitters(Smokeable *s, bNode *list, const int8_t *added)
     (void)s;
 }
 
+// Takes a smokeable down.
 void smokeable_destroy(Smokeable *s, int32_t flags)
 {
     s->System._vtable = SMOKEABLE_SYSTEM_VTABLE;
@@ -831,6 +835,7 @@ static void put_back_if_not_finite(Smokeable *s)
     rigidbody_compute_auxiliaries(rb);
 }
 
+// Moves a smokeable a step, once it has been hit.
 void smokeable_move(CollisionBody *b, float dt)
 {
     Smokeable *s = (Smokeable *)(void *)b;
@@ -915,6 +920,7 @@ void smokeable_position_changed(Smokeable *s)
     dynamiccollisionbody_update_position(&s->Dynamic);
 }
 
+// Keeps an awake smokeable's emitters at its place and speed.
 void smokeable_service_emitters(Smokeable *s, const bMatrix4 *m)
 {
     const bVector3 *v;
@@ -1076,6 +1082,7 @@ void smokeable_put_to_sleep(Smokeable *s)
     topology_clear_interest_bbox(&s->TC);
 }
 
+// Wakes a smokeable that was hit, so that it moves and collides.
 void smokeable_awaken(Smokeable *s)
 {
     s->Dynamic.Body.ActiveCollisionDetection = 1;
@@ -1118,6 +1125,7 @@ int32_t smokeable_break(Smokeable *s, DynamicCollisionBody **pieces)
     return n;
 }
 
+// Whether the art of every piece it breaks into is loaded.
 int32_t smokeable_does_child_art_exist(Smokeable *s)
 {
     char    name[8];
@@ -1192,6 +1200,7 @@ void smokeable_system_compute_auxiliaries(void *self)
         physicssystem_compute_auxiliaries(&s->System);
 }
 
+// Whether a car is touching it.
 int32_t smokeable_touching_car(Smokeable *s)
 {
     int32_t n = s->Dynamic.Body.NumCollisions, i;

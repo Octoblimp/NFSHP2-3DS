@@ -1,10 +1,10 @@
 // bticker_test -- bTickerFromSystemTick (3DS Files/source/bticker.c)
 // against the division it replaced, for tools/bticker_check.py.
 //
-// bGetTicker scales the 3DS's system tick to the EE's 294.912 MHz. It was
-// `t / HZ * RATE + t % HZ * RATE / HZ` on 64 bits, and the ARM11 has no
-// divide, so libgcc's long one ran twice a call (TASKS 46). The port now
-// divides by a multiply and one correction. This runs both over:
+// bGetTicker scales the 3DS's system tick to the EE's 294.912 MHz. It was `t /
+// HZ * RATE + t % HZ * RATE / HZ` on 64 bits, and the ARM11 has no divide, so
+// libgcc's long one ran twice a call. The port now divides by a multiply and
+// one correction. This runs both over:
 //
 //   - random ticks of every size, and a year of uptime's worth;
 //   - each whole second's edges, for the first million seconds and the

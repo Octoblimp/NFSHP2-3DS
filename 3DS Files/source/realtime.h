@@ -31,20 +31,20 @@
 // until the World's constructor calls ResetWorldTime, the seconds and the
 // ticks disagree.
 //
-// MainLoop (0x0012dbd0) prepares the real step at the top of a frame from
-// the ticker. It prepares the world's step from World::GetTimestep in a
-// race, from 0 while the flow, the world or the replay is paused, and from
-// the real step when there is no race. It advances both at the frame's end.
-// The port's main loop does the same, with the ticker's measure since step
-// 13b-1 (prepare_real_timestep_from_ticker). InitDisplaySystem sets the
-// video mode. The port keeps the image's NTSC.
+// MainLoop (0x0012dbd0) prepares the real step at the top of a frame from the
+// ticker. It prepares the world's step from World::GetTimestep in a race,
+// from 0 while the flow, the world or the replay is paused, and from the real
+// step when there is no race. It advances both at the frame's end. The port's
+// main loop does the same, with the ticker's measure
+// (prepare_real_timestep_from_ticker). InitDisplaySystem sets the video mode.
+// The port keeps the image's NTSC.
 //
 // FrameCounter is the vertical-blank count PSX2VBlank keeps, and MainLoop
 // waits at a frame's end until it has moved. On the 3DS it is the top
 // screen's count, citro3d's C3D_FrameCounter(0) at its default rate of 60.
 //
-// WorldTimeDoSnapshot (retail 0x001a36c0, the demo's 0x001995d8) is the
-// replay's, TASKS 72d.
+// WorldTimeDoSnapshot is the replay's (retail 0x001a36c0, the demo's
+// 0x001995d8).
 //
 // Cross-check: tools/realtime_check.py. Write-up: docs/formats/realtime.md.
 
@@ -110,10 +110,10 @@ void PrepareWorldTimestep(float seconds);
 // 0x00199508. The world clock forward by the prepared step, unless it is 0.
 void AdvanceWorldTime(void);
 
-// WorldTimeDoSnapshot, retail 0x001a36c0, section "WorldTime" (TASKS 72d):
-// WorldTimer as four bytes, WorldTimeSeconds, WorldLoopCounter,
-// WorldTimeFrames and WorldTime as ints, WorldTimeElapsed verified only,
-// and WorldTimeElapsedFrame.
+// WorldTimeDoSnapshot, retail 0x001a36c0, section "WorldTime": WorldTimer as
+// four bytes, WorldTimeSeconds, WorldLoopCounter, WorldTimeFrames and
+// WorldTime as ints, WorldTimeElapsed verified only, and
+// WorldTimeElapsedFrame.
 struct ReplaySnapshot;
 void WorldTimeDoSnapshot(struct ReplaySnapshot *s);
 

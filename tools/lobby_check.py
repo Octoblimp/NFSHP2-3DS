@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Checks the Local Wireless lobby (`3DS Files/source/lobby.c`).
 
-TASKS 37b: Local Wireless goes to a screen of popups where a console
-hosts a race or joins one, the host starts it, and every console goes on
-to car select with the link up. Since TASKS 63 it is the main menu's own
-row, and Host asks the mode and sets the race up first. Nothing of retail's is ported
-here (the PS2 had two pads on one console), so there is no model to diff
-against. tools/src/lobby_test.c runs the lobby with the flow and its
-popups (gameflow.c, bpopup.c) over a scripted fake of the link and checks
-what it shows and does each frame (the harness's header has the list):
+Local Wireless goes to a screen of popups where a console hosts a race or joins
+one, the host starts it, and every console goes on to car select with the link
+up. It is the main menu's own row, and Host asks the mode and sets the race up
+first. Nothing of retail's is ported here (the PS2 had two pads on one
+console), so there is no model to diff against. tools/src/lobby_test.c runs the
+lobby with the flow and its popups (gameflow.c, bpopup.c) over a scripted fake
+of the link and checks what it shows and does each frame (the harness's header
+has the list):
 
   - B on the question, back from car select, and the lobby left some
     other way, take the link down;
@@ -21,25 +21,25 @@ what it shows and does each frame (the harness's header has the list):
     leaving, the race gone before Join;
   - French, no language chosen yet, and console names past ASCII, broken
     UTF-8 among them;
-  - the host's CPU racers (TASKS 37c-2): a Full Grid, none counted on to
+  - the host's CPU racers: a Full Grid, none counted on to
     six and round, five that fit fewer as consoles come and more as they
     go, eight consoles with no room and A on CPU Racers as the eighth
     comes, no choice, hosting again, French;
-  - the console's wireless communication off (TASKS 62): on Host and on
+  - the console's wireless communication off: on Host and on
     Join (UDS never asked to start), with UDS failing too, in French and
     with no language, turned on again; turned off while hosting,
     searching, on a race found and joined; on the frame of a press (Join,
     Next past the last, Start, B) before the network is seen to go; and
     during the race's setup, back in the lobby, against the race's own
     notice with it on;
-  - Host's mode and setup (TASKS 63): Hot Pursuit, World Racing (the cops
+  - Host's mode and setup: Hot Pursuit, World Racing (the cops
     told, and the highlight on it next time), B on the mode and on the
     Challenge, the Challenge's Setup and back, the setup's screens off the
     stack under car select, the setup told on exactly while it is up, the
     wireless off during it, never the mode with the wireless off; the
     start's game type and cops on every console, and a start without them
-    from a host before 63;
-  - back from the race (TASKS 37f): the race's end leaves the lobby on
+    from an older host;
+  - back from the race: the race's end leaves the lobby on
     the stack's top; the host's network open again, each client still on
     told and awaited, listed once it says it is back and Start once every
     one is, the race's last passed over; one never back, one gone and its
@@ -50,7 +50,7 @@ what it shows and does each frame (the harness's header has the list):
     the link down and up again with no return left over; a client back
     restarted, its rejoin as good as its back, and no console said back
     that was not in the race;
-  - a console back after a restart (TASKS 37g-3): its rejoin said once as
+  - a console back after a restart: its rejoin said once as
     it joins; a racing host's answer after something else, the start told
     with resume, the place and mode it said, the race loaded from the
     lobby and back in it as from car select, then the next race; refused,
@@ -310,7 +310,7 @@ MUTATIONS = [
       "else if (0) data->noise = BSND_NONE;"),
     M("lb-dismiss-index", "            L.popup = -1;\n            if (data) {",
       "            if (data) {"),
-    # -- the console's wireless off (TASKS 62)
+    # -- the console's wireless off
     M("lb-radio-never", "return L.net.radioOff && L.net.radioOff();",
       "return 0;"),
     M("lb-radio-host", "if (radioOff() || !L.net.start()) {",
@@ -344,7 +344,7 @@ MUTATIONS = [
     M("lb-radio-return-on", "                if (radioOff()) offNotice(gf);\n"
       "                else notice(gf, id, L.nextName, LS_ASK);\n",
       "                offNotice(gf);\n"),
-    # -- the mode and the setup (TASKS 63)
+    # -- the mode and the setup
     M("lb-mode-skip", "                if (radioOff()) offNotice(gf);\n"
       "                else toMode(gf);\n",
       "                if (radioOff()) offNotice(gf);\n"
@@ -389,7 +389,7 @@ MUTATIONS = [
     M("lb-joined-cops", "                    race.copsOn   = m.data[3] != 0;\n",
       ""),
     M("lb-race-init-type", "    r->gameType = -1;\n", ""),
-    # -- back from the race (37f)
+    # -- back from the race
     M("lb-down-waiting", "    L.waiting = 0;\n    memset(L.awaited, 0, "
       "sizeof L.awaited);\n", "    memset(L.awaited, 0, sizeof L.awaited);\n"),
     M("lb-down-awaited", "    memset(L.awaited, 0, sizeof L.awaited);\n", ""),
@@ -476,7 +476,7 @@ MUTATIONS = [
     G("lb-gf-return", "    if (back && onStack(gf, back))\n"
       "        bgf_pop_until(gf, back);\n    else if (gameType == 8",
       "    if (gameType == 8"),
-    # -- a console back after a restart (37g-3)
+    # -- a console back after a restart
     M("lb-readback-rejoin", "        if ((m.type != LOBBY_MSG_BACK && m.type != "
       "LOBBY_MSG_REJOIN)\n", "        if ((m.type != LOBBY_MSG_BACK)\n"),
     M("lb-radio-resuming", "        && L.state != LS_RESUMING)\n        "

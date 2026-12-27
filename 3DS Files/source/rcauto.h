@@ -6,12 +6,11 @@
 //   RaceCoordinator::CheckAutoReplayCam         0x0014c1f0   232 bytes
 //   RaceCoordinator::SetUpAutoReplayCam         0x0014c2d8   952 bytes
 //
-// TASKS 72g-4, for completeness. The auto replay would show an incident
-// again three times, on a camera flown along the road beside it, with the
-// letterbox bars up. Retail never enters it: nothing calls SetUpAutoReplay
-// or posts RC_REQUEST_AUTO_REPLAY (7), and nothing takes the
-// AUTO_REPLAY_SNAPSHOT its ACTIVATE restores. docs/formats/replay.md has the
-// decode.
+// Ported for completeness: the auto replay would show an incident again three
+// times, on a camera flown along the road beside it, with the letterbox bars
+// up. Retail never enters it: nothing calls SetUpAutoReplay or posts
+// RC_REQUEST_AUTO_REPLAY (7), and nothing takes the AUTO_REPLAY_SNAPSHOT its
+// ACTIVATE restores. docs/formats/replay.md has the decode.
 
 #ifndef RCAUTO_H
 #define RCAUTO_H

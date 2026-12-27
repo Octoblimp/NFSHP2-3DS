@@ -1,7 +1,6 @@
 """Cross-check 3DS Files/source/rigidbody.c against a model of RigidBody.
 
-RigidBody is the sixth slice of task 25, and a prerequisite the task list
-never named: Suspension, PhysicsCar and Car all hold one or point at one.
+RigidBody is what Suspension, PhysicsCar and Car all hold one of or point at.
 
 It is a Baraff-style rigid body. The integrated state is position,
 orientation, linear momentum and angular momentum; velocity, angular

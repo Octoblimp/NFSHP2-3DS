@@ -1,4 +1,4 @@
-// copmgrsnap_test -- the harness of tools/copmgrsnap_check.py (TASKS 72e-3):
+// copmgrsnap_test -- the harness of tools/copmgrsnap_check.py:
 // tCopManager::DoSnapshot, copmgrsnap.c, over a script.
 //
 // The same shape as copsnap_test.c, which it copies the ops of:

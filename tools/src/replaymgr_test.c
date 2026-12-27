@@ -1,6 +1,6 @@
-// Drives replaymgr.c's ReplayManager for tools/replaymgr_check.py (TASKS
-// 72f-1). A script of ops, one per line, fields split on '|'; every number
-// is decimal or 0x hex, taken mod 2^32:
+// Drives replaymgr.c's ReplayManager for tools/replaymgr_check.py. A script of
+// ops, one per line, fields split on '|'; every number is decimal or 0x hex,
+// taken mod 2^32:
 //
 //   g|NAME|V           a global: wlc wt wtf wte (bits) rlc joy demo, free
 //                      (what bCountFreeMemory answers), grow (bytes each

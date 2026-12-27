@@ -31,6 +31,7 @@ enum { ANSWER_STAY, ANSWER_DISCARD, ANSWER_SAVE };
 
 static JoyConfigHooks sHooks;
 
+// A line for the log, when main.c gave a hook for it.
 static void say(const char* fmt, ...)
 {
     char    line[160];
@@ -89,6 +90,7 @@ void joyconfig_init(const JoyConfigHooks* hooks)
 
 static BScreenInstance sPre;
 
+// Sets up the page before the keys, with what a 3DS has no use for hidden.
 static void preConstruct(BGameFlow* gf, uint32_t screen)
 {
     struct FlailerObjectChunk* o = NULL;
@@ -416,6 +418,7 @@ static void applyCursor(ConfigScreen* c)
     }
 }
 
+// Sets the keys' page up as it opens.
 static void configConstruct(BGameFlow* gf, ConfigScreen* c, uint32_t screen)
 {
     BSetup* s = bsetup_instance();
@@ -531,6 +534,7 @@ static void bindKey(ConfigScreen* c, int k)
 // the card?", as Display Options does: Yes saves on the Autosave screen in
 // this page's place, No puts the keys back and moves back, B stays.
 
+// Puts up the "Save your changes?" popup in the page's place.
 static void askToSave(BGameFlow* gf, ConfigScreen* c)
 {
     BPopupConfig cfg;
@@ -561,6 +565,7 @@ static void askToSave(BGameFlow* gf, ConfigScreen* c)
     showScreen(gf, c->inst.screen, 0);
 }
 
+// What the popup's answer does: save, put the keys back, or stay.
 static void answered(BGameFlow* gf, ConfigScreen* c, int answer)
 {
     if (!c->asking) return;
@@ -580,6 +585,7 @@ static void answered(BGameFlow* gf, ConfigScreen* c, int answer)
     bgf_move_back_screen(gf, 1);
 }
 
+// B on the page: leaves if nothing changed, else asks.
 static void configBack(BGameFlow* gf, ConfigScreen* c,
                        BScreenCallbackData* data)
 {
@@ -595,6 +601,7 @@ static void configBack(BGameFlow* gf, ConfigScreen* c,
     askToSave(gf, c);
 }
 
+// The page's messages.
 static void configEvent(BGameFlow* gf, ConfigScreen* c, BScreenMessage msg,
                         BScreenCallbackData* data)
 {

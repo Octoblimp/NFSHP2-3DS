@@ -1,5 +1,5 @@
 // eanim -- retail's eAnimation.obj (0x001a67f8 .. 0x001a7c3c): the bone
-// animations of the drivers in the cars (TASKS 83a).
+// animations of the drivers in the cars.
 //
 // An eAnimationSolid is a bundle's 0x80034008 chunk, in place: a header and
 // three tables, a quaternion per bone per frame (four int16s over 32767)

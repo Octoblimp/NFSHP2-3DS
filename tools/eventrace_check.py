@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Cross-check 3DS Files/source/eventrace.c, the races an event sets
-(RE-6c), against the retail image, SLES_507.31, run in mipsemu.
+"""Cross-check 3DS Files/source/eventrace.c, the races an event sets, against
+the retail image, SLES_507.31, run in mipsemu.
 
 **The model** is retail's own code: EventTrack::SetRace (0x001fec20) and
 SetFromRace (0x001fed30), EventTree::SetRace (0x001fee20), and the

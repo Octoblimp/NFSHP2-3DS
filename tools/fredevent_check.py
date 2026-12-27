@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Cross-check 3DS Files/source/fredevent.c, FrontendDatabase's event calls
-(RE-6c-2), against the retail image, SLES_507.31, run in mipsemu.
+"""Cross-check 3DS Files/source/fredevent.c, FrontendDatabase's event calls,
+against the retail image, SLES_507.31, run in mipsemu.
 
 **The model** is retail's own code: GetEventTree (0x00185568),
 DataEventSelectScreen's GetSelectedEvent, SetSelectedEvent and SetTreeType

@@ -12,7 +12,7 @@ them at launch on a New 3DS, and an Old 3DS ignores them:
 
 | Field | Value | What it gives |
 |---|---|---|
-| `SystemModeExt` | 178MB | the APPLICATION region, against an Old 3DS's 96MB (`SystemMode`) |
+| `SystemModeExt` | 178MB | the APPLICATION region, against an Old 3DS's 64MB (`SystemMode`), where it only shows a message |
 | `CpuSpeed` | 804MHz | three times the 268 MHz clock |
 | `EnableL2Cache` | true | the New 3DS's 2 MB L2 cache |
 | `CanAccessCore2` | true | the third core |
@@ -72,38 +72,29 @@ So since 13b-3:
 |---|---|---|
 | New 3DS, CIA, 178 MB | 80 MB | 96 MB |
 | New 3DS, .3dsx (Azahar's), 124 MB | 74.6 MB | 48 MB |
-| Old 3DS, CIA, 96 MB | about 46 MB | 48 MB |
+| Old 3DS, its own CIA, 80 MB (`old3ds-mode.md`) | about 27 MB | 50 MB |
 
 The bottom two divide as they did before 13b-3. Both step-downs stay:
 an ask that the kernel refuses costs 4 MB a try, not a panic.
 
 ## An Old 3DS
 
-Since 2026-10-05 the port is for the New 3DS alone, the user's call.
-`main` checks `APT_CheckNew3DS` right after the `console:` line. On an
-Old 3DS or 2DS it logs `console: not a New 3DS, so the port stops
-here`, puts the reason on the top screen (`fatalConsole`, as for
-missing data) and exits on START:
+Since 2026-12-25 an Old 3DS or 2DS has an edition of its own, a CIA:
+`old3ds-mode.md`. This one still needs a New 3DS. `main` checks
+`APT_CheckNew3DS` right after the `console:` line, and on an Old 3DS says
+on the top screen to install `NFSHP2-O3DS.cia` instead, and exits on
+START.
 
-    This port needs a New 3DS, New 3DS XL
-    or New 2DS XL.
+From 2026-10-05 until then the port was for the New 3DS alone. What was
+known of an Old 3DS:
 
-    A race needs more memory and a faster CPU
-    than an Old 3DS or 2DS can give it.
-
-Why there is no Old 3DS mode:
 - **Memory.** The user's Old 3DS ran the .3dsx under the Homebrew
-  Launcher with 64 MB: a 31.8 MB heap and a 31.8 MB linear heap.
-  Holding R went to the race, and loading TRACKB12 ran the heap out:
-  bMalloc's abort, back to the launcher. The race needs about 43 MB of
-  heap and 46 MB of linear heap. A CIA would get 96 MB (`SystemMode`),
-  with little to spare once the AI's and the cops' cars load, and that
-  Old 3DS would not install the CIA.
+  Launcher with 64 MB: a 31.8 MB heap and a 31.8 MB linear heap. Holding
+  R went to the race, and loading TRACKB12 ran the heap out: bMalloc's
+  abort, back to the launcher. That Old
+  3DS would not install the CIA of the time; why is not known.
 - **The CPU.** 268 MHz without the L2 cache, a third of the New 3DS's.
   The GPU is the same on both.
-
-Azahar shows the message with `is_new_3ds=false` in
-`%APPDATA%\Azahar\config\qt-config.ini`.
 
 ## The cores
 

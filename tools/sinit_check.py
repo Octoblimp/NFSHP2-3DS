@@ -83,8 +83,8 @@ def check(sinit_text, main_text, src):
             errs.append("%s: %s is not a static constructor" % (fn, sym))
         if sym not in ELF.syms or ELF.syms[sym][0] != addr:
             errs.append("%s: %s is not at 0x%08x" % (fn, sym, addr))
-        # The index as printed is 1-based past the count word, which is
-        # how the doc and HANDOFF cite it: entry 1 is the first function.
+        # The index as printed is 1-based past the count word, as the docs cite
+        # it: entry 1 is the first function.
         if not 1 <= idx <= len(ctors) or ctors[idx - 1] != addr:
             errs.append("%s: __CTOR_LIST__[%d] is not 0x%08x" % (fn, idx, addr))
         if idx <= last:

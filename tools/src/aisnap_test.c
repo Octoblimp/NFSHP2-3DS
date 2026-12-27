@@ -1,6 +1,6 @@
-// aisnap_test -- the harness of tools/aisnap_check.py (TASKS 72c): the
-// replay's DoSnapshots for the drivers, the AI, the controllers, the
-// splines and the movers, over a script.
+// aisnap_test -- the harness of tools/aisnap_check.py: the replay's
+// DoSnapshots for the drivers, the AI, the controllers, the splines and the
+// movers, over a script.
 //
 // The same shape as carsnap_test.c, which it copies the ops of:
 // tools/aisnap_check.py writes each record's field table in at the marker

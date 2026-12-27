@@ -1,8 +1,8 @@
-# Boots NFSHP2-3DS.3dsx in Azahar and walks to car select (bcarsel.c, step
-# 16): Hot Pursuit, You're The Cop, A on Players. It captures the screen at
-# rest, after a car change, a colour change and the first popup, and
-# reports the selector's own log lines. The capture and key methods are
-# run_azahar_test.ps1's; see its header for why each is the way it is.
+# Boots NFSHP2-3DS.3dsx in Azahar and walks to car select (bcarsel.c): Hot
+# Pursuit, You're The Cop, A on Players. It captures the screen at rest, after
+# a car change, a colour change and the first popup, and reports the selector's
+# own log lines. The capture and key methods are run_azahar_test.ps1's; see its
+# header for why each is the way it is.
 #
 # Usage:
 #   powershell -File tools/run_azahar_carsel.ps1

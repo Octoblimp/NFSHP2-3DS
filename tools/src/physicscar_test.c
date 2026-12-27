@@ -721,8 +721,8 @@ static void s_tables(void)
     }
 }
 
-// Car::PleaseResetMeLater, which retail's BottomOut calls for a car a
-// second on its roof (TASKS 73); the model's stub says the same.
+// Car::PleaseResetMeLater, which retail's BottomOut calls for a car a second
+// on its roof; the model's stub says the same.
 static void reset_me(Car *c)
 {
     (void)c;

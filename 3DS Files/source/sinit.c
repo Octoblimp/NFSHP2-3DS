@@ -47,6 +47,7 @@
 #include "trafficcar.h"
 #include "wheel.h"
 
+// Runs every module's static set up, in the image's order.
 void sinit_run(void)
 {
     eview_static_init();        // [2]   0x00114098 _GLOBAL_$I$FloatingVBlankTimeMin

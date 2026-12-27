@@ -60,6 +60,7 @@ uint16_t bsnd_azimuth_from_pan(int8_t pan)
     return (uint16_t)(int32_t)f;
 }
 
+// The left and right volumes of a volume and a pan from -127 to 127.
 void bsnd_volumes_from_pan(const BsndDriver* d, uint16_t* left, uint16_t* right,
                            uint16_t volume, int8_t pan)
 {
@@ -114,6 +115,7 @@ int bsnd_find_free_channels(const BsndDriver* d, unsigned first, unsigned last,
 static void* host_alloc(size_t n) { return malloc(n); }
 static void  host_free(void* p)   { free(p); }
 
+// Sets the driver up, with its voices and where its sound goes.
 void bsnd_init(BsndDriver* d, const BsndSink* sink, unsigned voices)
 {
     unsigned i;
@@ -131,6 +133,7 @@ void bsnd_init(BsndDriver* d, const BsndSink* sink, unsigned voices)
     }
 }
 
+// Stops every voice and frees every bank.
 void bsnd_close(BsndDriver* d)
 {
     unsigned i;
@@ -147,6 +150,7 @@ void bsnd_close(BsndDriver* d)
 static void hw_output_mode(uint8_t mode);
 #endif
 
+// Sets mono, stereo or surround.
 void bsnd_set_mode(BsndDriver* d, uint8_t mode)
 {
     // bSnd_SetMono/SetStereo/SetPrologic store the mode and leave the rest
@@ -292,6 +296,7 @@ static const BsndBankSlot* slot_for_patch(const BsndDriver* d, uint16_t id)
     return NULL;
 }
 
+// Finds a patch in a loaded bank by name.
 uint16_t bsnd_patch_id(const BsndDriver* d, const char* bank, const char* patch)
 {
     // bSnd_GetPatchID, 0x0024d730: the bank by name, then the patch by name
@@ -332,6 +337,7 @@ unsigned bsnd_patch_channels(const BsndDriver* d, uint16_t id)
 
 // -- voices ------------------------------------------------------------------
 
+// Starts one channel of a patch on one voice.
 static void voice_start(BsndDriver* d, unsigned ch, const SndPatch* p,
                         unsigned chanIdx, uint32_t rate)
 {
@@ -417,6 +423,7 @@ static void stream_voice(BsndDriver* d, unsigned ch, uint32_t rate,
     v->patch = BSND_PATCH_NONE;
 }
 
+// Starts a sample streamed off the card on one voice.
 static void stream_start(BsndDriver* d, unsigned ch,
                          const BsndStreamPart* parts, unsigned count,
                          uint32_t rate, uint16_t volume)
@@ -656,6 +663,7 @@ static unsigned voice_width(const BsndDriver* d, uint16_t voice)
     return w;
 }
 
+// Stops a voice, every channel of it.
 void bsnd_voice_stop(BsndDriver* d, uint16_t voice)
 {
     // bSnd_VoiceStop, 0x00249e10, plus ClearVoice at 0x0024e4c8.
@@ -704,6 +712,7 @@ bool bsnd_channel_busy(const BsndDriver* d, uint16_t voice)
     return voice < d->voices && d->key[voice] != BSND_KEY_OFF;
 }
 
+// Sets a playing voice's volume, its pan kept.
 void bsnd_set_voice_volume(BsndDriver* d, uint16_t voice, uint16_t volume)
 {
     // bSnd_SetVoiceVolume, 0x0024a8d0. Prologic has its own path in the
@@ -726,6 +735,7 @@ void bsnd_set_voice_volume(BsndDriver* d, uint16_t voice, uint16_t volume)
     }
 }
 
+// Sets a playing voice's pan, its volume kept.
 void bsnd_set_voice_pan(BsndDriver* d, uint16_t voice, int8_t pan)
 {
     // bSnd_SetVoicePan, 0x0024a530.
@@ -742,6 +752,7 @@ void bsnd_set_voice_pan(BsndDriver* d, uint16_t voice, int8_t pan)
     }
 }
 
+// Sets a playing voice's volume and pan.
 void bsnd_set_voice_volume_pan(BsndDriver* d, uint16_t voice, uint16_t volume,
                                int8_t pan)
 {
@@ -762,6 +773,7 @@ void bsnd_set_voice_volume_pan(BsndDriver* d, uint16_t voice, uint16_t volume,
     }
 }
 
+// Sets a playing voice's rate, rounded as the SPU's pitch is.
 void bsnd_set_voice_pitch(BsndDriver* d, uint16_t voice, uint32_t hz)
 {
     // bSnd_SetVoicePitch, 0x0024a410. The original converts once outside the
@@ -944,6 +956,7 @@ static void hw_output_mode(uint8_t mode)
 // hw_mix's gain on every voice, 6 dB.
 #define BSND_HW_GAIN 2.0f
 
+// Starts an ADPCM sample on an ndsp channel.
 static void hw_start(void* user, unsigned ch, const uint8_t* data,
                      uint32_t bytes, uint32_t samples, const int16_t* coefs,
                      uint32_t rate, bool looping)
@@ -983,6 +996,7 @@ static void hw_stop(void* user, unsigned ch)
     }
 }
 
+// Sets an ndsp channel's left and right volumes.
 static void hw_mix(void* user, unsigned ch, uint16_t left, uint16_t right)
 {
     float mix[12];
@@ -1041,8 +1055,8 @@ static const BsndSink kNdspSink = {
 static void* hw_alloc(size_t n) { return linearAlloc(n); }
 static void  hw_free(void* p)   { linearFree(p); }
 
-// Once a bank is read in, out of the CPU's cache for the DSP. Until TASKS
-// 46 each start flushed its patch, a DSP service call every sound.
+// Once a bank is read in, it goes out of the CPU's cache for the DSP here, so
+// that no start has to flush its patch: that is a DSP service call a sound.
 static void hw_registered(const void* image, size_t size)
 {
     if (gNdspReady) DSP_FlushDataCache(image, (u32)size);

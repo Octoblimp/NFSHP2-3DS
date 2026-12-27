@@ -15,9 +15,8 @@
 //   RaceCoordinator::RequestPause                   0x001832a8   12 bytes
 //   FrontendDatabase's record times, no symbol      0x001842a8  112 bytes
 //
-// Step 8f. Step 8g's rcpost.c has the pause and the post-race, 72g-3's
-// rcreplay.c the instant replay, 72g-4's rcauto.c the auto replay and
-// 72h-2b's rcdemo.c the two demos.
+// rcpost.c has the pause and the post-race, rcreplay.c the instant replay,
+// rcauto.c the auto replay and rcdemo.c the two demos.
 // docs/formats/race-coordinator.md has the decode.
 
 #ifndef RCSTATES_H
@@ -60,8 +59,8 @@ typedef int32_t UnPauseReasonType;
 
 // ------------------------------------------------------------ the states
 
-// The four states this slice ports, as gRCStateCallbacks holds them. Each
-// answers whether it took the message.
+// The four states here, as gRCStateCallbacks holds them. Each answers whether
+// it took the message.
 //
 // NONE takes ACTIVATE, UNACTIVATE and TICK and does nothing with them.
 // RESTART_RACE is CleanupAfterRace, InitForRace, sound::Mute(false), the

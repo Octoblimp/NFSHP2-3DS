@@ -1,47 +1,42 @@
 #!/usr/bin/env python3
-"""Cross-check 3DS Files/source/aicarcontroller.c -- the AI car controller,
-steps 11e-1 to 11e-5's parts of it -- against the retail image, run in
-mipsemu.
+"""Cross-check 3DS Files/source/aicarcontroller.c, the AI car controller,
+against the retail image, run in mipsemu.
 
 The model is retail's image, over drivingchoice_check.py's world: its cars,
-routes, signs, list and test tables, its stubs and every one of its ops,
-which this checker's script uses too. On top of them come the '%' ops,
-which build a controller in place of a car's own (CTRLS + 0x400 k) and
-call its methods as shipped: the constructor and destructor,
-SetCurrentRoute, GetCurrentRoute and GetCurrentRoutePoint with and without
-the find, GetAmountOutOfBounds, FindWhereIAm, FindClosestTrackRoute,
-GetNewDrivingLine, JustReset, GetMyDriverNumber, ClearStickyDecisions,
-SteerStraightAhead, ChooseNewAction, InterruptAction,
-GeneratePointsToFulfillAction, GetCurrentActionType,
-ForceMyCurrentAction, SetToPhysicsMode (and CarController's, which the
-port now takes from retail), GetCurrentDrivingLineSpeed, ForceBoost,
-ReleaseBoost, AboutToFly, SetOffBeltTimer, the exclusion's get and set,
-GetCurrentDrivingLocation and DebugDisplay; and 11e-2's FindSignpostIndex,
-GetStickyIndex, DoStickyDecisions, SignPostDecision and
-GetCurrentTrackRoutePoint; and 11e-3's WeHaveTheBelt, WeNeedTheBelt,
-WeCanHaveTheBelt, WeHaveTheGlue, WeNeedTheGlue, WeCanHaveTheGlue, GlueOn,
-GlueOff, GetGlueSpeed, DecideBoostFactor and
-CalculateDistanceAndPositionBoost; and 11e-4's
-MaybeHonkAndOrBlinkHeadlights and ExecuteCurrentAction, with the car's
-HonkAndOrBlinkHeadlights and UpdateHeadlightsAndHorn beside them; and
-11e-5's Think, with Timer::CountDown and Race::CanAICarsStartDriving, and
-under it NearbyCarList::BuildArray, AIAction::UpdateStatus,
-Average::Record, Car::IsBlinking, bRandom's two over bDefaultSeed and a new
-AIActionJustDrive (its constructor, tests, CalculatePointsToDrive and
-destructor) as shipped.
-SignPostDecision runs as shipped wherever it is reached, DrivingChoice::AdvancePoint too, as main.c points
-drivingchoice.h's seam at the port's. Under them everything the port
-has runs as shipped too: the Average's constructor and destructor,
+routes, signs, list and test tables, its stubs and every one of its ops, which
+this checker's script uses too. On top of them come the '%' ops, which build a
+controller in place of a car's own (CTRLS + 0x400 k) and call its methods as
+shipped: the constructor and destructor, SetCurrentRoute, GetCurrentRoute and
+GetCurrentRoutePoint with and without the find, GetAmountOutOfBounds,
+FindWhereIAm, FindClosestTrackRoute, GetNewDrivingLine, JustReset,
+GetMyDriverNumber, ClearStickyDecisions, SteerStraightAhead, ChooseNewAction,
+InterruptAction, GeneratePointsToFulfillAction, GetCurrentActionType,
+ForceMyCurrentAction, SetToPhysicsMode (and CarController's, which the port now
+takes from retail), GetCurrentDrivingLineSpeed, ForceBoost, ReleaseBoost,
+AboutToFly, SetOffBeltTimer, the exclusion's get and set,
+GetCurrentDrivingLocation and DebugDisplay; FindSignpostIndex, GetStickyIndex,
+DoStickyDecisions, SignPostDecision and GetCurrentTrackRoutePoint;
+WeHaveTheBelt, WeNeedTheBelt, WeCanHaveTheBelt, WeHaveTheGlue, WeNeedTheGlue,
+WeCanHaveTheGlue, GlueOn, GlueOff, GetGlueSpeed, DecideBoostFactor and
+CalculateDistanceAndPositionBoost; MaybeHonkAndOrBlinkHeadlights and
+ExecuteCurrentAction, with the car's HonkAndOrBlinkHeadlights and
+UpdateHeadlightsAndHorn beside them; and Think, with Timer::CountDown and
+Race::CanAICarsStartDriving, and under it NearbyCarList::BuildArray,
+AIAction::UpdateStatus, Average::Record, Car::IsBlinking, bRandom's two over
+bDefaultSeed and a new AIActionJustDrive (its constructor, tests,
+CalculatePointsToDrive and destructor) as shipped. SignPostDecision runs as
+shipped wherever it is reached, DrivingChoice::AdvancePoint too, as main.c
+points drivingchoice.h's seam at the port's. Under them everything the port has
+runs as shipped too: the Average's constructor and destructor,
 Signpost::GetIndex, the route manager's table, DistanceIsWithinRoute,
 FindClosestPoint, GetPosition, the DrivingLocation, DrivingChoice and
-DrivingInformation methods, IsDriveable and all beneath it,
-GetCarAhead and HighlightDrivingLine, and 11e-3's Graph, Linear, Table,
-World::GetDistanceToClosestPlayer, Race::GetRacingCar and the
-RaceCoordinator's state, and 11e-4's DoWeCareAboutThisCar,
-NearbyCarList::GetNearbyCar, TrackRoute::GetPointNumber,
-Signpost::GetNewRoutePoint, AIAction::ClearPointsToDrive and the timers.
-The glue's Graph is built by the image's own
-start-up code (_GLOBAL_$I$sRankHeadings) in the model.
+DrivingInformation methods, IsDriveable and all beneath it, GetCarAhead and
+HighlightDrivingLine, and Graph, Linear, Table,
+World::GetDistanceToClosestPlayer, Race::GetRacingCar and the RaceCoordinator's
+state, and DoWeCareAboutThisCar, NearbyCarList::GetNearbyCar,
+TrackRoute::GetPointNumber, Signpost::GetNewRoutePoint,
+AIAction::ClearPointsToDrive and the timers. The glue's Graph is built by the
+image's own start-up code (_GLOBAL_$I$sRankHeadings) in the model.
 
 **The stand-ins**, each printing a line, so both sides must ask the same
 questions in the same order:
@@ -71,13 +66,12 @@ questions in the same order:
     the script's, its SignpostGracePeriod -1 until set;
   the test driver table's GetDesiredSpeed (136): the car, answering the
     script's speed for it;
-  for 11e-4, the test driver table's SetDesiredSpeed (56), with the car,
+  the test driver table's SetDesiredSpeed (56), with the car,
     the three floats and the flag, SetTarget (64), with the car and the
     target, StartHonkHorn (88) and StopHonkHorn (96), with the car, and
     IsHonking (104), with the car, answering the script's flag for it;
   World::Random(int) (0x0014e520): the world and the range, answering the
-    float's queue as words, so the two draw from one queue in turn;
-  for 11e-5, bOMalloc (0x00257c80): the pool, answering
+    float's queue as words, so the two draw from one queue in turn; bOMalloc (0x00257c80): the pool, answering
     drivingchoice_check's action block (ab), where Think's new JustDrive
     goes; BeltMover::SetBelt (0x00204990): the mover;
     Car::DebugSetPosition (0x00133338): the car, the place, the speed and
@@ -87,7 +81,7 @@ questions in the same order:
     actions' HasBeenAccomplished (40), HasFailed (48) and HasExpired (56):
     the action and the information, answering the script's.
 SuperEasyAI and BoringAIForCameraTuningOn are words the script sets.
-11e-3's players (PLR), their speed-ratio Averages, the RacingCars, the
+The players (PLR), their speed-ratio Averages, the RacingCars, the
 coordinator's state, the race parameters' fields, TheDifficultyInfo and
 the World's PlayerPositions are memory the script fills. WeCanHaveTheGlue's
 two vrsqrt divide by zero for a car standing still (GLUE_DIVS), which the
@@ -159,18 +153,19 @@ F = {
     "rb": 0x00193780, "gx": 0x00193fe0, "ex": 0x00193fe8,
     "gdl": 0x00193ff8, "cat": 0x00194000, "force": 0x00194020,
     "ob": 0x00194028, "cc": 0x001c0100,
-    # 11e-2's.
+    # The signposts and sticky decisions.
     "fsi": 0x00191d40, "gsi": 0x00191d90, "dsd": 0x00191b30,
     "spd": 0x00191de0, "gct": 0x001921f8,
-    # 11e-3's.
+    # The belt, the glue and the boost.
     "whb": 0x00190af8, "wnb": 0x00190b10, "wcb": 0x00190b20,
     "whg": 0x00190c78, "wng": 0x00190c88, "wcg": 0x00190c90,
     "gon": 0x00190f38, "goff": 0x00190fb8, "ggs": 0x00190ff8,
     "dbf": 0x001928f0, "cdp": 0x00192c78,
-    # 11e-4's, and the car's honk and its UpdateHeadlightsAndHorn.
+    # The honk, the action's execution, and the car's horn and its
+    # UpdateHeadlightsAndHorn.
     "mh": 0x00192fa8, "eca": 0x001932e8, "honk": 0x00134130,
     "uh": 0x00134198,
-    # 11e-5's: Think, Timer::CountDown and Race::CanAICarsStartDriving.
+    # Think, Timer::CountDown and Race::CanAICarsStartDriving.
     "think": 0x00191148, "tcd": 0x001a3cf0, "cas": 0x00149078,
 }
 BMALLOC = 0x002577c0
@@ -210,10 +205,10 @@ TINFO_SIZE = 164
 TI_GRACE = 128                    # its SignpostGracePeriod
 NRANDOM = 16
 
-# 11e-3's. _GLOBAL_$I$sRankHeadings builds the glue's Graph (gp-20336) over
-# its two points at 0x00310108, which the emulator does not run until the
-# model calls it. WeCanHaveTheGlue's two `vrsqrt`s divide by zero for a car
-# standing still, as the EE does and the port's ee_div spells.
+# _GLOBAL_$I$sRankHeadings builds the glue's Graph (gp-20336) over its two
+# points at 0x00310108, which the emulator does not run until the model calls
+# it. WeCanHaveTheGlue's two `vrsqrt`s divide by zero for a car standing still,
+# as the EE does and the port's ee_div spells.
 GLUE_CTOR = 0x00193f00
 GLUE_DIVS = {0x00190d28, 0x00190d54}
 G3 = {
@@ -248,9 +243,9 @@ KF = {"lbt": 564, "ob": 568, "rp": 572, "glue": 588, "on": 592, "off": 596,
       "bias": 604, "ba": 640, "cp": 644, "lrs": 536, "la": 540, "tt": 688,
       "bs": 552, "bss": 556, "bsg": 560, "pt": 576, "secs": 524}
 
-# 11e-4's. The car's horn and headlights, by retail's offsets from
-# WantToBlinkHeadlights: the honk and two-honk words, the start, the on,
-# second and off durations, the forcing and the headlights' state.
+# The car's horn and headlights, by retail's offsets from
+# WantToBlinkHeadlights: the honk and two-honk words, the start, the on, second
+# and off durations, the forcing and the headlights' state.
 C_HONK = 2068
 H_BLINK, H_HONK, H_TWO, H_START = 0, 4, 8, 12
 H_ON, H_SECOND, H_OFF, H_FORCE, H_STATE = 16, 20, 24, 28, 32
@@ -272,10 +267,10 @@ A_SPEED, A_TIME, A_TOL, A_USE, A_ALLOWED = 564, 568, 572, 576, 580
 T_WPC, T_WPT, T_LEN, T_LPS = 504, 508, 512, 516
 TP_SPEEDS = 90                    # a route point's DrivingLineSpeeds
 
-# 11e-5's. bOMalloc, which Think's new JustDrive takes its slot from (AB,
-# as the harness's bSlotOMalloc); BeltMover::SetBelt, Car::DebugSetPosition,
-# DriveTargetRenderer::SetTargetToRender and bRefreshTweaker, stubbed; and
-# the globals Think reads.
+# bOMalloc, which Think's new JustDrive takes its slot from (AB, as the
+# harness's bSlotOMalloc); BeltMover::SetBelt, Car::DebugSetPosition,
+# DriveTargetRenderer::SetTargetToRender and bRefreshTweaker, stubbed; and the
+# globals Think reads.
 BOMALLOC = 0x00257c80
 SET_BELT = 0x00204990
 DEBUG_SET_POS = 0x00133338
@@ -402,7 +397,7 @@ def fact_at(i):
 # %ex k car / %gx k      the car to exclude, set / got
 # %gdl k / %dd k         GetCurrentDrivingLocation / DebugDisplay
 #
-# 11e-2's. Set up:
+# The signposts and sticky decisions. Set up:
 # %rnd n v0 ..           World::Random's next n answers
 # %tg g / %tn n          the TrackInfo's SignpostGracePeriod / TrackNumber
 # %rt 0 t                the race's RaceTime, in ticks
@@ -418,7 +413,7 @@ def fact_at(i):
 #                        controller's location
 # %gct k                 GetCurrentTrackRoutePoint
 #
-# 11e-3's. Set up:
+# The belt, the glue and the boost. Set up:
 # %P k pn ratio max slots n glue  car k's player, P k: its PlayerNumber,
 #                        its speed ratio's mean, slot and sample counts,
 #                        fMaxSpeedRatio and nGlueCount
@@ -451,7 +446,7 @@ def fact_at(i):
 #                        RacingCars
 # %dbf k                 DecideBoostFactor
 #
-# 11e-4's. Set up:
+# The horn and ExecuteCurrentAction. Set up:
 # %ctl k m / %dt k t     car k's control mode / its driver's type
 # %hk k blink honk two start on second off force  car k's horn and
 #                        headlights (the start and the floats in hex)
@@ -463,7 +458,7 @@ def fact_at(i):
 #                        and its two pick times and LastPointToScore set
 # %sea v / %bai v        SuperEasyAI / BoringAIForCameraTuningOn
 # %lsp r j line v        route r's point j's speed byte for the line
-# %kf k field v          as 11e-3's, with lrs (the look-ahead switch's
+# %kf k field v          as above, with lrs (the look-ahead switch's
 #                        time), la (the look-ahead) and tt (the
 #                        TakenSignpostTimer)
 # The calls:
@@ -476,7 +471,7 @@ def fact_at(i):
 # %eca k i               ExecuteCurrentAction, then the look-ahead, its
 #                        time, the BoostFactor and fake action i's target
 #
-# 11e-5's. Set up:
+# Think. Set up:
 # %rs s                  the race's RaceStage
 # %wlc v                 WorldLoopCounter
 # %wt total ai cop traffic c0 .. c13  the World's TotalNumCars, AICarPos,
@@ -491,7 +486,7 @@ def fact_at(i):
 #                        count, its total and the slot's sample
 # %fs i can exp fail acc fake action i's CanExpire and what its HasExpired,
 #                        HasFailed and HasBeenAccomplished answer
-# %kf k field v          as 11e-4's, with bs and bss (the brake stand's
+# %kf k field v          as above, with bs and bss (the brake stand's
 #                        timers), bsg (BrakeStanding), pt (ProgressTimer)
 #                        and secs (SecondsBeforeNextActionEvaluation)
 # The calls:
@@ -503,33 +498,33 @@ def fact_at(i):
 #                        and the timer
 # %cas                   Race::CanAICarsStartDriving on pCurrentRace
 #
-# Not scripted: a find on a controller whose table is vK and whose
-# location is clear (retail's slot 112 is __pure_virtual), a route number
-# over 99 (retail reads on past the manager's table), FindClosestTrackRoute
-# finding a route through vC (whose SetCurrentRoute is no one's), and
+# Not scripted: a find on a controller whose table is vK and whose location is
+# clear (retail's slot 112 is __pure_virtual), a route number over 99 (retail
+# reads on past the manager's table), FindClosestTrackRoute finding a route
+# through vC (whose SetCurrentRoute is no one's), and
 # GeneratePointsToFulfillAction's second CalculatePointsToDrive on a NULL
-# action. From 11e-2: a NaN speed (the EE has no NaN, and retail's
+# action. For the signposts: a NaN speed (the EE has no NaN, and retail's
 # look-ahead comes out at 250 where an IEEE FPU's is a NaN); DoStickyDecisions
 # with no sign past the look-ahead (retail goes round the signs for ever) or
 # with a used decision's sign past the table; and DoStickyDecisions or
-# FindSignpostIndex after SignPostDecision stored a decision with every
-# slot used, into nSignpostIndex, which they index the signs by. From
-# 11e-3: GetGlueSpeed with no glued car (the port reads through NULL where
-# retail reads address 28), a player's car or the AI car out of the race
-# where the glue or the boost reads its RacingCar, a skill over 9 (past
-# AISkillLevel), a place gap past eight either way (past the position
-# boosts), and a velocity whose squares underflow (the EE flushes them).
-# From 11e-4: MaybeHonk for a traffic car whose nearby car isn't in the
-# list (the port reads through NULL where retail reads address 12; an AI
-# car's DoWeCareAboutThisCar turns it away), ExecuteCurrentAction with no
-# current action, a taken sign with no new route, and a skill whose
-# SpeedFactor lies outside TheDifficultyInfo (below -13 or past 21). From
-# 11e-5: ChooseNewAction answering NULL where Think goes on to the action's
-# points or its execution (both read through it), a CarTable slot before
-# the table (a negative loop counter's remainder past AICarPos or
-# TrafficCarPos), a choice beside a car of NULL (retail reads address 24),
-# a sign within the look-ahead when Think runs DoStickyDecisions, which
-# 11e-2's scenarios cover, and BuildArray beside no list owner.
+# FindSignpostIndex after SignPostDecision stored a decision with every slot
+# used, into nSignpostIndex, which they index the signs by. For the glue and
+# the boost: GetGlueSpeed with no glued car (the port reads through NULL where
+# retail reads address 28), a player's car or the AI car out of the race where
+# the glue or the boost reads its RacingCar, a skill over 9 (past
+# AISkillLevel), a place gap past eight either way (past the position boosts),
+# and a velocity whose squares underflow (the EE flushes them). For the horn
+# and the action: MaybeHonk for a traffic car whose nearby car isn't in the
+# list (the port reads through NULL where retail reads address 12; an AI car's
+# DoWeCareAboutThisCar turns it away), ExecuteCurrentAction with no current
+# action, a taken sign with no new route, and a skill whose SpeedFactor lies
+# outside TheDifficultyInfo (below -13 or past 21). For Think: ChooseNewAction
+# answering NULL where Think goes on to the action's points or its execution
+# (both read through it), a CarTable slot before the table (a negative loop
+# counter's remainder past AICarPos or TrafficCarPos), a choice beside a car of
+# NULL (retail reads address 24), a sign within the look-ahead when Think runs
+# DoStickyDecisions, which the signposts' own scenarios cover, and BuildArray
+# beside no list owner.
 
 # Distances either side of the ones that matter.
 SECS = (0.0, 0.5, 1.5, 2.0, 3.0, -1.0, 0.000125, 0.0001, 1e6, 1e9, -1e9,
@@ -1029,7 +1024,7 @@ def s_action(rnd):
     return ops
 
 
-# ---- 11e-2's: the signposts and sticky decisions
+# ---- the signposts and sticky decisions
 
 F11 = f32(1.1)                    # gp-29840
 TICK = f32(0.00025)               # gp-29836
@@ -1525,7 +1520,7 @@ def s_trackpoint_edge(rnd):
     return ops
 
 
-# ---------------------------------------------------------------- 11e-3's
+# ---------------------------------------------------------------- the belt, the glue and the boost
 
 T30 = 120000                      # 30 s of race time, in ticks
 TIMERS = (0, 0x7fffffff, 1, 28000, 80000, 0x80000000, 0xffffffff)
@@ -1945,7 +1940,7 @@ def s_boost(rnd, catchup=False):
     return ops
 
 
-# ---- 11e-4's: the horn and ExecuteCurrentAction
+# ---- the horn and ExecuteCurrentAction
 
 HONK_GATES = ("usage", "real", "mine", "list", "care")
 HONK_PASSING = f32(50.0)
@@ -2273,7 +2268,7 @@ def s_execute(rnd):
     return ops
 
 
-# ---------------------------------------------------------------- 11e-5's
+# ---------------------------------------------------------------- Think
 
 THINK_DTS = (1.0 / 30.0, 1.0 / 60.0, 0.1, 0.05, 0.0, 0.25, 0.0333)
 THINK_TYPES = (0, 1, 2, 3, 4, 5, 5, 6, 6, 7, 8, 9, 10)
@@ -2767,8 +2762,8 @@ class Model(dcc.Model):
         e.stub(STUB_CHOOSE, self.s_choose)
         e.stub(STUB_ADEL, self.s_adel)
         e.stub(STUB_ACP, self.s_acp)
-        # SignPostDecision runs as shipped (11e-2), from AdvancePoint too,
-        # as main.c points drivingchoice.h's seam at the port's.
+        # SignPostDecision runs as shipped, from AdvancePoint too, as main.c
+        # points drivingchoice.h's seam at the port's.
         del e.stubs[dcc.SIGN_DECISION]
         e.stub(WORLD_RANDOM, self.s_random)
         e.stub(GET_TRACK_INFO, self.s_tinfo)
@@ -2780,13 +2775,13 @@ class Model(dcc.Model):
         self.rnums = {}
         self.rq = []
         self.ri = 0
-        # 11e-3's: the drivers' GetDesiredSpeed, and the glue's Graph built
-        # as the image's start-up code builds it.
+        # The drivers' GetDesiredSpeed, and the glue's Graph built as the
+        # image's start-up code builds it.
         e.stub(STUB_GDS, self.s_gds)
         self.gds = {}
         self.plrs = set()
         self.call(GLUE_CTOR)
-        # 11e-4's: the drivers' SetDesiredSpeed, SetTarget and horn, and
+        # The drivers' SetDesiredSpeed, SetTarget and horn, and
         # World::Random(int).
         e.stub(STUB_SDS, self.s_sds)
         e.stub(STUB_STG, self.s_stg)
@@ -2795,8 +2790,8 @@ class Model(dcc.Model):
         e.stub(STUB_ISH, self.s_ish)
         e.stub(WORLD_RANDOM_I, self.s_irandom)
         self.ish = {}
-        # 11e-5's: bOMalloc, SetBelt, DebugSetPosition, SetTargetToRender
-        # and bRefreshTweaker, and the fake actions' three tests.
+        # bOMalloc, SetBelt, DebugSetPosition, SetTargetToRender and
+        # bRefreshTweaker, and the fake actions' three tests.
         e.stub(BOMALLOC, self.s_omalloc)
         e.stub(SET_BELT, self.s_setbelt)
         e.stub(DEBUG_SET_POS, self.s_dsp)
@@ -3044,8 +3039,8 @@ class Model(dcc.Model):
         self.rnums = {}
         self.rq = []
         self.ri = 0
-        # 11e-3's: no players, RacingCars, catchup, SkipFE, race parameters,
-        # difficulty or player positions; the coordinator in state 0.
+        # No players, RacingCars, catchup, SkipFE, race parameters, difficulty
+        # or player positions; the coordinator in state 0.
         e.put32(DVT + DVT_GDS + 4, STUB_GDS)
         e.mem[PLR:PLR + PLR_STRIDE * NCARS] = bytes(PLR_STRIDE * NCARS)
         e.mem[PAVG:PAVG + PAVG_STRIDE * NCARS] = bytes(PAVG_STRIDE * NCARS)
@@ -3062,16 +3057,16 @@ class Model(dcc.Model):
         e.mem[WORLD + W_PPOS:WORLD + W_PPOS + 32] = bytes(32)
         self.gds = {}
         self.plrs = set()
-        # 11e-4's: the drivers' speed, target and horn, no driver honking,
-        # both debug switches off.
+        # The drivers' speed, target and horn, no driver honking, both debug
+        # switches off.
         for off, stub in DVT_STUBS4:
             e.put32(DVT + off + 4, stub)
         for g in G4.values():
             e.put32(g, 0)
         self.ish = {}
-        # 11e-5's: the fake actions' three tests, the loop counter 0, the
-        # default seed as the image starts it, the debug reset off at its
-        # angle, an empty car list and car table, and no test answering.
+        # The fake actions' three tests, the loop counter 0, the default seed
+        # as the image starts it, the debug reset off at its angle, an empty
+        # car list and car table, and no test answering.
         e.put32(AVT + 40 + 4, STUB_AHBA)
         e.put32(AVT + 48 + 4, STUB_AHF)
         e.put32(AVT + 56 + 4, STUB_AHE)
@@ -3402,7 +3397,7 @@ class Model(dcc.Model):
             self.emit("  dloc %s" % self.name(self.call(F["gdl"], a)))
         elif c == "dd":
             self.call(F["dd"], a)
-        # 11e-2's.
+        # The signposts and sticky decisions.
         elif c == "rnd":
             self.rq = [int(v, 16) for v in t[2:2 + min(k, NRANDOM)]]
             self.ri = 0
@@ -3451,7 +3446,7 @@ class Model(dcc.Model):
             raise SystemExit("bad op %r" % (t,))
 
     def pct3(self, c, k, a, car, t):
-        """11e-3's ops; False for none of them."""
+        """The belt's, the glue's and the boost's ops; False for none of them."""
         e, w = self.e, self.w
         if c == "P":
             p, avg = self.plr_at(k), PAVG + PAVG_STRIDE * k
@@ -3557,7 +3552,7 @@ class Model(dcc.Model):
         return True
 
     def pct4(self, c, k, a, car, t):
-        """11e-4's ops; False for none of them."""
+        """The horn's and ExecuteCurrentAction's ops; False for none of them."""
         e, w = self.e, self.w
         if c == "ctl":
             e.put32(car + dcc.C_CTL, int(t[2]) & M32)
@@ -3617,7 +3612,7 @@ class Model(dcc.Model):
         return True
 
     def pct5(self, c, k, a, car, t):
-        """11e-5's ops; False for none of them."""
+        """Think's ops; False for none of them."""
         e, w = self.e, self.w
         if c == "rs":
             e.put32(RACE, k & M32)
@@ -3981,7 +3976,7 @@ MUTATIONS = [
     M("cc-arg", "    (void)car;\n    carcontroller_physics_or_mellow(c->pCar);",
       "    carcontroller_physics_or_mellow(car != NULL ? car : c->pCar);",
       rel=CCC),
-    # 11e-2's. The index's step and FindSignpostIndex.
+    # The index's step and FindSignpostIndex.
     M("ns-wrap", "    c->nSignpostIndex = i;\n    if (!(i < (int32_t)NumSignposts))",
       "    c->nSignpostIndex = i;\n    if (!(i <= (int32_t)NumSignposts))"),
     M("ns-zero", "    if (!(i < (int32_t)NumSignposts))\n        c->nSignpostIndex = 0;",
@@ -4180,7 +4175,7 @@ MUTATIONS = [
       "#define AICC_TAKEN_SIGN_TICKS 10001.5f"),
     M("gc-end-find", "    if (atEnd && !took)", "    if (atEnd)"),
     M("gc-end-took", "    if (atEnd && !took)", "    if (!took)"),
-    # 11e-3's. The belt.
+    # The belt.
     M("whb-mode", "    return c->Base.pCar->TheMovementMode == BELT_MOVEMENT;",
       "    return c->Base.pCar->TheMovementMode != BELT_MOVEMENT;"),
     M("wnb-flag", "    return bBeltMover != 0;", "    return 1;"),
@@ -4442,7 +4437,7 @@ MUTATIONS = [
     M("pl-max-le", "    return a->nSlots == a->nSamples && f < p->fMaxSpeedRatio;",
       "    return a->nSlots == a->nSamples && f <= p->fMaxSpeedRatio;", rel=PLAYER_H),
     M("pl-ratio", "    return p->pAverageSpeedRatio->fAverage;", "    return 1.0f;", rel=PLAYER_H),
-    # 11e-4's. MaybeHonkAndOrBlinkHeadlights.
+    # MaybeHonkAndOrBlinkHeadlights.
     M("mh-usage", "    if ((uint32_t)(car->pCarTypeInfo->UsageType - CAR_USAGE_TYPE_COP) < 2)",
       "    if ((uint32_t)(car->pCarTypeInfo->UsageType - CAR_USAGE_TYPE_COP) < 1)"),
     M("mh-usage-signed", "    if ((uint32_t)(car->pCarTypeInfo->UsageType - CAR_USAGE_TYPE_COP) < 2)",
@@ -4626,7 +4621,7 @@ MUTATIONS = [
       "        + (ptrdiff_t)sizeof(SkillLevelEntry) * (skill < 0 ? 0 : skill)\n"),
     M("eca-factor-field", "        + offsetof(SkillLevelEntry, SpeedFactor));",
       "        + offsetof(SkillLevelEntry, SpeedFactor) + 4);"),
-    # 11e-5's: Timer::CountDown, Race::CanAICarsStartDriving and Think.
+    # Timer::CountDown, Race::CanAICarsStartDriving and Think.
     M("tcd-valid", "    if (timer_is_valid(t)) {\n        // `subu`", "    if (1) {\n        // `subu`", rel=TIMER_C),
     M("tcd-neg1", "        if ((int32_t)v < 0)\n            t->PackedTime = 0;", "        if ((int32_t)v < -1)\n            t->PackedTime = 0;", rel=TIMER_C),
     M("tcd-unsigned", "        if ((int32_t)v < 0)\n            t->PackedTime = 0;", "        if (v > 0xfffffff0u)\n            t->PackedTime = 0;", rel=TIMER_C),

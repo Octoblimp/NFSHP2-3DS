@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Cross-check 3DS Files/source/raceevent.c, RaceEvent (RE-6b), against the
-retail image, SLES_507.31, run in mipsemu.
+"""Cross-check 3DS Files/source/raceevent.c, RaceEvent, against the retail
+image, SLES_507.31, run in mipsemu.
 
 **The model** is retail's own code: RaceEvent.obj's functions from
 AnyRewardEarned (0x00200ac8) to UserWon (0x00200c38), GetStateSize
@@ -1166,7 +1166,7 @@ MUTATIONS = [
        "    default:\n        return 0;",
        "        return tournament_state_user_rank(s) == 1;\n"
        "    default:\n        return 1;"),
-    # ---- raceparams.c's ResetStartPositions, new with RE-6b
+    # ---- raceparams.c's ResetStartPositions
     _m("rsp-1", "rp->PlayerStartPosition[0] = (int8_t)(rp->NumAICars + 1);",
        "rp->PlayerStartPosition[0] = (int8_t)(rp->NumAICars + 2);", RPC),
     _m("rsp-2", "rp->PlayerStartPosition[1] = (int8_t)(rp->NumAICars + 2);",

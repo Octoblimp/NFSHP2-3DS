@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Cross-check 3DS Files/source/eventmgr.c (the event manager), fernshaker.c
 (the fern shakers), emodelanim.c (eModel's rigid animation timing) and
-carevents.c (Car::TriggerEvents, Player::TriggerVisibleDrivingLine) against
-the retail image itself, run in mipsemu (TASKS 73).
+carevents.c (Car::TriggerEvents, Player::TriggerVisibleDrivingLine) against the
+retail image itself, run in mipsemu.
 
 The model is the image. EventManager.obj (0x001ba078 .. 0x001ba6f8), the
 FernShaker half of FernShaker.obj (0x001d9b58 .. 0x001da588), eModel's

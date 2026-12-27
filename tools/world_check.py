@@ -2101,8 +2101,8 @@ class Model(object):
 
 
     def run_init(self, op, arg, args):
-        """Slice 18's ops: the constructor, the destructor, the boxes, the
-        prediction's records and the debug views."""
+        """The constructor, the destructor, the boxes, the prediction's records
+        and the debug views."""
         e, L, emit, W = self.e, self.label, self.emit, self.world
 
         def call(name, *a, **kw):

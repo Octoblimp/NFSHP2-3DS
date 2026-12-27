@@ -211,6 +211,7 @@ EasterEggs *eastereggs_construct(EasterEggs *e)
     return e;
 }
 
+// Starts listening for the cheat codes' buttons.
 void eastereggs_start(EasterEggs *e)
 {
     JoyEvent ev;
@@ -223,6 +224,7 @@ void eastereggs_start(EasterEggs *e)
     eastereggs_reset(e);
 }
 
+// Stops listening.
 void eastereggs_stop(EasterEggs *e)
 {
     JoyEvent ev;
@@ -314,6 +316,7 @@ void eastereggs_clear_group(EasterEggs *e, int32_t group)
             e->Codes[i].On = 0;
 }
 
+// Whether the cheat of a type and parameter is on.
 int32_t eastereggs_is_on(EasterEggs *e, int32_t type, int32_t param)
 {
     uint32_t i;

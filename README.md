@@ -1,7 +1,7 @@
-# Need for Speed: Hot Pursuit 2 for the New 3DS
+# Need for Speed: Hot Pursuit 2 for the 3DS
 
 An unofficial homebrew port of the PS2 version of **Need for Speed: Hot
-Pursuit 2** to the New Nintendo 3DS. It is the PS2 game itself, not a
+Pursuit 2** to the Nintendo 3DS. It is the PS2 game itself, not a
 remake: its code was reverse-engineered from the retail disc and
 reimplemented in C, function by function, and checked against the disc's
 own code. It plays from your own disc's files, which you copy to the SD
@@ -12,13 +12,14 @@ You're The Cop, the challenges and the career, the cops and the
 helicopter, the replays, the EA TRAX jukebox, every car and track, the
 saves, and the PS2's cheat codes. The top screen shows the race and the
 bottom screen the map and the standings. On top of that, Local Wireless
-races up to eight New 3DS consoles against each other.
+races up to eight consoles against each other.
 
 ## What you need
 
-- A **New 3DS, New 3DS XL or New 2DS XL** with custom firmware (Luma3DS)
-  and FBI. An Old 3DS or 2DS shows a message at boot and stops: it has too
-  little memory and a third of the speed.
+- A 3DS with custom firmware (Luma3DS) and FBI. A **New 3DS, New 3DS XL or
+  New 2DS XL** plays the game in full, with `NFSHP2-3DS.cia`. An **Old 3DS,
+  3DS XL or 2DS** has its own edition, `NFSHP2-O3DS.cia`: less detail, and
+  slower, since the console has half the memory and a third of the speed.
 - **Your own PS2 disc** of Need for Speed: Hot Pursuit 2, any release:
   USA SLUS-20362, Europe SLES-50731 (v1.00 or v2.00), Asia SLPM-65181 or
   Korea SLPM-67527 (see [docs/releases.md](docs/releases.md)). The
@@ -80,10 +81,11 @@ PyInstaller) into `PC Apps/NFSHP2-3DS Packer/`, with their source.
    and it makes the `NFSHP2` folder there, for you to copy to the card's
    root. Don't copy `extracted-retail/` over as it is: it holds the
    tracks a second time, packed, and the game would load those.
-5. Install `NFSHP2-3DS.cia`, from this repository's Releases page or
-   built as below, with FBI and start it from the HOME Menu. The
-   `.3dsx` runs from the Homebrew Launcher as well, but the CIA is what has
-   been tested on hardware.
+5. Install `NFSHP2-3DS.cia` on a New 3DS, or `NFSHP2-O3DS.cia` on an Old
+   3DS or 2DS, from this repository's Releases page or built as below, with
+   FBI and start it from the HOME Menu. On a New 3DS the `.3dsx` runs from
+   the Homebrew Launcher as well, but the CIA is what has been tested on
+   hardware.
 
 Saves go to `sdmc:/NFSHP2/SAVES`, made the first time the game saves. A
 screen that changes your save asks whether to save when you leave it.
@@ -131,7 +133,9 @@ This fixed the same problem with NFSU2-3DS on a region-changed New 3DS.
 
 With the automatic gearbox, shift down is Zone Freeze and shift up Zone
 Preview; Y held with either does the same with the manual gearbox, as on
-the PS2. The keys in the table can be changed in Options, Controller,
+the PS2. An Old 3DS has no ZL, ZR or C-Stick: there D-pad Down and Up shift
+a racer down and up, and D-pad Down is the cop's nitro. The keys in the
+table can be changed in Options, Controller,
 for the racer and the cop separately; steering, the C-Stick and START
 stay where they are.
 
@@ -143,10 +147,12 @@ instead of B, as the PS2's Triangle does there.
 
 ## Local Wireless
 
-Local Wireless on the main menu races two to eight New 3DS consoles. Each
-needs the game and the disc's files on its own SD card. One console hosts
-and picks the race; the others join it. The host can fill the grid with
-CPU racers.
+Local Wireless on the main menu races two to eight consoles, New and Old
+3DS together. A race runs at the frame rate of the slowest of them. Each
+needs the disc's files on its own SD card and the same version of the
+game, 1.0.7 or newer: older ones don't see it. One console hosts and
+picks the race; the others join it. The host can fill the grid with CPU
+racers.
 
 ## Cheat codes
 
@@ -281,6 +287,10 @@ want:
 
 - The frame rate drops below 30 in the heaviest places: the fire on
   Coastal Parklands, the end of Desert Heat, and by some roadblocks.
+- On an Old 3DS a race runs at about 15 FPS, lower in the heaviest
+  places. Below about 17 FPS the race itself runs a little slow, too.
+  The intro movie plays at about 15 pictures a second, and a menu takes
+  about a second to open.
 - On Coastal Parklands, the low stone wall before the tunnel can look
   blocky and flicker when seen side-on.
 - Attract mode doesn't play the disc's demo replays: on the 3DS they
@@ -300,8 +310,10 @@ PowerShell:
 & .\tools\build_cia.ps1
 ```
 
-It works around the space in the path and produces
-`3DS Files/NFSHP2-3DS.3dsx` and `.cia`.
+It works around the space in the path and produces, in `3DS Files/`,
+`NFSHP2-3DS.3dsx` and `.cia` for the New 3DS and `NFSHP2-O3DS.cia` for the
+Old 3DS. `-Model n3ds` or `-Model o3ds` builds one of them. Both come from
+the same source (see [docs/formats/old3ds-mode.md](docs/formats/old3ds-mode.md)).
 
 - `3DS Files/` -- the devkitARM project.
 - `tools/hp2_packer*.py*` and `tools/build_packer.py` -- NFSHP2-3DS

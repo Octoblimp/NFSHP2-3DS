@@ -128,6 +128,7 @@ void speechnoise_begin_squelch_noise(SpeechNoise *n)
                  1.0f, 0.0f, 0.0f);
 }
 
+// Whether the radio's squelch can be heard.
 int32_t speechnoise_is_squelch_noise_playing(const SpeechNoise *n)
 {
     // Retail asks a missing squelch too; the port's test.

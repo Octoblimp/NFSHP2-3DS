@@ -375,6 +375,7 @@ void fred_set_all_record_times_to_beat(FrontendDatabase *f)
 
 // --------------------------------------------------------- the race start
 
+// How hard a car pulls away, for ordering the grid.
 static float pull_away(const DriverInfo *d)
 {
     const CarTypeInfo *ct;
@@ -713,6 +714,7 @@ void fred_setup_cars_for_race(FrontendDatabase *f)
     fred_calculate_starting_positions(f);
 }
 
+// Fills the race parameters from the menus' choices.
 void fred_start_race(FrontendDatabase *f)
 {
     RaceParameters *rp = &TheRaceParameters;

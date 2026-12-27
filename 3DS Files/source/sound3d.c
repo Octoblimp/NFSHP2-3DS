@@ -50,6 +50,7 @@ struct Camera **get_active_cameras(void)
 
 // ---------------------------------------------------------------- Sound3d
 
+// A sound with a place in the world, not started.
 void sound3d_construct(Sound3d *s)
 {
     s->_vtable = SOUND3D_VTABLE;
@@ -258,6 +259,7 @@ static void link_first(Sound3dSample *s)
     s->Node.next = first;
 }
 
+// The same with a sample, and how it fades with distance.
 void sound3d_sample_construct(Sound3dSample *s)
 {
     sound3d_construct(&s->Sound);
@@ -407,6 +409,7 @@ void sound3d_oneshot_init(void)
                                              "Sound3dSampleSlotPool", 16);
 }
 
+// Deletes every one-shot sound.
 void sound3d_oneshot_reset(void)
 {
     while (Sound3dOneshotList.next != &Sound3dOneshotList) {
@@ -429,6 +432,7 @@ void sound3d_oneshot_close(void)
     }
 }
 
+// Updates the one-shot sounds that are playing.
 void sound3d_oneshot_update(void)
 {
     bNode *n;

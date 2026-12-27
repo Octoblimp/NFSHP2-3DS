@@ -1,4 +1,4 @@
-// carmodes -- Car's fourth slice: who steers the car and what moves it.
+// carmodes -- who steers the car and what moves it.
 //
 //   Car::SetControlMode     0x0012fb50   a five-way table at 0x00292180
 //   Car::SetMovementMode    0x0012fd58   a seven-way table at 0x00292200
@@ -9,16 +9,12 @@
 // mover Car.obj emits for a car nothing moves. The four are declared in
 // car.h with the rest of Car; this header is what they build.
 //
-// **One of the twelve things the two tables build is not ported**: the
-// mover DeliveryMover, task 26's. RealController, BeltMover, CopMover,
-// CopDriver, TrafficCar, AIDriver and TrafficDriver are ported
-// (realcontroller.h, beltmover.h, copdriver.h, trafficcar.h, aidriver.h,
-// trafficdriver.h), and main.c sets their seams at boot. Car allocates
-// each itself -- `bMalloc(size, name, 0, 16)` -- and calls its constructor
-// with (memory, car), so the port does the same and reaches the
-// constructor through a seam below. A NULL seam is an object the port
-// cannot build yet, and the arm aborts there, the way vt_slot does on an
-// entry nobody installed.
+// Car allocates each object the two tables build itself -- `bMalloc(size,
+// name, 0, 16)` -- and calls its constructor with (memory, car), so the port
+// does the same and reaches the constructor through a seam below, which
+// main.c sets at boot. DeliveryMover has no port: its seam stays NULL. A NULL
+// seam is an object the port cannot build, and the arm aborts there, the way
+// vt_slot does on an entry nobody installed.
 //
 // See docs/formats/car-modes.md.
 

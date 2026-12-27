@@ -161,6 +161,7 @@ void nisoverlay_update(NISOverlayManager *o, int32_t playing)
                                    : FLAILER_OBJECT_INVISIBLE);
 }
 
+// Whether the race is in a replay or its end.
 static int32_t in_replay(void)
 {
     RCState state;

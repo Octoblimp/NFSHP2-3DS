@@ -1,5 +1,5 @@
 // replay -- the replay's ReplaySnapshot, the head of ReplayManager, and the
-// global that points at it (TASKS 72).
+// global that points at it.
 //
 // Retail's replay runs the race again: it restores a snapshot of every
 // simulated object and steps the world on the recorded pad events and
@@ -11,8 +11,8 @@
 // added a word at +12 and a cursor at +172 to the demo's, dropped its Dummy,
 // made LapSnapshotSpacing a float and doubled the snapshot times. The
 // joystick layer reads its flags and the fancy-joyevent table, Car's reset
-// its snapshot list. Its methods are replaymgr.h's (TASKS 72f).
-// pReplayManager is NULL until RaceCoordinator::InitForRace makes one.
+// its snapshot list. Its methods are replaymgr.h's. pReplayManager is NULL
+// until RaceCoordinator::InitForRace makes one.
 
 #ifndef REPLAY_H
 #define REPLAY_H

@@ -49,6 +49,7 @@
 #include "trackroute.h"
 #include "weatherman.h"
 #include "worldobject.h"
+#include "edition.h"
 
 // The track's files, named from its number as the game names them from
 // RaceParameters.TrackNumber (retail 0x0031a898, the demo's 0x00312520).
@@ -79,7 +80,24 @@ static const char* const kTexFormats[TRACKVIEW_NUM_TEXFILES] = {
 // the render targets' own allocations and the UI's later uploads come out
 // of the same heap, and a level-0 upload that takes the last of it is
 // worse than a level-1 one that does not.
+#if NFS_O3DS
+#define TEX_RESERVE  (3u * 1024u * 1024u)
+#else
 #define TEX_RESERVE  (6u * 1024u * 1024u)
+#endif
+
+// The Old 3DS edition's textures: one with a side of HALF_FROM texels or
+// more is drawn at half its size, and none takes over 16 bits a texel. A
+// race has about 45 MB of linear heap there, against 112.
+#define HALF_FROM    128u
+
+// And where a track's own textures would take more than WORLD_TEX_KB so
+// (the Tropics' second location does, twice the others' number), those of
+// them with a side of QUARTER_FROM or more are drawn at a quarter: what the
+// race draws has to fit at once, or it is let go of and made again all race
+// long (149 times in 20 seconds on track 65).
+#define QUARTER_FROM 256u
+#define WORLD_TEX_KB 5632u
 
 // VRAM a texture upload leaves behind. The render targets are all made at
 // boot (main.c: the screens', the envmap's and the mirror's), so the rest
@@ -102,6 +120,12 @@ static const char* const kTexFormats[TRACKVIEW_NUM_TEXFILES] = {
 // the frame's end still needs room to close the list, so a draw is left
 // out once less than this is free -- 32 KB, a few dozen draws' worth.
 #define CMDBUF_GUARD_WORDS 8192u
+
+// How far the mirror's sky is drawn. Its camera's far plane is 192
+// (rvmcam.c), which the dome is well past: the PS2 draws a dome there all
+// the same, and the PICA clips it, which left the mirror black above the
+// road. The players' cameras' far plane, for the dome alone.
+#define MIRROR_SKY_FAR 10000.0f
 
 static TrackView*      s_draw;      // the viewer StuffScenery draws for
 static C3D_Mtx         s_proj;
@@ -162,6 +186,7 @@ static void target_to_screen(float x, float y, int targetW, int targetH,
 
 // ------------------------------------------------------------------ helpers
 
+// A game matrix in citro3d's layout, with the view's axes flipped.
 static void to_c3d(const bMatrix4* m, C3D_Mtx* out)
 {
     const float* row = &m->v0.x;
@@ -178,6 +203,7 @@ static void to_c3d(const bMatrix4* m, C3D_Mtx* out)
     }
 }
 
+// Reads a whole bundle into memory, linear if asked for and there is room.
 static uint8_t* read_bundle(const char* path, size_t* outLen, bool* outLinear,
                             bool preferLinear)
 {
@@ -265,15 +291,16 @@ static int find_solid(const TrackView* v, const void* solid)
 // ------------------------------------------------------------- the textures
 
 // The list's entries are found by their TextureInfo in open-addressed
-// buckets, not by a scan of the list from the front: the scan was a
-// profile's 1.7% (TASKS 46). load_texture puts a TextureInfo in the list
-// once, so the entry found is the one the scan found.
+// buckets, not by a scan of the list from the front: the scan was a profile's
+// 1.7%. load_texture puts a TextureInfo in the list once, so the entry found
+// is the one the scan found.
 static unsigned tex_bucket(const TextureInfo* info)
 {
     return ((uint32_t)(uintptr_t)info * 2654435761u)
            >> (32 - TRACKVIEW_TEX_BUCKET_BITS);
 }
 
+// The view's slot of a texture, or NULL.
 static TrackTex* find_texture(TrackView* v, const TextureInfo* info)
 {
     unsigned h;
@@ -414,6 +441,105 @@ static bool upload_texture(TrackView* v, const TrackTex* t, C3D_Tex* out,
     return ok;
 }
 
+static TexPackFormat chain_format(const TexPack* tp, const TexInfo* e,
+                                  int level)
+{
+#if NFS_O3DS
+    return texpack_format_16(tp, e, level);
+#else
+    return texpack_format(tp, e, level);
+#endif
+}
+
+#if NFS_O3DS
+static bool world_texture(const TextureInfo* info)
+{
+    return info->pTexturePack != NULL
+           && strcmp(info->pTexturePack->Name, "TRACK") == 0;
+}
+#endif
+
+// The level a texture's upload starts from when there is room, and how many
+// times it is halved from there: the disc's own smaller level where it has
+// one, a made one where not.
+static int first_level(const TrackView* v, const TextureInfo* info,
+                       const TexInfo* e, uint8_t* half)
+{
+    *half = 0;
+#if NFS_O3DS
+    {
+        uint32_t w, h;
+        int      drop = 0, level;
+
+        if (texpack_level(e, 0, &w, &h, NULL, NULL)
+            && (w >= HALF_FROM || h >= HALF_FROM)) {
+            drop = v->tightWorld && (w >= QUARTER_FROM || h >= QUARTER_FROM)
+                           && world_texture(info)
+                       ? 2 : 1;
+        }
+        level = drop < (int)e->levels ? drop : (int)e->levels - 1;
+        if (level < 0) {
+            level = 0;
+        }
+        drop -= level;
+        while (drop > 0 && texpack_chain(e, level, NULL, NULL) <= drop) {
+            drop--;
+        }
+        *half = (uint8_t)drop;
+        return level;
+    }
+#else
+    (void)v;
+    (void)info;
+    (void)e;
+    return 0;
+#endif
+}
+
+#if NFS_O3DS
+// What a texture takes from its first level on.
+static size_t first_bytes(const TrackView* v, const TextureInfo* info,
+                          const TexPack* tp, const TexInfo* e)
+{
+    uint8_t half;
+    int     level = first_level(v, info, e, &half);
+
+    return texpack_chain_bytes(e, level, chain_format(tp, e, level))
+           >> (2 * half);
+}
+#endif
+
+// Whether the track's own textures fit as they are: before any is up.
+static void measure_world(TrackView* v)
+{
+#if NFS_O3DS
+    bNode*   n;
+    size_t   bytes = 0;
+    int32_t  k;
+
+    v->tightWorld = false;
+    for (n = TexturePackList.next; n != &TexturePackList; n = n->next) {
+        const TexturePack* p = (const TexturePack*)(void*)n;
+
+        for (k = 0; k < p->NumTextures; k++) {
+            const TextureInfo* info = &p->pTextureInfo[k];
+            TexPack            tp;
+            TexInfo            e;
+
+            if (world_texture(info) && info->ImageData != NULL
+                && texture_source(info, &tp, &e)) {
+                bytes += first_bytes(v, info, &tp, &e);
+            }
+        }
+    }
+    v->worldTexKB = (uint32_t)(bytes >> 10);
+    v->tightWorld = v->worldTexKB > WORLD_TEX_KB;
+#else
+    (void)v;
+#endif
+}
+
+// Decodes a texture and uploads it at the level it was given.
 static bool upload_now(TrackView* v, const TrackTex* t, C3D_Tex* out,
                        int fmt, bool single)
 {
@@ -427,8 +553,14 @@ static bool upload_now(TrackView* v, const TrackTex* t, C3D_Tex* out,
         || !texpack_level(&e, t->level, &w, &h, NULL, NULL)) {
         return false;
     }
-    f     = fmt >= 0 ? (TexPackFormat)fmt : texpack_format(&tp, &e, t->level);
-    if (!texpack_upload_chain_as(&tp, &e, t->level, f, out)) {
+    f     = fmt >= 0 ? (TexPackFormat)fmt : chain_format(&tp, &e, t->level);
+    if (t->half) {
+        if (!texpack_upload_drop_as(&tp, &e, t->level, f, t->half, out)) {
+            return false;
+        }
+        w >>= t->half;
+        h >>= t->half;
+    } else if (!texpack_upload_chain_as(&tp, &e, t->level, f, out)) {
         if (!single || !texpack_upload(&tp, &e, t->level, out)) {
             return false;
         }
@@ -591,15 +723,17 @@ static bool upload_room(TrackView* v, const TrackTex* t, C3D_Tex* out,
     return ok || upload_texture(v, t, out, fmt, true);
 }
 
+// A texture's slot, uploaded first if it has to be.
 static TrackTex* load_texture(TrackView* v, const TextureInfo* info)
 {
     TrackTex* t = find_texture(v, info);
     TexPack   tp;
     TexInfo   e;
     uint32_t  w = 0, h = 0;
-    int       level;
+    int       level, first;
     int       fmt = -1;
     size_t    bytes = 0;
+    uint8_t   half;
 
     if (t && !retry_texture(v, t)) {
         touch(v, t);
@@ -628,18 +762,21 @@ static TrackTex* load_texture(TrackView* v, const TextureInfo* info)
     }
     t->ownImage = info->ImageData;
 
-    // The largest level whose chain leaves the reserve behind, in the
-    // format it is stored in. A track's textures at level 0 are 34-42 MB
-    // with their chains as RGBA8, and 29-34 MB so (2026-10-08). The cache
-    // makes room for level 0 first; a smaller level is the last resort.
-    for (level = 0; level < (int)e.levels; level++) {
+    // The largest level whose chain leaves the reserve behind, in the format
+    // it is stored in. A track's textures at level 0 are 34-42 MB with their
+    // chains as RGBA8, and 29-34 MB so. The cache makes room for level 0
+    // first; a smaller level is the last resort.
+    first = first_level(v, info, &e, &half);
+    for (level = first; level < (int)e.levels; level++) {
         if (!texpack_level(&e, level, &w, &h, NULL, NULL)) {
             continue;
         }
-        fmt   = (int)texpack_format(&tp, &e, level);
+        fmt   = (int)chain_format(&tp, &e, level);
         bytes = texpack_chain_bytes(&e, level, (TexPackFormat)fmt);
+        // The levels above are only the scratch's.
+        bytes >>= 2 * half;
         if (linearSpaceFree() >= bytes + TEX_RESERVE
-            || (level == 0 && make_room(v, bytes))) {
+            || (level == first && make_room(v, bytes))) {
             break;
         }
     }
@@ -649,6 +786,7 @@ static TrackTex* load_texture(TrackView* v, const TextureInfo* info)
         return t;
     }
     t->level = (uint8_t)level;
+    t->half  = half;
     if (!upload_room(v, t, &t->own, fmt)) {
         v->missingTextures++;
         t->retryAt = v->cacheClock + CACHE_RETRY_FRAMES;
@@ -659,14 +797,14 @@ static TrackTex* load_texture(TrackView* v, const TextureInfo* info)
     t->ownImage   = t->image   = info->ImageData;
     t->ownPalette = t->palette = info->PaletteData;
     t->valid      = true;
-    if (level > 0) {
+    if (level > first) {
         v->reducedTextures++;
     }
 
     // The image is in the top-left of a power-of-two allocation; see
     // georender.h. A level's image is the level's own size.
-    t->uvScale[0] = (float)w / (float)t->own.width;
-    t->uvScale[1] = (float)h / (float)t->own.height;
+    t->uvScale[0] = (float)w / (float)(t->own.width << half);
+    t->uvScale[1] = (float)h / (float)(t->own.height << half);
 
     // AddTexturesSorted (0x00107ee8) has eight lists and indexes them with
     // the order unchecked. The disc's orders are all 0 to 7; the port
@@ -717,6 +855,7 @@ static const TextureInfo* table_texture(const GeoSolid* s, int k)
         s->textureTable + (size_t)k * 8 + 4);
 }
 
+// Fills in one of a solid's texture slots.
 static void resolve_slot(TrackView* v, TrackSolid* r, int k,
                          const TextureInfo* info)
 {
@@ -885,6 +1024,7 @@ static void batch_centres(TrackSolid* r)
     }
 }
 
+// Bakes a solid the first time it is drawn.
 static void bake_solid(TrackView* v, int index)
 {
     TrackSolid* r = &v->info[index];
@@ -938,6 +1078,7 @@ static void forget_solid(TrackSolid* r)
     memset(r, 0, sizeof *r);
 }
 
+// Reads a solid that is not the track's own into slot `i`.
 static bool open_other(TrackView* v, int i, const eSolid* s)
 {
     int rc;
@@ -955,6 +1096,7 @@ static bool open_other(TrackView* v, int i, const eSolid* s)
     return true;
 }
 
+// The slot of a solid that is not the track's own, or -1.
 static int find_other(TrackView* v, const eSolid* s)
 {
     int i, end = v->numSolids + v->numOther;
@@ -991,6 +1133,7 @@ static void note_use(TrackView* v, TrackTex* t)
     }
 }
 
+// Keeps a see-through batch to draw after the solid ones.
 static void defer(TrackView* v, int solid, int batch, const bMatrix4* lv,
                   const C3D_Mtx* mv, const TrackTex* t, const void* light,
                   uint16_t flags, const GeoRenderVertex* vbo)
@@ -1224,6 +1367,7 @@ static const eStripFns kExStripFns = {
     strip_end,
 };
 
+// Draws a deferred strip.
 static void draw_strip(TrackView* v, const TrackDeferred* d)
 {
     const TrackStrip* s = &v->strips[d->strip];
@@ -1289,6 +1433,7 @@ _Static_assert(sizeof(GeoRenderVertex) == 28
                && offsetof(GeoRenderVertex, colour) == 20,
                "attach_direct_data writes a vertex as words");
 
+// Takes a quad the game made itself, to draw with the see-through batches.
 static void attach_direct_data(void* texture, float z, void* data,
                                uint16_t qwc)
 {
@@ -1324,11 +1469,11 @@ static void attach_direct_data(void* texture, float z, void* data,
         return;
     }
 
-    // target_to_screen's terms, the same for every corner: a divide each
-    // on the VFP, which takes one at a time (TASKS 46). It takes a place on
-    // the target, which is the GS's less the target's corner, and puts it
-    // about the target's middle, which is GS_CENTRE: the sums are of
-    // sixteenths and exact, so that is one subtraction.
+    // target_to_screen's terms, the same for every corner: a divide each on
+    // the VFP, which takes one at a time. It takes a place on the target,
+    // which is the GS's less the target's corner, and puts it about the
+    // target's middle, which is GS_CENTRE: the sums are of sixteenths and
+    // exact, so that is one subtraction.
     k          = 400.0f / (float)rt->ScissorW;
     aspX       = rt->AspectRatioX;
     aspY       = rt->AspectRatioY;
@@ -1389,6 +1534,7 @@ static void attach_direct_data(void* texture, float z, void* data,
     }
 }
 
+// Draws a deferred set of sprites.
 static void draw_sprites(TrackView* v, const TrackDeferred* d)
 {
     const SpriteSet* s = &s_spriteSets[d->sprites];
@@ -1551,6 +1697,7 @@ static const GeoMesh* mesh_for(const TrackSolid* r,
     return copy;
 }
 
+// Draws one batch with its lights.
 static void draw_lit_batch(TrackView* v, int solid, int batch,
                            const void* light, uint16_t f,
                            const GeoRenderVertex* vbo)
@@ -1691,6 +1838,7 @@ static const GeoRenderVertex* skin_mesh(const GeoMesh* mesh,
     return out;
 }
 
+// Draws one model of the game's: opaque batches now, see-through ones kept.
 static void draw_model(eModel* m, bMatrix4* matrix, void* light,
                        uint32_t flags, const bMatrix4* bones)
 {
@@ -1845,7 +1993,11 @@ static void render_model_bones(eModel* m, bMatrix4* matrix, void* light,
 // What trackview_prepare's uploads past the models' leave free: of the
 // linear heap, on top of TEX_RESERVE, and of the texture table. A texture
 // a race draws is never the one that goes short for one it might.
+#if NFS_O3DS
+#define PREPARE_RESERVE (3u * 512u * 1024u)
+#else
 #define PREPARE_RESERVE (6u * 1024u * 1024u)
+#endif
 #define PREPARE_SLOTS   128
 
 // Every frame a flipbook's record can show, uploaded as follow_flipbooks
@@ -2046,6 +2198,8 @@ typedef struct {
 
 #define VRAM_NEAR 50.0f
 
+// Lists the path's points near the camera, again only once it has moved
+// enough.
 static void vram_near(VramNear* near, const bVector3* pts, int numPts,
                       float x, float y)
 {
@@ -2381,7 +2535,7 @@ void trackview_prepare(TrackView* v)
     // replacement table (a traffic car's next skin), a rename (lights,
     // damage) or a first draw (the HUD's, the sun's, the effects')
     // reaches later. The smallest first, so that what the room leaves out
-    // is the fewest: sized as RGBA8, which is never less than they take.
+    // is the fewest.
     for (n = TexturePackList.next; n != &TexturePackList; n = n->next) {
         maxCands += ((const TexturePack*)(void*)n)->NumTextures;
     }
@@ -2402,7 +2556,12 @@ void trackview_prepare(TrackView* v)
             }
             cand[numCands].info  = info;
             cand[numCands].bytes =
+#if NFS_O3DS
+                (uint32_t)first_bytes(v, info, &tp, &e);
+#else
+                // As RGBA8, which is never less than they take.
                 (uint32_t)texpack_chain_bytes(&e, 0, TEXPACK_FMT_RGBA8);
+#endif
             numCands++;
         }
     }
@@ -2611,6 +2770,7 @@ static void load_texture_files(TrackView* v)
 // bFree, then PostLoadFixup.
 static TrackView* s_unloading;
 
+// The next of the track's files still to unload, or NULL.
 static void* find_track_file(int type)
 {
     TrackView* v = s_unloading;
@@ -2625,6 +2785,7 @@ static void* find_track_file(int type)
     return v->data ? (void*)&v->data : NULL;
 }
 
+// Unloads one of the track's files.
 static void unload_track_file(void* file)
 {
     TrackView* v = s_unloading;
@@ -2692,6 +2853,7 @@ static size_t count_chunks(TrackView* v)
     return (size_t)(c - v->data);
 }
 
+// Aims the viewer's camera where it was flown to.
 static void set_camera(TrackView* v, float dt)
 {
     bVector3 eye, target, up;
@@ -2865,6 +3027,7 @@ static void bake_models(TrackView* v)
         v->linkedSolids++;
     }
     count_defaulted(v);
+    measure_world(v);
 
     for (n = ModelList.next; n != &ModelList; n = n->next) {
         eModel* m = (eModel*)(void*)n;
@@ -3184,12 +3347,12 @@ static int compare_deferred_at(const void* pa, const void* pb)
                             &s_sortBase[*(const uint16_t*)pb]);
 }
 
-// The entries in compare_deferred's order, as qsort of the entries left
-// them, for less: qsort sorts their indices, two bytes each, not the
-// entries, 92 (TASKS 46). What qsort compares and moves follows only
-// from the count and the answers, so the indices end in the order the
-// entries did, a NaN depth's too. Then each entry moves once: a cycle of
-// the order at a time, through one held aside.
+// The entries in compare_deferred's order, as qsort of the entries left them,
+// for less: qsort sorts their indices, two bytes each, not the entries, 92.
+// What qsort compares and moves follows only from the count and the answers,
+// so the indices end in the order the entries did, a NaN depth's too. Then
+// each entry moves once: a cycle of the order at a time, through one held
+// aside.
 static void sort_deferred(TrackView* v)
 {
     static uint16_t order[TRACKVIEW_MAX_DEFERRED];
@@ -3300,6 +3463,7 @@ static int32_t flailer_z(float z)
     return 65536 - kFlailerZ[i];
 }
 
+// Keeps a polygon of the HUD to draw later.
 static void queue_flailer(const ePoly* p, TextureInfo* info)
 {
     FlailerPoly* f;
@@ -3820,15 +3984,16 @@ static void probe(TrackView* v, const C3D_RenderTarget* target)
     }
 }
 
-// A sun rect's pixels, read back; the count of them under 2, the sky's.
-// A pixel's place on the screen is its column's and its row's
+// A sun rect's pixels, read back; the count of them under 2, the sky's. A
+// pixel's place on the screen is its column's and its row's
 // (target_to_screen), and its word is the two's parts added (tiled_x and
 // tiled_y), so each column and row is worked out once a rect, not once a
-// pixel (TASKS 46): the same floats, floors and clamps, and the same
-// words. A column or row off the target is -1.
+// pixel: the same floats, floors and clamps, and the same words. A column or
+// row off the target is -1.
 static int32_t s_sunCol[SUN_ZBUFFER_SIZE * SUN_ZBUFFER_SIZE];
 static int32_t s_sunRow[SUN_ZBUFFER_SIZE * SUN_ZBUFFER_SIZE];
 
+// Reads whether the sun can be seen from the depth drawn there.
 static int read_sun_rect(const SunRect* q, const uint32_t* depth)
 {
     int sky = 0;
@@ -3938,7 +4103,7 @@ static void begin_frame(TrackView* v)
 
     // The GPU is done with the last frame by now, so the screen quads'
     // ring starts again, before any view of this one draws a quad.
-    georender_quads_rewind();
+    georender_frame_begin();
     v->cacheClock++;
     eSwapFrameMallocBuffers();
     MaybeChangeViewMode();
@@ -4246,8 +4411,8 @@ static void display_rvm_images(TrackView* v, eRenderTarget* rt)
 
     // The images start at column 1, so column 0 keeps the view's alpha of
     // one, and DisplayRVMs' fold shows it as a dark line down the mirror's
-    // right edge (TASKS 64). The mask again over that column, with an
-    // alpha of 0, as it leaves past the frame.
+    // right edge. The mask again over that column, with an alpha of 0, as it
+    // leaves past the frame.
     for (i = 0; i < 4; i++) {
         p.Vertices[i].x = (i == 1 || i == 2) ? 1.0f : 0.0f;
         p.Colours[i][3] = 0;
@@ -4292,6 +4457,21 @@ void trackview_draw_mirror(TrackView* v)
     if (gpuCmdBufSize - gpuCmdBufOffset < CMDBUF_GUARD_WORDS) {
         return;
     }
+#if NFS_O3DS
+    // The Old 3DS edition draws it every other frame, on those with no
+    // envmap face, and shows the last one between: its target keeps it.
+    // One that was not up in the last frame is drawn at once.
+    {
+        static uint32_t lastUp;
+        bool            fresh = eFrameCounter - lastUp != 1u;
+
+        lastUp = eFrameCounter;
+        if (!fresh && (eFrameCounter & 1) == 0) {
+            v->mirrorDrawn = true;
+            return;
+        }
+    }
+#endif
     // The GS's 0xAABBGGRR, with 0x80 for an alpha of one.
     bg    = rt->BackgroundColour;
     a     = (bg >> 24) * 2u;
@@ -4312,7 +4492,7 @@ void trackview_draw_mirror(TrackView* v)
     tanx = 1.25f * (float)rt->ScissorW * 0.5f / (view->H * rt->AspectRatioX);
     tany = (float)rt->ScissorH * 0.5f / (view->H * rt->AspectRatioY);
     Mtx_Persp(&s_proj, 2.0f * atanf(tany), tanx / tany, view->NearZ,
-              view->FarZ, false);
+              MIRROR_SKY_FAR, false);
     s_worldView = view->WorldViewMatrix;
     s_zRange    = eview_z_range(view->pRenderTarget0);
     begin_view(v);
@@ -4323,6 +4503,8 @@ void trackview_draw_mirror(TrackView* v)
     StuffSky(view);
     draw_deferred(v, true);
     georender_set_zwrite(true);
+    Mtx_Persp(&s_proj, 2.0f * atanf(tany), tanx / tany, view->NearZ,
+              view->FarZ, false);
     hangwatch_mark("the mirror's scenery");
     georender_run_begin();
     scenery_stuff_scenery(&v->cull, view);
@@ -4407,6 +4589,7 @@ static void free_blur_previous(void)
 #define TOP_TILE_ROW (240 / 8 * 64 * 4)           // bytes
 #define TOP_TILE_GAP ((256 - 240) / 8 * 64 * 4)
 
+// Copies the top screen's colour or depth into a texture.
 static bool copy_top_buffer(C3D_Tex* tex, bool* made, bool* noHeap,
                             GPU_TEXTURE_FILTER_PARAM filter, bool depth)
 {
@@ -4612,6 +4795,7 @@ static C3D_Tex s_focusColour;
 static bool    s_focusColourMade;
 static bool    s_focusColourNoHeap;
 
+// Frees the copies the depth of field uses.
 static void free_focus_copies(void)
 {
     if (s_focusDepthMade) {
@@ -4649,7 +4833,8 @@ static void depth_of_field(TrackView* v)
     GeoRenderVertex    q[4];
     int                samples, n, i;
 
-    if (!s_focusPlanned || !s_focusBlurred || p->Count == 0) {
+    // The Old 3DS edition has neither the 1 MB for its copies nor the time.
+    if (NFS_O3DS || !s_focusPlanned || !s_focusBlurred || p->Count == 0) {
         return;
     }
     if ((s_zRange->ZMin - 2.0f) * 4194304.0f != 16.0f
@@ -5066,7 +5251,7 @@ bool trackview_draw_frontend(TrackView* v, void (*render)(void*),
     // eDisplayFrame's start: new frame memory, the view mode and view 1's
     // matrices from its camera, which SelectCarCameraMover moves. The
     // frontend culls nothing.
-    georender_quads_rewind();
+    georender_frame_begin();
     v->cacheClock++;
     eSwapFrameMallocBuffers();
     MaybeChangeViewMode();

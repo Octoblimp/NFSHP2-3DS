@@ -1,11 +1,11 @@
 // playercam -- Player's camera functions: ChangeCameraMover, the POV cycle,
 // and the four small ones around them. The addresses are retail's.
 //
-// This is step 7d: ChangeCameraMover (0x00176ae8), CycleDriveCameraPOVIndex
+// Here: ChangeCameraMover (0x00176ae8), CycleDriveCameraPOVIndex
 // (0x001786d0), RestoreCameraMover (0x00176948), RemoveCameraMovers
 // (0x00177430), EnableCameraMovers (0x001774a8) and DisableCameraMovers
-// (0x00177558). They sit apart from player.c because they build movers,
-// and player.c goes into harnesses that have no use for drivecam.c and
+// (0x00177558). They sit apart from player.c because they build movers, and
+// player.c goes into harnesses that have no use for drivecam.c and
 // orbitcam.c.
 //
 // ChangeCameraMover builds the drive camera and the orbit camera itself.
@@ -113,9 +113,9 @@ extern CameraMover *(*gZoneFreezeCameraMoverFn)(       // 872, 0x00160298
     void *mem, int viewID, struct Car *car, CameraMover *saved);
 extern CameraMover *(*gZonePreviewCameraMoverFn)(      // 1104, 0x00161f98
     void *mem, int viewID, struct PreviewRoute *route, bVector3 *pos);
-// Nothing in retail asks for type 17: ChangeCameraMover's other callers
-// pass constants, and the debug camera's cycles (0x002b3c60, 0x002b3c70)
-// hold types 0 to 4. So this one stays NULL (TASKS 80c).
+// Nothing in retail asks for type 17: ChangeCameraMover's other callers pass
+// constants, and the debug camera's cycles (0x002b3c60, 0x002b3c70) hold
+// types 0 to 4. So this one stays NULL.
 extern CameraMover *(*gCubicCameraMoverFn)(            // 160, 0x0015e7b0
     void *mem, int viewID, struct Car *car);
 

@@ -62,6 +62,7 @@ typedef struct {
 
 static void blankDestroy(BMemcardFileSys* fs) { free(fs); }
 
+// Answers as an empty card would.
 static void blankService(BMemcardFileSys* fs, int port, int slot)
 {
     BlankCard*   c = (BlankCard*)fs;
@@ -105,6 +106,7 @@ static int blankFreeSpace(BMemcardFileSys* fs)
     return 8192;
 }
 
+// Asks for a card job. 0 when one is still going.
 static int blankSetState(BMemcardFileSys* fs, int state, BMemcardDone done,
                          void* param)
 {
@@ -183,7 +185,7 @@ static uint8_t* savegameSetupForSave(BGameFlow* gf)
 
 // ---------------------------------------------------------- MemcardTester
 
-// GetPort and GetSlot (0x00245600, 0x00245608) of the tester's device:
+// GetPort and GetSlot (0x00245600, 0x00245608) of the card tester's device:
 // both 0, whatever the device.
 static int devicePort(int device) { (void)device; return 0; }
 static int deviceSlot(int device) { (void)device; return 0; }
@@ -528,7 +530,8 @@ static void loaderStartLoadSequence(BMemcardLoader* l)
     testerVerify(l->tester);
 }
 
-// StartLoadSequence(tester, prompter), 0x00247310.
+// StartLoadSequence: loads from the card, through the tester's checks and the
+// prompter's screens (0x00247310).
 static void loaderStart(BMemcardLoader* l, BMemcardTester* t,
                         BMemcardPrompter* p)
 {
@@ -687,6 +690,7 @@ static void loaderShowStatus(BMemcardLoader* l)
     }
 }
 
+// The loader's messages: each tick takes its next step.
 int memcard_loader_event(BMemcardLoader* l, BScreenMessage msg,
                          BScreenCallbackData* data)
 {
@@ -840,7 +844,8 @@ static void saverStartSaveSequence(BMemcardSaver* s)
     testerVerify(s->tester);
 }
 
-// StartSaveSequence(tester, prompter, keepAutosave), 0x00246b68.
+// StartSaveSequence: saves to the card the same way, with or without keeping
+// autosave on (0x00246b68).
 static void saverStart(BMemcardSaver* s, BMemcardTester* t,
                        BMemcardPrompter* p, int keepAutosave)
 {
@@ -990,6 +995,7 @@ static void saverCheckBeforeCreate(BMemcardSaver* s)
         saverShowError(s, MSG_NO_CARD_SLOT1);
 }
 
+// The saver's messages: each tick takes its next step.
 int memcard_saver_event(BMemcardSaver* s, BScreenMessage msg,
                         BScreenCallbackData* data)
 {
@@ -1149,6 +1155,7 @@ static void lswStartSave(BLoadSaveWrapper* w, int keepAutosave)
     lswSlide(w, "disappear");
 }
 
+// Sets up the load and save screen.
 void memcard_load_save_init(BLoadSaveWrapper* w, BGameFlow* gf,
                             uint32_t screenHash)
 {
@@ -1179,6 +1186,7 @@ void memcard_load_save_destroy(BLoadSaveWrapper* w)
     savegameDestroy(&w->savegame);
 }
 
+// The load and save screen's messages, passed to the part that is running.
 void memcard_load_save_event(BLoadSaveWrapper* w, BScreenMessage msg,
                              BScreenCallbackData* data)
 {
@@ -1237,6 +1245,7 @@ void memcard_load_save_event(BLoadSaveWrapper* w, BScreenMessage msg,
 
 // -------------------------------------------------------------- Autosaver
 
+// Sets up the save that is made without being asked for.
 void memcard_autosaver_init(BAutosaver* a, BGameFlow* gf, uint32_t screenHash)
 {
     memset(a, 0, sizeof(*a));

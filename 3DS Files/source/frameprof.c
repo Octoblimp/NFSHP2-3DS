@@ -175,8 +175,8 @@ bool frameprof_line(FrameProf *fp, char *buf, size_t n)
                  mean_ms(fp, fp->cars[FRAMEPROF_C_BODY]),
                  mean_ms(fp, fp->cars[FRAMEPROF_C_WHEELS]),
                  mean_ms(fp, fp->cars[FRAMEPROF_C_LISTS]));
-    // A frame's sends, their flushes' and queue's milliseconds a frame,
-    // and the longest one's (TASKS 65).
+    // A frame's sends, their flushes' and queue's milliseconds a frame, and
+    // the longest one's.
     if (fp->sends != 0 && len > 0 && (size_t)len < n)
         snprintf(buf + len, n - len,
                  "\nsends: %.1f a frame; flush %.2f, queue %.2f, "

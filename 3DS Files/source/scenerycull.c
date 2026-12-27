@@ -1,5 +1,6 @@
 // scenerycull -- see scenerycull.h.
 
+#include "edition.h"
 #include "scenerycull.h"
 
 #include <math.h>
@@ -85,8 +86,8 @@ static int corner_across(const bVector4 *c, uint32_t *any, uint32_t *all)
 // transformed edges, in the listing's order: the four of the bottom face
 // (min, +dx, +dx+dy, +dy), then each of them +dz, each with the listing's
 // adds. A 2 needs every corner clear, and a 0 a plane every corner is
-// outside; a box found across is 1 with the corners left unbuilt (TASKS
-// 46), since the rest cannot change it.
+// outside; a box found across is 1 with the corners left unbuilt, since the
+// rest cannot change it.
 int32_t scenery_classify_aabb(const bVector4 *min, const bVector4 *max,
                               const bMatrix4 *clip)
 {
@@ -148,6 +149,7 @@ int32_t scenery_is_bounding_box_visible(const bVector3 *min,
                                  clip) != 0;
 }
 
+// Whether a box is outside the view, across its edge, or all inside.
 static int32_t classify_box(const SceneryBoundingBox *b,
                             const SceneryCullInfo *ci)
 {
@@ -195,10 +197,10 @@ void scenery_draw_a_scenery(ScenerySectionHeader *h, int32_t index,
     float dx, dy, dz, r, dot;
     int32_t size, k, lod;
 
-    // The listing classifies the box first. Every test up to the matrix
-    // only reads and returns, so the box waits until the piece would be
-    // drawn (TASKS 46): one excluded, too small or with no model for its
-    // size is not drawn whatever the box.
+    // The listing classifies the box first. Every test up to the matrix only
+    // reads and returns, so the box waits until the piece would be drawn: one
+    // excluded, too small or with no model for its size is not drawn whatever
+    // the box.
     info = &h->pSceneryInfo[s->SceneryInfoNumber];
     if ((int32_t)s->ExcludeFlags & ci->ExcludeFlags & 0xff)
         return;
@@ -220,6 +222,12 @@ void scenery_draw_a_scenery(ScenerySectionHeader *h, int32_t index,
 
         if (r < f1)
             f0 = r * f0 / f1;
+#if NFS_O3DS
+        // The sizes are in the PS2's pixels, 448 down the screen to the
+        // 3DS's 240. The Old 3DS edition picks by its own screen's, which
+        // brings the simpler models and the last distance nearer.
+        f0 *= OLD3DS_PIXEL_SCALE;
+#endif
         size = ee_trunc_w(f0);
     }
     if (size < 2)
@@ -428,6 +436,7 @@ int32_t scenery_what_sections_should_we_draw(GrandSceneryCullInfo *g,
 
 #define CULL_VIEW_MAX 128
 
+// Goes through the sections one view can see.
 void scenery_cull_view(GrandSceneryCullInfo *g, SceneryCullInfo *ci)
 {
     int16_t secs[CULL_VIEW_MAX];
@@ -495,6 +504,7 @@ void scenery_batch_cull_views(GrandSceneryCullInfo *g)
     }
 }
 
+// Culls the scenery for every view that asked.
 void scenery_do_culling(GrandSceneryCullInfo *g)
 {
     int32_t i;
@@ -552,6 +562,7 @@ void scenery_stuff_scenery(GrandSceneryCullInfo *g, eView *view)
 
 // ---------------------------------------------------------------- the setup
 
+// Sets a view up for culling, from its matrices.
 void scenery_setup_cull_info(eView *view, SceneryCullInfo *ci)
 {
     const bMatrix4 *clip = view->WorldScreenClipMatrix;

@@ -329,7 +329,7 @@ static void modeOnTick(BScreens* s, BScreenInstance* inst)
     inst->tickCount++;
 }
 
-// The constructor (0x00203d28 / 0x002043d0).
+// Sets a mode select screen up as it opens (0x00203d28 / 0x002043d0).
 static void modeConstruct(BScreens* s, BScreenInstance* inst,
                           const BModeConfig* cfg, uint32_t screen)
 {
@@ -354,6 +354,7 @@ static void modeDestruct(BScreens* s, BScreenInstance* inst,
     memset(inst, 0, sizeof(*inst));
 }
 
+// Shows the highlighted item: its panel, its bloom and its blurb.
 static void modeOnHighlight(BScreens* s, BScreenInstance* inst,
                             const BModeConfig* cfg, BScreenCallbackData* data)
 {
@@ -421,6 +422,7 @@ static bool modeOnSelect(BScreens* s, BScreenInstance* inst,
     return false;
 }
 
+// A mode select screen's messages; while it slides out, only the slide's.
 static void modeHandleEvent(BScreens* s, BScreenInstance* inst,
                             const BModeConfig* cfg, BScreenMessage msg,
                             BScreenCallbackData* data)
@@ -448,7 +450,8 @@ static void modeHandleEvent(BScreens* s, BScreenInstance* inst,
     if (msg == BMSG_SCREEN_TICK && cfg->doubleTick) modeOnTick(s, inst);
 }
 
-// Callback (0x00204338 / 0x00204988).
+// Opens and closes a mode select screen, and passes it the rest (Callback,
+// 0x00204338 / 0x00204988).
 static void modeCallback(BScreens* s, BScreenInstance* inst,
                          const BModeConfig* cfg, BScreenMessage msg,
                          BScreenCallbackData* data)
@@ -519,7 +522,8 @@ static const BOptionItem kOptionItems[7] = {
     { 100026, "Language Options",   true,  false },  // 7 Languages
 };
 
-// OptionsScreenBase (0x001e53d0).
+// Sets up what every Options screen shares: its slides, blooms and movie
+// (OptionsScreenBase, 0x001e53d0).
 static void optbaseConstruct(BScreens* s, BScreenInstance* inst,
                              uint32_t screen)
 {
@@ -539,7 +543,8 @@ static void optbaseConstruct(BScreens* s, BScreenInstance* inst,
     HOOK(s, startMovie, "MOVIES\\options_movie_new.AVI");
 }
 
-// OptionsScreenBase then tOptionsScreen (0x001e09d0).
+// Sets the Options menu up as it opens (OptionsScreenBase then
+// tOptionsScreen, 0x001e09d0).
 static void optionsConstruct(BScreens* s, BScreenInstance* inst,
                              uint32_t screen)
 {

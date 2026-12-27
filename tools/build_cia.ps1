@@ -1,5 +1,7 @@
-# Builds 3DS Files/NFSHP2-3DS.cia (.3dsx/.smdh too). The link's .elf, which
-# the 3DS never loads, is an intermediate in 3DS Files/build.
+# Builds both editions out of 3DS Files/source:
+#   3DS Files/NFSHP2-3DS.cia, .3dsx and .smdh   the New 3DS's (build)
+#   3DS Files/NFSHP2-O3DS.cia                   the Old 3DS's (build-o3ds)
+# -Model n3ds or -Model o3ds builds one of them alone.
 #
 # Why this script exists: the project lives under a path containing spaces
 # ("My Stuff", "3DS Files"), and devkitPro's Makefile template can't be
@@ -13,9 +15,12 @@
 # drive afterwards even if the build fails.
 #
 # Usage: powershell -ExecutionPolicy Bypass -File tools/build_cia.ps1
+#        ... -Model o3ds       to build one edition (all, n3ds or o3ds)
 #        ... -DriveLetter Y:   to force one particular mapping
 
 param(
+    [ValidateSet("all", "n3ds", "o3ds")]
+    [string]$Model = "all",
     # Left empty, the first free letter out of the candidate list below is
     # taken. A letter is only used if `subst` does not already own it: another
     # project on this machine keeps its own build drive mapped (Melee3DS holds
@@ -80,17 +85,24 @@ if ($LASTEXITCODE -ne 0) {
 # build drive ("/z/source/car.v.pica"), so a build directory left behind by a
 # run on a *different* letter makes make fail with "No rule to make target".
 # The letter is therefore stamped next to the objects, and a change wipes them.
-$buildDir = Join-Path $projectDir "build"
-$stampPath = Join-Path $buildDir ".subst-drive"
-if (Test-Path $buildDir) {
-    $prev = if (Test-Path $stampPath) { (Get-Content $stampPath -Raw).Trim() } else { "" }
-    if ($prev -ne $driveLetter) {
-        Write-Host "Build drive changed ('$prev' -> '$driveLetter') -- clearing stale objects."
-        Remove-Item $buildDir -Recurse -Force
+$editions = @(
+    @{ Model = "n3ds"; Name = "NFSHP2-3DS";  Build = "build" },
+    @{ Model = "o3ds"; Name = "NFSHP2-O3DS"; Build = "build-o3ds" }
+) | Where-Object { $Model -eq "all" -or $_.Model -eq $Model }
+
+foreach ($e in $editions) {
+    $buildDir = Join-Path $projectDir $e.Build
+    $stampPath = Join-Path $buildDir ".subst-drive"
+    if (Test-Path $buildDir) {
+        $prev = if (Test-Path $stampPath) { (Get-Content $stampPath -Raw).Trim() } else { "" }
+        if ($prev -ne $driveLetter) {
+            Write-Host "Build drive changed ('$prev' -> '$driveLetter') -- clearing stale objects."
+            Remove-Item $buildDir -Recurse -Force
+        }
     }
+    New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
+    Set-Content -Path $stampPath -Value $driveLetter -Encoding ASCII
 }
-New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
-Set-Content -Path $stampPath -Value $driveLetter -Encoding ASCII
 
 & subst.exe $driveLetter $projectDir
 if ($LASTEXITCODE -ne 0) {
@@ -118,11 +130,12 @@ try {
     # quotes/spaces, so a long quoted -lc string gets re-split on its way to
     # bash.exe.
     $scriptPath = Join-Path $env:TEMP "nfshp2_build_cia.sh"
+    $jobs = [Environment]::ProcessorCount
     # msys spells a drive-letter root "/z", lower case and without the colon.
     $msysDrive = "/" + $driveLetter.Substring(0, 1).ToLower()
     @"
 cd $msysDrive
-make cia MAKEROM="$makerom" BANNERTOOL="$bannertool"
+make -j$jobs cia MODEL=$Model MAKEROM="$makerom" BANNERTOOL="$bannertool"
 "@ | Set-Content -Path $scriptPath -Encoding ASCII -NoNewline
 
     & $bashExe -l $scriptPath
@@ -137,28 +150,33 @@ if ($buildExit -ne 0) {
     throw "make cia failed (exit $buildExit)"
 }
 
-$cia = Join-Path $projectDir "NFSHP2-3DS.cia"
-if (Test-Path $cia) {
-    Write-Host "Built: $cia"
-} else {
-    throw "make cia reported success but $cia is missing"
-}
+foreach ($e in $editions) {
+    $cia = Join-Path $projectDir ($e.Name + ".cia")
+    if (Test-Path $cia) {
+        Write-Host "Built: $cia"
+    } else {
+        throw "make cia reported success but $cia is missing"
+    }
 
-# A relocation the 3DSX loader refuses links cleanly and fails only when
-# Azahar starts the program, with nothing in the app's own log; see
-# tools/check_3dsx.py. It is checked here so the build says so first.
-$threedsx = Join-Path $projectDir "NFSHP2-3DS.3dsx"
-& python (Join-Path $PSScriptRoot "check_3dsx.py") $threedsx
-if ($LASTEXITCODE -ne 0) {
-    throw "check_3dsx: $threedsx would not load"
-}
+    # A relocation the 3DSX loader refuses links cleanly and fails only when
+    # Azahar starts the program, with nothing in the app's own log; see
+    # tools/check_3dsx.py. It is checked here so the build says so first.
+    # The Old 3DS's edition is a CIA alone.
+    if ($e.Model -ne "o3ds") {
+        $threedsx = Join-Path $projectDir ($e.Name + ".3dsx")
+        & python (Join-Path $PSScriptRoot "check_3dsx.py") $threedsx
+        if ($LASTEXITCODE -ne 0) {
+            throw "check_3dsx: $threedsx would not load"
+        }
+    }
 
-# A vertex shader that leaves an output component unwritten, or writes one
-# twice, freezes a real 3DS's GPU at its first draw and draws on Azahar;
-# see tools/check_shbin.py.
-$shbins = @(Get-ChildItem (Join-Path $projectDir "build") -Filter *.shbin |
-            ForEach-Object { $_.FullName })
-& python (Join-Path $PSScriptRoot "check_shbin.py") @shbins
-if ($LASTEXITCODE -ne 0) {
-    throw "check_shbin: a shader would freeze the GPU"
+    # A vertex shader that leaves an output component unwritten, or writes one
+    # twice, freezes a real 3DS's GPU at its first draw and draws on Azahar;
+    # see tools/check_shbin.py.
+    $shbins = @(Get-ChildItem (Join-Path $projectDir $e.Build) -Filter *.shbin |
+                ForEach-Object { $_.FullName })
+    & python (Join-Path $PSScriptRoot "check_shbin.py") @shbins
+    if ($LASTEXITCODE -ne 0) {
+        throw "check_shbin: a shader would freeze the GPU"
+    }
 }

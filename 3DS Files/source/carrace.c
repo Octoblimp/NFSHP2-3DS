@@ -1,5 +1,5 @@
-// carrace -- Car.obj, slice nine: what the race, the AI and the pursuit
-// ask of a car.
+// carrace -- part of Car.obj: what the race, the AI and the pursuit ask of a
+// car.
 //
 //   Car::GetDistanceAndSpeed   0x001326b0   static
 //   Car::FixBlownTires         0x00133450

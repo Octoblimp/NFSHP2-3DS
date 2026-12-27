@@ -3,7 +3,9 @@
 # (configitems.h), and these runs read that log, so the emulator's card gets
 # the line when it lacks it. A later line wins, so an earlier "DebugLog 0"
 # is overridden.
-$hp2Config = Join-Path $env:APPDATA "Azahar\sdmc\nfshp2_config.txt"
+# A script with a -UserDir has set $azaharUser to a portable copy's folder.
+if (-not $azaharUser) { $azaharUser = Join-Path $env:APPDATA "Azahar" }
+$hp2Config = Join-Path $azaharUser "sdmc\nfshp2_config.txt"
 if (-not ((Test-Path $hp2Config) -and
           (Select-String -Path $hp2Config -Pattern "^\s*DebugLog\s+[1-9]" -Quiet))) {
     New-Item -ItemType Directory -Force -Path (Split-Path $hp2Config) | Out-Null

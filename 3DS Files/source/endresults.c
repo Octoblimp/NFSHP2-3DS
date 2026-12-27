@@ -504,6 +504,7 @@ static float speed_scale(void)
     return Fred.DisplayOptionsData.Units == 0 ? MPS_TO_MPH : MPS_TO_KPH;
 }
 
+// Sets up the race's statistics, shown a column at a time.
 void slideshow_stats_construct(tSlideshowStats *s, uint32_t hash)
 {
     const TransientStats *ts = &Fred.TransientStatsTable;
@@ -700,6 +701,7 @@ static void print_points(uint32_t hash, uint32_t object, int32_t points)
     flailer_printf(hash, object, "%s", buf);
 }
 
+// Sets up the points tally.
 void points_results_construct(tPointsResults *p, uint32_t hash)
 {
     p->Timer = 0;
@@ -928,6 +930,7 @@ static void show_row(RaceResultsScreen *s, const TransientStatsElement *row,
     flailer_set_text_format_option(hash, time, TEXT_RIGHT_ALIGN);
 }
 
+// Hides one row of the results.
 static void hide_row(uint32_t hash, int32_t k)
 {
     uint32_t pos = sprintf_and_hash("POS_%d", k);

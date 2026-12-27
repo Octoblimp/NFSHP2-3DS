@@ -57,6 +57,7 @@ void bsegment_construct(BSegment *s)
     strcpy(s->name, "<Not Initialized>");
 }
 
+// Names a part of a file: where it starts and how long it is.
 void bsegment_initialize(BSegment *s, const char *name, uint32_t offset,
                          uint32_t size, uint32_t flags)
 {
@@ -298,6 +299,7 @@ void sedwedge_mute(SedWedge *w, bool on)
     w->pauseState = on;
 }
 
+// Closes the speech files and frees what they used.
 void sedwedge_cleanup(SedWedge *w)
 {
     int32_t i;

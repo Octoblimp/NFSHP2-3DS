@@ -1028,9 +1028,8 @@ float staticcollisionbody_get_friction(CollisionBody *b)
 int32_t collisionbody_is_blinking(CollisionBody *b)
 { (void)b; DUMMY("cb is_blinking"); return 0; }
 
-// The replay's DoSnapshots, slot 16 of the two tables (smokesnap.c, TASKS
-// 72d-2, checked by tools/worldsnap_check.py): named in the tables' dumps,
-// never called here.
+// The replay's DoSnapshots, slot 16 of the two tables (smokesnap.c, checked by
+// tools/worldsnap_check.py): named in the tables' dumps, never called here.
 static void snapshot_unreached(const char *f)
 {
     fprintf(stderr, "%s reached\n", f);

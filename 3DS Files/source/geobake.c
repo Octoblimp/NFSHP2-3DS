@@ -77,6 +77,7 @@ struct GeoMeshEdit {
     uint16_t*  indices;
 };
 
+// Orders strips so that those drawn alike are together.
 static int order_cmp(const void* a, const void* b)
 {
     const StripOrder* x = (const StripOrder*)a;
@@ -109,6 +110,7 @@ static void put_colour(GeoRenderVertex* dst, uint16_t colour)
     dst->colour[3] = rgba[3] ? 255u : 0u;
 }
 
+// Writes one decoded vertex in the GPU's layout.
 static void put_vertex(GeoRenderVertex* dst, const GeoStrip* s, int v)
 {
     const GeoVertex* src = &s->vert[v];
@@ -153,6 +155,7 @@ typedef struct {
     int              n;
 } VertexSet;
 
+// A vertex's hash, for finding its copies.
 static uint32_t vertex_hash(const GeoRenderVertex* v)
 {
     const uint8_t* p = (const uint8_t*)v;
@@ -210,6 +213,7 @@ static GeoMeshEdit* edit_alloc(int numStrips, int numRemap, int numToggles,
     return e;
 }
 
+// Turns a solid's PS2 strips into the port's batches and index lists.
 static bool bake(const GeoSolid* solid, GeoMesh* out, bool editable)
 {
     GeoBatch       batches[GEO_MAX_BATCHES];

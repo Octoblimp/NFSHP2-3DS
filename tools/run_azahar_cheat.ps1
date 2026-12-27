@@ -1,9 +1,9 @@
 # Boots NFSHP2-3DS.3dsx in Azahar and enters a cheat code on the main menu
-# (eastereggs.c, TASKS 50): Hot Pursuit, You're The Cop and A on Players to
-# car select first, for its count of cars unlocked, then B back to the main
-# menu, the code's eight presses, and car select again. The main menu says
-# Unlocked and the code's name, and car select logs one more car unlocked.
-# The capture and key methods are run_azahar_carsel.ps1's.
+# (eastereggs.c): Hot Pursuit, You're The Cop and A on Players to car select
+# first, for its count of cars unlocked, then B back to the main menu, the
+# code's eight presses, and car select again. The main menu says Unlocked and
+# the code's name, and car select logs one more car unlocked. The capture and
+# key methods are run_azahar_carsel.ps1's.
 #
 # Usage:
 #   powershell -File tools/run_azahar_cheat.ps1

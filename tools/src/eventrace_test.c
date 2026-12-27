@@ -624,8 +624,7 @@ int main(int argc, char **argv)
 }
 
 // ----------------------------------------------- the snapshots, unreached
-// raceparams.c's replay snapshots (TASKS 72d) call these; nothing here
-// takes a snapshot.
+// raceparams.c's replay snapshots call these; nothing here takes a snapshot.
 
 static void snapshot_unreached_72d(const char *f)
 {

@@ -79,6 +79,7 @@ static void choose_camera(struct Player *p)
     player_change_camera_mover(p, CM_DRIVE, 0);
 }
 
+// Pauses the race when the player's pad is unplugged or changed.
 void player_update_non_game_state(struct Player *p)
 {
     if (pRaceCoordinator->CurrentRCState == RCSTATE_RACE_IN_PROGRESS) {

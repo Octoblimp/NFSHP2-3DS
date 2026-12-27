@@ -1,9 +1,9 @@
-// netstep -- a local wireless race run in lockstep, the port's (TASKS 37d).
+// netstep -- a local wireless race run in lockstep, the port's.
 //
-// Retail's two players share one PS2, so one game reads both pads. The
-// port's are on consoles of their own (TASKS 37, "The design"): each runs
-// the whole race, and they stay the same race by running the same frames
-// on the same input. From GO on (netrace.h), frame by frame:
+// Retail's two players share one PS2, so one game reads both pads. The port's
+// are on consoles of their own ("The design"): each runs the whole race, and
+// they stay the same race by running the same frames on the same input. From
+// GO on (netrace.h), frame by frame:
 //
 //   - Each console reads its own pad and sends it for the frame
 //     NETSTEP_DELAY ahead: a DualShock's buttons and sticks as joyhid
@@ -28,35 +28,34 @@
 // netrace's patience until frames have flowed for NETSTEP_SETTLE, past
 // the first frame's long drawing, and then has its own timeout back.
 //
-// A console lost (37g): the host builds no record without a client
-// whose link is lost, so the race holds on every console, for the hold
-// (NETSTEP_HOLD_MS, netstep_set_hold). Each message of the host's says
-// which places are waited for and the seconds left (netstep_held), for
-// the screen. Past the hold the host builds without the place, its pad at
-// rest, and every console hands its car to the CPU on the first record
-// without its bit. A client that loses the host holds the same way, then
-// goes on alone: its own pad on its place, the rest at rest, every other
-// car the CPU's. A console already gone at the first poll is not waited
-// for. A link that comes back in the hold (37g-2: main.c re-peers it, the
-// host letting the console back only while it holds for its place) is
-// taken back. The host sends the place its records again, and the client,
-// once they come, goes on from the frame it held on and sends its pads;
-// once those come, the host says the place is back and builds with it
-// again from the record it held on. Either end back on the link as its
-// hold ends waits up to NETSTEP_BACK_MS more for the other's word, and a
-// console on the link that sends no pads (one restarted, not in the race)
-// is gone once that is over.
+// A console lost: the host builds no record without a client whose link is
+// lost, so the race holds on every console, for the hold (NETSTEP_HOLD_MS,
+// netstep_set_hold). Each message of the host's says which places are waited
+// for and the seconds left (netstep_held), for the screen. Past the hold the
+// host builds without the place, its pad at rest, and every console hands its
+// car to the CPU on the first record without its bit. A client that loses the
+// host holds the same way, then goes on alone: its own pad on its place, the
+// rest at rest, every other car the CPU's. A console already gone at the
+// first poll is not waited for. A link that comes back in the hold (main.c
+// re-peers it, the host letting the console back only while it holds for its
+// place) is taken back. The host sends the place its records again, and the
+// client, once they come, goes on from the frame it held on and sends its
+// pads; once those come, the host says the place is back and builds with it
+// again from the record it held on. Either end back on the link as its hold
+// ends waits up to NETSTEP_BACK_MS more for the other's word, and a console
+// on the link that sends no pads (one restarted, not in the race) is gone
+// once that is over.
 //
-// A console restarted (37g-3) asks back in through netrace while the race
-// holds for its place (netstep_rejoin): for it, the host keeps every
-// record from GO, a pad once until it changes. Its hold starts again, for
-// its load; once its pads come it is back, and the host sends it the
-// records from the first, NETSTEP_BURST messages at a time, no further
-// than its ring holds, and builds none until it has caught up and its pad
-// for the record held on is in. It runs them undrawn while it is well
-// behind (netstep_behind), and every console can say who is rejoining,
-// and how far (netstep_rejoining). A record not kept (the history's
-// memory not had) leaves the place out, gone once the hold is over.
+// A console restarted asks back in through netrace while the race holds for
+// its place (netstep_rejoin): for it, the host keeps every record from GO, a
+// pad once until it changes. Its hold starts again, for its load; once its
+// pads come it is back, and the host sends it the records from the first,
+// NETSTEP_BURST messages at a time, no further than its ring holds, and
+// builds none until it has caught up and its pad for the record held on is
+// in. It runs them undrawn while it is well behind (netstep_behind), and
+// every console can say who is rejoining, and how far (netstep_rejoining). A
+// record not kept (the history's memory not had) leaves the place out, gone
+// once the hold is over.
 //
 // The end (37f). Each console stops where its race leaves lockstep
 // (netstep_stop: the race gone, or the end's save, main.c), all of them
@@ -100,10 +99,9 @@
 #define NETSTEP_TELLS      30     // a client's stop said this many times
 #define NETSTEP_DRAIN_MS   10000  // the host's last frames served at most
 #define NETSTEP_HOLD_MS    90000  // a lost console waited for (37g)
-#define NETSTEP_BACK_MS    3000   // a console back, its word waited for past
-                                  // the hold (37g-2)
+#define NETSTEP_BACK_MS    3000             // a console back, its word's wait
 #ifndef NETSTEP_HIST_BLOCK        // the harness's are smaller
-#define NETSTEP_HIST_BLOCK 32768  // the host's every record (37g-3): a block
+#define NETSTEP_HIST_BLOCK 32768  // the host's every record: a block
 #define NETSTEP_HIST_MAX   128    // blocks at most, 4 MB
 #endif
 #define NETSTEP_HIST_KEY   64     // records between two whole ones
@@ -180,10 +178,10 @@ typedef struct NetStep {
     uint32_t     theirFor[NETSTEP_MAX][NETSTEP_RING];
     int          differs[NETSTEP_MAX];       // said once
     uint32_t     sendFails;
-    // The hold (37g). By place, a link lost and when (ms): the host's of
-    // each client, a client's of the host (place 0). The host's, by place:
-    // pads come from one lost, its link re-peered (37g-2). A client's: what
-    // the host's last message said it holds for, and the seconds left.
+    // The hold. By place, a link lost and when (ms): the host's of each
+    // client, a client's of the host (place 0). The host's, by place: pads
+    // come from one lost, its link re-peered. A client's: what the host's
+    // last message said it holds for, and the seconds left.
     uint32_t     holdMs;
     int          polled;                     // the first poll made
     int          lost[NETSTEP_MAX];
@@ -191,13 +189,12 @@ typedef struct NetStep {
     int          back[NETSTEP_MAX];
     uint8_t      held;
     uint8_t      heldLeft;
-    // A console restarted (37g-3). The host's, by place: asked back in,
-    // loading while it is lost still and catching up once its pads come,
-    // until the records are built with it again; and since when (ms); the
-    // frames it has run, by its checksum's; where the last burst to it
-    // ended, its need then, and the bursts since that need moved. A
-    // client's: the places the host said load or catch up, and how far
-    // the furthest behind has got, in percent.
+    // A console restarted. The host's, by place: asked back in, loading while
+    // it is lost still and catching up once its pads come, until the records
+    // are built with it again; and since when (ms); the frames it has run, by
+    // its checksum's; where the last burst to it ended, its need then, and
+    // the bursts since that need moved. A client's: the places the host said
+    // load or catch up, and how far the furthest behind has got, in percent.
     int          rejoin[NETSTEP_MAX];
     uint32_t     rejoinAt[NETSTEP_MAX];
     uint32_t     ran[NETSTEP_MAX];
@@ -206,12 +203,12 @@ typedef struct NetStep {
     int          burstStill[NETSTEP_MAX];
     uint8_t      rejoining;
     uint8_t      rejoinPct;
-    // The host's every record from GO (37g-3), for one catching up: each
-    // a step, its places, a bit for each pad not the last record's and
-    // those pads, every NETSTEP_HIST_KEY'th whole, in blocks. key[k] is
-    // where record k * NETSTEP_HIST_KEY starts. full: a block not had,
-    // and the records from there not kept. The last record put, and where
-    // the last read ended, to read the next from.
+    // The host's every record from GO, for one catching up: each a step, its
+    // places, a bit for each pad not the last record's and those pads, every
+    // NETSTEP_HIST_KEY'th whole, in blocks. key[k] is where record k *
+    // NETSTEP_HIST_KEY starts. full: a block not had, and the records from
+    // there not kept. The last record put, and where the last read ended, to
+    // read the next from.
     uint8_t*     hist[NETSTEP_HIST_MAX];
     uint32_t     histLen;
     uint32_t     histRecs;
@@ -285,10 +282,10 @@ void netstep_rest(NetStepPad* pad);
 // and the ms left before it goes on without them.
 uint8_t netstep_held(uint32_t now, uint32_t* msLeft);
 
-// The host's: place `p`'s console restarted and asks back into the race
-// (37g-3). 1 when the race holds for it and the host has every record
-// from GO: its hold starts again, for the load, and the records go to it
-// from the first once its pads come.
+// The host's: place `p`'s console restarted and asks back into the race. 1
+// when the race holds for it and the host has every record from GO: its hold
+// starts again, for the load, and the records go to it from the first once
+// its pads come.
 int netstep_rejoin(int p, uint32_t now);
 
 // The places loading or catching up after a restart, not this console's

@@ -258,6 +258,7 @@ static float s_clip[4] = { 0.0f, 0.0f, 644.0f, 480.0f };
 
 // ---------------------------------------------------------------- helpers
 
+// A line for the log, when there is a hook.
 static void trace(const char* fmt, ...)
 {
     char    line[160];
@@ -422,6 +423,7 @@ static void copyBitmap(struct FlailerBitmapChunk* dst,
     dst->Object.pFlailerStrip = 0;
 }
 
+// Copies a text object so that it can be drawn elsewhere.
 static void copyText(EtvTextCopy* dst, const struct FlailerTextChunk* src)
 {
     memset(dst, 0, sizeof *dst);
@@ -440,7 +442,7 @@ static void copyText(EtvTextCopy* dst, const struct FlailerTextChunk* src)
     dst->u.t.String[3] = 0;
 }
 
-// SetObjectColor (0x001f6c18).
+// Gives a bitmap or a text a colour (SetObjectColor, 0x001f6c18).
 static void setObjectColor(struct FlailerObjectChunk* o, const bVector4* c)
 {
     uint32_t rgb;
@@ -455,7 +457,8 @@ static void setObjectColor(struct FlailerObjectChunk* o, const bVector4* c)
     flailerobject_set_alpha(o, (int32_t)c->w);
 }
 
-// RenderHLine (0x001f6cf0) and RenderVLine (0x001f6df8).
+// Draws one horizontal line of the tree (RenderHLine (0x001f6cf0) and
+// RenderVLine, 0x001f6df8).
 static void renderHLine(float x1, float x2, float y, const bVector4* col)
 {
     struct FlailerBitmapChunk* obj = (struct FlailerBitmapChunk*)
@@ -479,6 +482,7 @@ static void renderHLine(float x1, float x2, float y, const bVector4* col)
     renderBitmap(obj, &copy, 1.0f);
 }
 
+// Draws one vertical line of the tree.
 static void renderVLine(float y1, float y2, float x, const bVector4* col)
 {
     struct FlailerBitmapChunk* obj = (struct FlailerBitmapChunk*)
@@ -599,6 +603,7 @@ static float leafDefaultV(const EtvLeaf* l)
     return (float)l->generation * 350.0f;
 }
 
+// Sets up one event of the tree: its icon, its place and what it is worth.
 static void leafInit(EtvLeaf* l, uint32_t screen, EventInfo* info)
 {
     struct FlailerObjectChunk* o;
@@ -728,7 +733,7 @@ static void leafFillEventsOpened(const EtvLeaf* l, EventsOpened* list)
         events_opened_add(list, event_info_get_objective(l->info), 32);
 }
 
-// Render (0x001f7978).
+// Draws one event of the tree (Render, 0x001f7978).
 static void leafRender(EtvLeaf* l, const bMatrix4* m, float alpha)
 {
     bVector4 out;
@@ -841,7 +846,7 @@ static EtvGroup* groupOf(const EtvLeaf* l)
     return NULL;
 }
 
-// 0x001f8020.
+// Finds a group's top and bottom rows (0x001f8020).
 static void groupFillGenerations(EtvGroup* g)
 {
     int32_t lo = 999999999, hi = -1;
@@ -888,6 +893,7 @@ static void groupMakeBars(EtvGroup* g)
     }
 }
 
+// Colours the bars between two places.
 static void groupColourRange(EtvGroup* g, float lo, float hi,
                              const bVector4* col)
 {
@@ -957,6 +963,7 @@ static void eventBlurbSetActive(EtvEventBlurb* b, EventInfo* info)
     flailer_set_group_alpha(b->screen, GROUP_EVENT_BLURB, 0);
 }
 
+// Writes the event's status and reward under the tree.
 static void eventBlurbRedraw(EtvEventBlurb* b)
 {
     char buf[256];
@@ -1010,6 +1017,7 @@ static void eventBlurbRewind(EtvEventBlurb* b)
 
 // ------------------------------------------------------------- tTreeDetails
 
+// Lists a group's objects, all but two.
 static void collectGroup(uint32_t screen, uint32_t group,
                          struct FlailerObjectChunk** objs, int* n,
                          uint32_t skip1, uint32_t skip2)
@@ -1041,7 +1049,8 @@ static int isResume(const EventInfo* e)
     return event_info_is_multi_track(e) && statusOf(e) == 2;
 }
 
-// Render (0x001f6770).
+// Draws an event's page: its description, track and cars (Render,
+// 0x001f6770).
 static void detailsRender(EtvDetails* d, EventInfo* info, float alpha)
 {
     if (info != d->lastKnown) {
@@ -1077,7 +1086,7 @@ static void detailsSyncHelp(const EtvDetails* d, const EventInfo* info)
         setHelpOverride(resume ? kHelpResume : kHelpHPDetail);
 }
 
-// StartEvent (0x001f6a28).
+// Starts the event, or goes on with one part done (StartEvent, 0x001f6a28).
 static void detailsStartEvent(EtvDetails* d, BScreenCallbackData* data,
                               EtvLeaf* leaf)
 {
@@ -1101,6 +1110,7 @@ static void detailsStartEvent(EtvDetails* d, BScreenCallbackData* data,
     }
 }
 
+// The event page's messages: A starts it, unless it is locked.
 static void detailsHandle(EtvDetails* d, BScreenMessage msg,
                           BScreenCallbackData* data, EtvLeaf* leaf)
 {
@@ -1147,6 +1157,7 @@ static void rewardSyncHelp(const EtvReward* r)
     else if (r->tree->nType == 1) setHelpOverride(kHelpHPReward);
 }
 
+// The reward's messages: B closes it.
 static int rewardHandle(BScreenMessage msg, BScreenCallbackData* data)
 {
     if (msg == BMSG_MENUITEM_SQUARE) return 0;
@@ -1184,7 +1195,8 @@ static void carLogosRelease(EtvCarLogos* c)
     if (s_h && s_h->releaseKept) s_h->releaseKept(s_h->user);
 }
 
-// SetImage (0x001f8d20).
+// Shows the current car logo, moved to another corner when `move` is set
+// (SetImage, 0x001f8d20).
 static void carLogosSetImage(EtvCarLogos* c, int move)
 {
     if (c->index < c->count)
@@ -1197,7 +1209,7 @@ static void carLogosSetImage(EtvCarLogos* c, int move)
     flailer_set_top_left_x(c->screen, OBJ_CAR_LOGO, (int32_t)kLogoX[c->x]);
 }
 
-// SetEvent (0x001f8e18).
+// Lists the logos of the cars an event allows (SetEvent, 0x001f8e18).
 static void carLogosSetEvent(EtvCarLogos* c, const EventInfo* info)
 {
     carLogosRelease(c);
@@ -1275,7 +1287,7 @@ static uint32_t trackLogoHash(int32_t track, int32_t dir)
     return h;
 }
 
-// SetEvent (0x001f91f0).
+// Lists the logos of an event's tracks (SetEvent, 0x001f91f0).
 static void trackLogoSetEvent(EtvTrackLogo* l, const EventInfo* info)
 {
     l->count = 0;
@@ -1295,7 +1307,7 @@ static void trackLogoSetEvent(EtvTrackLogo* l, const EventInfo* info)
     flailer_set_visibility(l->screen, OBJ_TRACK_LOGO, FLAILER_OBJECT_VISIBLE);
 }
 
-// Tick (0x001f9318).
+// Fades one track logo into the next (Tick, 0x001f9318).
 static void trackLogoTick(EtvTrackLogo* l)
 {
     float t   = secondsSince(l->timer);
@@ -1331,6 +1343,7 @@ static void popupInit(EtvPopup* p, uint32_t screen)
     snprintf(p->text, sizeof p->text, "%s", translate(0xe32c9));
 }
 
+// The popup's messages: A closes it.
 static int popupHandle(BScreenMessage msg, BScreenCallbackData* data)
 {
     if (msg >= 10) return 1;
@@ -1373,6 +1386,7 @@ static void setDesired(float x, float y, const EtvLeaf* l)
     bspline2d_set_val_desired(&s_view.pan, &v);
 }
 
+// Zooms the tree in or out a step. 0 when it cannot.
 static int maybeChangeZoom(int d)
 {
     int n = s_view.zoomIndex + d;
@@ -1394,6 +1408,7 @@ static void maybeChangeView(void)
     bspline2d_set_val_desired(&s_view.parallaxer, &v);
 }
 
+// The next event left or right in a row of the tree.
 static EtvLeaf* findClosestInGeneration(const EtvLeaf* l, int32_t gen,
                                         int dir)
 {
@@ -1416,6 +1431,7 @@ static EtvLeaf* findClosestInGeneration(const EtvLeaf* l, int32_t gen,
     return best;
 }
 
+// The event of a list nearest across from this one.
 static EtvLeaf* findClosestInList(const EtvLeaf* l, EtvLeaf* const* list,
                                   int n)
 {
@@ -1434,6 +1450,7 @@ static EtvLeaf* findClosestInList(const EtvLeaf* l, EtvLeaf* const* list,
 
 static void syncHelpMenu(void);
 
+// Moves the highlight to the event in a direction.
 static int maybeChangeLeaf(int dir)
 {
     EtvLeaf* cur = s_view.cur;
@@ -1500,7 +1517,8 @@ static void transitDetailsToReward(void)
     rewardSyncHelp(&s_view.reward);
 }
 
-// SyncHelpMenu (0x001f9f50).
+// Picks the help text for what the view is showing (SyncHelpMenu,
+// 0x001f9f50).
 static void syncHelpMenu(void)
 {
     if (s_view.viewState == VS_TRANSIT_TO_DETAILS)
@@ -1523,7 +1541,7 @@ static void syncHelpMenu(void)
     }
 }
 
-// 0x001faea8.
+// Goes back to what was up before the popup (0x001faea8).
 static void popupClosed(void)
 {
     BAnim* a = anim();
@@ -1557,7 +1575,7 @@ static void splineInit(BSpline* s)
     s->flags            = 1;
 }
 
-// The constructor (0x001f96b8).
+// Builds the whole view: the tree's events, lines and panels (0x001f96b8).
 static void viewInit(BGameFlow* gf, uint32_t screen, EventTree* tree)
 {
     EtvView*    v = &s_view;
@@ -1708,7 +1726,7 @@ static void viewInit(BGameFlow* gf, uint32_t screen, EventTree* tree)
           v->nLeaves, v->nGroups);
 }
 
-// The destructor (0x001fa2b8).
+// Takes the view down and puts its objects back (0x001fa2b8).
 static void viewDestroy(void)
 {
     BAnim* a = anim();
@@ -1761,7 +1779,7 @@ static void renderIndicator(EtvLeaf* l, const bMatrix4* m)
     renderVLine(y1 - dy, y1, x1, &c);
 }
 
-// OnRender (0x001fa458).
+// Draws the tree, zoomed and moved (OnRender, 0x001fa458).
 static void viewRender(void)
 {
     EtvView* v = &s_view;
@@ -1808,7 +1826,8 @@ static void viewRender(void)
     if (s == VS_POPUP) popupRender(&v->popup, v->alpha.val);
 }
 
-// OnTick (0x001fa698).
+// One frame of the view's slides and fades, and what each leads to (OnTick,
+// 0x001fa698).
 static void viewTick(void)
 {
     EtvView* v  = &s_view;
@@ -1850,7 +1869,7 @@ static void viewTick(void)
     trackLogoTick(&v->trackLogo);
 }
 
-// HandleMessage (0x001faf60).
+// The view's messages, by what it is showing (HandleMessage, 0x001faf60).
 static void viewHandle(BScreenMessage msg, BScreenCallbackData* data)
 {
     EtvView* v = &s_view;
@@ -1947,6 +1966,7 @@ int eventtreeview_active(void)
     return s_live;
 }
 
+// Opens and closes the view with its screen, and passes it the rest.
 void eventtreeview_screen_callback(BGameFlow* gf, BScreenMessage msg,
                                    BScreenCallbackData* data)
 {

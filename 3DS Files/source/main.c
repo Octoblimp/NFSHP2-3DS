@@ -47,6 +47,7 @@
 #include <sys/stat.h>
 #include <time.h>
 
+#include "edition.h"
 #include "acidsys.h"
 #include "aiaction.h"
 #include "aiactions.h"
@@ -279,11 +280,10 @@
 #include "zonecam.h"
 #include "zonepreview.h"
 
-// The race's frame rates on the HUD (step 13b-2): Player::DisplayDebugInfo's
-// "C: %dfps" and "G: %dfps", with the car's position and odometer, which
-// retail shows with its pause debug menu's "Show debug Info"
-// (DisplayPlayerDebugInfo). 1 shows them, on the top screen's left; the
-// build the user plays has 0.
+// The race's frame rates on the HUD: Player::DisplayDebugInfo's "C: %dfps"
+// and "G: %dfps", with the car's position and odometer, which retail shows
+// with its pause debug menu's "Show debug Info" (DisplayPlayerDebugInfo). 1
+// shows them, on the top screen's left; a release build has 0.
 #define SHOW_FRAME_RATES 0
 
 // The top screen's render target is built here rather than by
@@ -505,10 +505,10 @@ static const BScreenConfig kScreens[] = {
       debugmenu_callback },
     { DEBUGMENU_RACE_NAME,       DEBUGMENU_RACE_SCREEN,
       debugmenu_race_callback },
-    // The port's too: the Local Wireless lobby, the main menu's fourth row
-    // (TASKS 63), where the host's setup comes back to (bsetup.c's
-    // twoPlayersCarSelect). It has no Flailer screen of its own, so its
-    // popups sit on black, as BootAutoload's do.
+    // The port's too: the Local Wireless lobby, the main menu's fourth row,
+    // where the host's setup comes back to (bsetup.c's twoPlayersCarSelect).
+    // It has no Flailer screen of its own, so its popups sit on black, as
+    // BootAutoload's do.
     { LOBBY_SCREEN_NAME,         0,
       lobby_callback },
     // And the wait for the other consoles' cars or the host's race
@@ -518,11 +518,11 @@ static const BScreenConfig kScreens[] = {
 };
 #define NUM_SCREENS ((int)(sizeof(kScreens) / sizeof(kScreens[0])))
 
-// LaunchFrontendMenus (retail's 0x0016f950), the boot sequence itself.
-// Pushed in this order, entered from the top. Retail pushes BootAutoload
-// before the language screen, the demo (0x0016aa40) after it: the language
-// screen resets Fred to its defaults when a language is chosen, so it has
-// to come first, and the card's load after it (TASKS 56).
+// LaunchFrontendMenus (retail's 0x0016f950), the boot sequence itself. Pushed
+// in this order, entered from the top. Retail pushes BootAutoload before the
+// language screen, the demo (0x0016aa40) after it: the language screen resets
+// Fred to its defaults when a language is chosen, so it has to come first,
+// and the card's load after it.
 static const BBootStage kBootStages[] = {
     { "Title Screen",            bgf_should_see_title_sequence },
     { "Legal MumboJumbo",        bgf_should_see_legal_mumbo_jumbo },
@@ -572,6 +572,7 @@ static void hideBundleScreens(UIBundle* b)
         b->ui.screens[i].visible = false;
 }
 
+// Starts unloading the race's common files, their screens hidden first.
 static void flowBeginUnloadingTrackCommon(BGameFlow* gf)
 {
     gTrackFlowGameFlow = gf;
@@ -685,6 +686,7 @@ static void logOnAbort(int sig)
     logwriter_drain();
 }
 
+// Reads the config file and opens the log if it asks for one.
 static void logOpen(void)
 {
     // Only when the config file says "DebugLog 1", or "GPULog 1" or
@@ -724,6 +726,7 @@ static void logOpen(void)
         setvbuf(stderr, NULL, _IONBF, 0);
 }
 
+// Writes one line to the log.
 static void logLine(const char* fmt, ...)
 {
     char    line[2048];
@@ -791,6 +794,7 @@ static void logPrintf(const char* fmt, ...)
 static char     g_slotLog[192];
 static unsigned g_slotLogLen;
 
+// Gathers the slot pools' text into whole lines for the log.
 static void slotPoolLog(const char* text)
 {
     while (*text) {
@@ -816,6 +820,7 @@ static void bootNote(const char* what) { snprintf(g_boot.note, sizeof(g_boot.not
 // behaviour lives in gameflow.c for the boot screens.
 static BScreenMessage g_lastMsg;
 
+// Passes the menu's messages on to the game flow.
 static void menuCallback(BMenu* m, BScreenMessage msg,
                          BScreenCallbackData* data, void* user)
 {
@@ -829,10 +834,10 @@ static void menuCallback(BMenu* m, BScreenMessage msg,
     // selection while the items slide away. A fresh block, which is what
     // this used to build, threw all of that away and forwarded SELECT only.
     //
-    // The main menu's rows are the port's to lay out (debugmenu.h, TASKS
-    // 68): a row highlighted is scrolled into the window before the screen
-    // moves the brackets to its mask, and the window laid out again after,
-    // as SelectionSet has then shown the mask of the row left.
+    // The main menu's rows are the port's to lay out (debugmenu.h): a row
+    // highlighted is scrolled into the window before the screen moves the
+    // brackets to its mask, and the window laid out again after, as
+    // SelectionSet has then shown the mask of the row left.
     bool mainMenu = msg == BMSG_MENUITEM_HIGHLIGHT && data && g_flow.screen
                     && g_flow.screen->hash == BGF_SCREEN_NEW_MAIN_MENU;
     int  top      = mainMenu ? debugmenu_main_show(data->itemHash) : -1;
@@ -1167,8 +1172,8 @@ static void speechRaiseRacerCaught(uint32_t speaker, uint32_t n,
                                  (int32_t)n, arrestType);
 }
 
-// The reward screens' RewardCarSpeech (racespeech.h, RE-5): they don't
-// read whether it was said.
+// The reward screens' RewardCarSpeech (racespeech.h): they don't read whether
+// it was said.
 static void rewardCarSpeech(int32_t carType)
 {
     (void)reward_car_speech(carType);
@@ -1194,6 +1199,8 @@ static void sndCarSoundsUpdate(void* c)
     (void)c;
     carsound_update_car_sounds();
 }
+
+// How many cars the world has, for the sound.
 static int sndNumCars(void* c)
 {
     const Car* car;
@@ -1206,6 +1213,8 @@ static int sndNumCars(void* c)
         n++;
     return n;
 }
+
+// The sound of the world's car number `i`.
 static void* sndCarSound(void* c, int i)
 {
     const Car* car;
@@ -1225,10 +1234,10 @@ static void sndCarSoundMute(void* c, void* sound, int on)
 }
 
 // joyhid's race layout, X the horn: only while the race runs, so a race's
-// menus -- the pause screen's included -- keep X as the scanners' "back".
-// The frontend's layout has main.c's keys: B back, X Square, Y help. In
-// Be A Cop, in the player cop's car, L calls the roadblock and R the
-// helicopter as well (the user's mapping of 2026-10-11).
+// menus -- the pause screen's included -- keep X as the scanners' "back". The
+// frontend's layout has main.c's keys: B back, X Square, Y help. In Be A Cop,
+// in the player cop's car, L calls the roadblock and R the helicopter as
+// well.
 static int32_t joyhidRaceLayout(void)
 {
     // This console's player: in a wireless race the pad read here is its.
@@ -1371,8 +1380,8 @@ static void sndMuteReplay(int32_t on)
     logLine("sound mute replay %d", (int)on);
 }
 
-// ReplayScreen's (72g-2): its buttons' menu effects from the common
-// region, and MakeFrontendSound's.
+// ReplayScreen's: its buttons' menu effects from the common region, and
+// MakeFrontendSound's.
 static void replayPlaySample(const char* name, float volume)
 {
     sound_play_common_region_sample(&gSoundModule, name, volume);
@@ -1470,6 +1479,7 @@ static int32_t screenFilterPort(uint32_t hash)
     return -1;
 }
 
+// Remembers which pad a screen listens to.
 static void hookSetScreenFilterPort(const char* name, JoystickPort port)
 {
     const BScreenConfig* cfg = bgf_find_screen(&g_flow, name);
@@ -1562,6 +1572,7 @@ static void raceScreenVisibility(uint32_t screen, int visibility)
                          visibility == FLAILER_SCREEN_VISIBLE);
 }
 
+// Shows or hides one object of a screen.
 static void hookSetObjectVisible(void* user, uint32_t screen, uint32_t object,
                                  int visible)
 {
@@ -1677,6 +1688,7 @@ static bool movieFile(const char* path, char* rel, char* full)
     return !path[i] && gamedata_path(rel, full, GAMEDATA_MAX_PATH);
 }
 
+// Opens a full screen movie.
 static int hookMovieOpen(void* user, const char* path)
 {
     Boot*           b = (Boot*)user;
@@ -1729,6 +1741,7 @@ static int hookMovieDrive(void* user)
 // is logged and counted the first time only.
 #define PANELMOVIE_TEXTURE 0xc3f0caefu
 
+// Opens a movie that plays inside a menu's panel.
 static int hookPanelMovieOpen(void* user, const char* path)
 {
     Boot* b = (Boot*)user;
@@ -1796,6 +1809,7 @@ static void bootQueue(Boot* b, const char* what, BGameFlowDone done)
     b->numPending++;
 }
 
+// Loads a resource; the frontend's own bundle is taken from memory.
 static void hookLoadResource(void* user, const char* path, BGameFlowDone done)
 {
     // FRONTB, which the UI has read already: its chunks go through the
@@ -1952,6 +1966,7 @@ static int sdPath(const SdCard* c, char* out, size_t cap)
 // is the defaults.
 #define CONTROLS_FILE SAVES_DIR "/controls.bin"
 
+// Writes the keys the player chose to the card.
 static void controlsSave(void)
 {
     uint8_t buf[JOYHID_FILE_SIZE];
@@ -1972,6 +1987,7 @@ static void controlsSave(void)
     logLine("memcard: saved %s", CONTROLS_FILE);
 }
 
+// Reads the player's keys, or sets the default ones.
 static void controlsLoad(void)
 {
     uint8_t buf[JOYHID_FILE_SIZE + 1];
@@ -2015,6 +2031,7 @@ static int sdLoad(SdCard* c)
     return BMC_OK;
 }
 
+// Writes a save file to the card, its folder made if needed.
 static int sdSave(SdCard* c)
 {
     char  path[96];
@@ -2038,6 +2055,7 @@ static int sdSave(SdCard* c)
 
 static void sdDestroy(BMemcardFileSys* fs) { free(fs); }
 
+// Does the save or load that was asked for, then calls back.
 static void sdService(BMemcardFileSys* fs, int port, int slot)
 {
     SdCard*      c = (SdCard*)fs;
@@ -2100,6 +2118,7 @@ static int sdFreeSpace(BMemcardFileSys* fs)
     return kb > 0x7fffffffu ? 0x7fffffff : (int)kb;
 }
 
+// Asks for a card job. 0 when one is still going.
 static int sdSetState(BMemcardFileSys* fs, int state, BMemcardDone done,
                       void* param)
 {
@@ -2198,6 +2217,7 @@ static uint8_t toBcd(int v)
     return (uint8_t)(((v / 10) << 4) | (v % 10));
 }
 
+// The console's clock in the form the PS2's gives.
 static int32_t cdReadClock(NisClock* c)
 {
     time_t now = time(NULL);
@@ -2339,6 +2359,7 @@ static void stderrHeapLine(const char* text)
     fprintf(stderr, "%s\n", text);
 }
 
+// Reports how full the heap is when an allocation fails.
 static void bMallocFailed(int size, const char* name)
 {
     HeapMap hm;
@@ -2367,6 +2388,7 @@ extern u32 __ctru_linear_heap_size;
 
 static u32 g_topLive, g_topLiveMost;
 
+// Memory from the linear heap, or NULL when too little would be left there.
 static void* bMallocTop(size_t size, size_t align)
 {
     void* p;
@@ -2380,6 +2402,7 @@ static void* bMallocTop(size_t size, size_t align)
     return p;
 }
 
+// Frees a block if it came from bMallocTop. 0 when it did not.
 static int bFreeTop(void* p)
 {
     u32 a = (u32)(uintptr_t)p;
@@ -2397,6 +2420,7 @@ static void logTopLine(const char* text)
     logLine("race: top block %s", text);
 }
 
+// Logs the flow's steps, with the memory left as each begins.
 static void hookTrace(void* user, const char* line)
 {
     (void)user;
@@ -2434,6 +2458,7 @@ static void hookTrace(void* user, const char* line)
 // which is always the screen the flow has entered -- the originals pass
 // their own hash too.
 
+// Makes a menu item selectable or not.
 static void hookGrayMenuItem(void* user, uint32_t screen, uint32_t item,
                              BScrGrayMode mode)
 {
@@ -2593,6 +2618,7 @@ static int hookAnimObjectType(void* user, uint32_t screen, uint32_t object)
     return o.type;
 }
 
+// Where an object's top left corner is, for the animations.
 static void hookAnimGetTopLeft(void* user, uint32_t screen, uint32_t object,
                                float* x, float* y)
 {
@@ -2841,6 +2867,7 @@ static void hookSongMonitorReset(void* user)
     bsm_reset(&g_songMonitor);
 }
 
+// Runs the song box, and logs each song it shows.
 static void hookSongMonitor(void* user)
 {
     (void)user;
@@ -3093,11 +3120,11 @@ static void hookSetupGrayNamed(void* user, const char* name, uint32_t screen,
     hookGrayMenuItem(user, screen, item, (BScrGrayMode)mode);
 }
 
-// IsJoystickPluggedIn (0x001542f0). Port 0 is the console's own buttons,
-// and there is no second pad to plug in: the mode screens' Players is 1,
-// as on a PS2 with one pad. Local Wireless is the main menu's own row
-// (TASKS 63), and only the host's setup from there has two players
-// (g_setup.wirelessPlayers, lobbySetup).
+// IsJoystickPluggedIn (0x001542f0). Port 0 is the console's own buttons, and
+// there is no second pad to plug in: the mode screens' Players is 1, as on a
+// PS2 with one pad. Local Wireless is the main menu's own row, and only the
+// host's setup from there has two players (g_setup.wirelessPlayers,
+// lobbySetup).
 static int hookSetupJoystickPluggedIn(void* user, int port)
 {
     (void)user;
@@ -3142,8 +3169,8 @@ static void lockDiffers(int place, uint32_t frame)
     lockhash_differs(frame);
 }
 
-// The console's wireless communication off (TASKS 62), or the config's
-// WirelessOff, Azahar's never being.
+// The console's wireless communication off, or the config's WirelessOff,
+// Azahar's never being.
 static int lobbyNetRadioOff(void)
 {
     return ConfigWirelessOff || wireless_radio_off();
@@ -3172,7 +3199,7 @@ static bool g_lockRan;
 static bool g_lockRaced;    // a lockstep frame ran with the coordinator up
 static bool g_lockEnd;      // the frame asked for the end's save (37f)
 static u32  g_lockMenu;     // the flow's presses since the last begin
-static bool g_lockFinished; // WirelessTestFinish's finish made (37f-2)
+static bool g_lockFinished; // WirelessTestFinish's finish made
 static bool g_lockBack;     // back after a restart, no host's record yet
 // A console lost (37g): the places racing at GO, those dropped since
 // (their cars the CPU's), the CPU's notice (its places, when it went up,
@@ -3184,13 +3211,13 @@ static uint8_t  g_lockCpu;
 static uint8_t  g_lockNote;
 static uint32_t g_lockNoteAt;
 static bool     g_lockMuted;
-// A console back (37g-2): a client's last try at finding its host, and
-// whether WirelessTestDropFrame's deafness was made.
+// A console back: a client's last try at finding its host, and whether
+// WirelessTestDropFrame's deafness was made.
 static uint32_t g_lockRejoinAt;
 static bool     g_lockDropped;
-// A console back after a restart (37g-3), well behind the race: its
-// frames undrawn but for its progress every LOCK_CATCH_DRAW_MS, and its
-// sound down until it is in step.
+// A console back after a restart, well behind the race: its frames undrawn
+// but for its progress every LOCK_CATCH_DRAW_MS, and its sound down until it
+// is in step.
 #define LOCK_CATCH_DRAW_MS 250
 static uint32_t g_lockCatchDrawAt;
 static bool     g_lockCatchMuted;
@@ -3215,13 +3242,12 @@ static const LobbyNet kLobbyNet = {
     .setPatience = wireless_set_patience,
 };
 
-// The host's first count of CPU racers (lobby.h, TASKS 37c-2), from the
-// race setup the lobby came from: a Single Race's Opponents row (None or
-// Full Grid for two players; none with the cops, as retail's two race
-// alone) and a knockout's two, retail's for two players. Free Run has no
-// AI racers, and Be A Cop's are TASKS 61's.
-// The lobby's host setting the race up (lobby_on_setup): the setup
-// screens' Players is Local Wireless until the lobby is back.
+// The host's first count of CPU racers (lobby.h), from the race setup the
+// lobby came from: a Single Race's Opponents row (None or Full Grid for two
+// players; none with the cops, as retail's two race alone) and a knockout's
+// two, retail's for two players. Free Run has no AI racers, and Be A Cop has
+// its own setup. The lobby's host setting the race up (lobby_on_setup): the
+// setup screens' Players is Local Wireless until the lobby is back.
 static void lobbySetup(int on)
 {
     g_setup.wirelessPlayers = on;
@@ -3245,6 +3271,7 @@ static void lobbyStarted(const LobbyRace* race)
     netrace_begin(race);
 }
 
+// How many computer cars the chosen game type wants.
 static int lobbyCpuWish(void)
 {
     switch (Fred.GameType) {
@@ -3260,7 +3287,7 @@ static int lobbyCpuWish(void)
     }
 }
 
-// A console back in a race after a restart (37g-3): let in by lockstep.
+// A console back in a race after a restart: let in by lockstep.
 static int netRaceRejoin(int p)
 {
     return netstep_rejoin(p, (uint32_t)osGetTime());
@@ -3307,11 +3334,31 @@ static void netRaceStartLoading(void)
                               : BGF_LOADING_TRACK_COMMON, BGF_NONE);
 }
 
+// Port 1's pad is there only once a wireless race is in lockstep, and the
+// type detection takes 32 readings. Until it was done, a race in progress
+// paused for a missing controller (player_update_non_game_state): a player
+// who skipped the pre-race within those readings paused everyone's race. So
+// they are made here, on a pad at rest, on every console before frame 0.
+// A race before this one can have left the port known on one console and
+// not on another; this leaves it known on all.
+static void lockSettlePort(int port, const uint32_t* rest)
+{
+    Joystick*                   joy  = &JoystickArray[port];
+    int32_t                     type = ((const uint8_t*)rest)[1];
+    static QueuedJoystickEvents q;
+
+    q.NumEvents = 0;
+    for (int i = 0; i < 64 && joy->CurrentType != type; i++)
+        Joystick_GenerateEventsFromScanners(joy, type, rest, rest, &q);
+    if (CurrentJoystickTypes[port] != type)
+        TypeChangedHandler(port, JOY_EVENT_TYPE_CHANGED, (uint8_t)type, NULL);
+}
+
 // GO: the race runs in lockstep from its first frame (netstep.h), every
 // place with a car racing. The pad each console's port 0 last read, its
 // own, was this console's alone: the first frame's edges are read against
-// a pad at rest instead, the same on every console. Port 1 has read
-// nothing on every console.
+// a pad at rest instead, the same on every console, and port 1's pad is
+// made known.
 static void netRaceGoRacing(void)
 {
     const LobbyRace* r = netrace_race();
@@ -3324,9 +3371,12 @@ static void netRaceGoRacing(void)
         if (netrace_driver(p) >= 0) racing |= (uint8_t)(1u << p);
     racing |= (uint8_t)(1u << r->place);
     netstep_start(r->place, r->consoles, r->peer, racing);
+    LockHashDeep = ConfigDebugLog != 0;
     lockhash_start(lobbyLog);
     netstep_rest(&rest);
     joyhid_from_wire(rest.ds2, last);
+    lockSettlePort(1, PadRingData[0][
+        (JoystickRingBufferBottom - 1) & (JOYPAD_RING - 1)].ThePadData);
     g_lockWaiting = false;
     g_lockRan = false;
     g_lockRaced = false;
@@ -3345,10 +3395,10 @@ static void netRaceGoRacing(void)
     trackflow_go_racing();
 }
 
-// The player a wireless race shows on this console (PlayerNetLocal): its
-// own, place 1's player 1 and every other place's player 0, or the other
-// once a knockout has put its own out of the event, which racecoord then
-// never makes (37f-2): this console watches the other's race.
+// The player a wireless race shows on this console (PlayerNetLocal): its own,
+// place 1's player 1 and every other place's player 0, or the other once a
+// knockout has put its own out of the event, which racecoord then never
+// makes: this console watches the other's race.
 static int netShownPlayer(void)
 {
     int               own = netrace_place() == 1 ? 1 : 0;
@@ -3395,8 +3445,8 @@ static void raceTestFinish(void)
         return;
     if (TheRaceParameters.BeACop && pCopManager != NULL) {
         // Be A Cop: each racer arrested as an arrest's pullover ends
-        // (copmanager_end_pullover), and the last arrest wins the race
-        // for the cop with the clock's time left (TASKS 69g).
+        // (copmanager_end_pullover), and the last arrest wins the race for
+        // the cop with the clock's time left.
         for (i = 0; i < r->NumRacingCars; i++) {
             struct RacingCar* rc = r->pRacingCars[i];
             tCarPulloverInfo* pl;
@@ -3567,7 +3617,7 @@ static int hookRaceDemo(void* user)
     return RaceParametersAIDemoMode != 0 || RaceParametersReplayDemoMode != 0;
 }
 
-// A wireless race comes back to the lobby, the link up (TASKS 37f).
+// A wireless race comes back to the lobby, the link up.
 static const char* hookRaceReturn(void* user)
 {
     (void)user;
@@ -3682,6 +3732,7 @@ static void quickRaceStopMovie(void)
     bgf_stop_movie(&g_flow);
 }
 
+// Starts a quick race with the given gearbox.
 static void hookStartQuickRace(void* user, int transmission)
 {
     (void)user;
@@ -3712,9 +3763,9 @@ static void hookSetPolice(void* user, int copsOn)
 
 // ---------------------------------------------------------------- 3DS glue
 
-// The loop the CPU's clock is read by (step 13b-3): CLOCK_LOOPS turns of a
-// subs and a bne, timed by the system tick, which counts 268 MHz at either
-// clock. Only the ratio between two runs means anything.
+// The loop the CPU's clock is read by: CLOCK_LOOPS turns of a subs and a bne,
+// timed by the system tick, which counts 268 MHz at either clock. Only the
+// ratio between two runs means anything.
 #define CLOCK_LOOPS 2000000u
 
 static u32 clockLoopTicks(void)
@@ -3731,12 +3782,11 @@ static double clockTicksMs(u32 ticks)
     return (double)ticks * 1000.0 / SYSCLOCK_ARM11;
 }
 
-// Whether the speedup took (step 13b-3). libctru's osSetSpeedupEnable goes
-// through ptm:sysm, so its opening is logged. On a New 3DS with it, the
-// loop runs as launched, then with the speedup off and back on: the last
-// two's ratio is the clock's, about 3 when the speedup takes, and the
-// first says which the launch gave. The speedup is left on, as
-// initPlatformPerf left it.
+// Whether the speedup took. libctru's osSetSpeedupEnable goes through
+// ptm:sysm, so its opening is logged. On a New 3DS with it, the loop runs as
+// launched, then with the speedup off and back on: the last two's ratio is
+// the clock's, about 3 when the speedup takes, and the first says which the
+// launch gave. The speedup is left on, as initPlatformPerf left it.
 static void logClock(bool isNew3DS)
 {
     Result sysm = ptmSysmInit();
@@ -3744,7 +3794,8 @@ static void logClock(bool isNew3DS)
 
     if (R_SUCCEEDED(sysm)) ptmSysmExit();
     launched = clockLoopTicks();
-    if (!isNew3DS || R_FAILED(sysm)) {
+    // The Old 3DS edition leaves the clock alone on a New 3DS too.
+    if (NFS_O3DS || !isNew3DS || R_FAILED(sysm)) {
         logPrintf("clock: ptm:sysm %08lx; %u loops in %.2f ms as launched\n",
                   (unsigned long)sysm, CLOCK_LOOPS, clockTicksMs(launched));
         return;
@@ -3759,9 +3810,9 @@ static void logClock(bool isNew3DS)
               clockTicksMs(fast), fast ? (double)slow / fast : 0.0);
 }
 
-// What the console gave (step 13b-2): its model, whether it is a New 3DS
-// and so asked for the speedup, the memory type, the grant, the heap and
-// core 1's limit. Then the clock (logClock).
+// What the console gave: its model, whether it is a New 3DS and so asked for
+// the speedup, the memory type, the grant, the heap and core 1's limit. Then
+// the clock (logClock).
 static void logConsole(void)
 {
     static const char* const kModels[] = {
@@ -3781,7 +3832,7 @@ static void logConsole(void)
     logPrintf("console: %s (model %d), %s, speedup %s, memory type %lu, "
               "grant %luKB, heap %luKB, linear %luKB, core 1 limit %lu%%\n",
               model < 6 ? kModels[model] : "unknown", (int)model,
-              isNew3DS ? "New 3DS" : "Old 3DS", isNew3DS ? "asked" : "not asked",
+              isNew3DS ? "New 3DS" : "Old 3DS", isNew3DS && !NFS_O3DS ? "asked" : "not asked",
               (unsigned long)osGetApplicationMemType(),
               (unsigned long)(g_heapInfo.commitMax / 1024),
               (unsigned long)(g_heapInfo.heapGot / 1024),
@@ -3790,14 +3841,17 @@ static void logConsole(void)
     logClock(isNew3DS);
 }
 
+// Asks for the New 3DS's faster clock and a share of core 1.
 static void initPlatformPerf(void)
 {
     bool isNew3DS = false;
     Result n3dsRes = APT_CheckNew3DS(&isNew3DS);
-    if (R_SUCCEEDED(n3dsRes) && isNew3DS) {
+    // Never in the Old 3DS edition: on a New 3DS it runs at an Old one's
+    // 268 MHz, so that it shows there how it runs on one.
+    if (!NFS_O3DS && R_SUCCEEDED(n3dsRes) && isNew3DS) {
         osSetSpeedupEnable(true);
     }
-    APT_SetAppCpuTimeLimit(80);
+    APT_SetAppCpuTimeLimit(CORE1_PERCENT);
 }
 
 // Each bundle with a Flailer chunk is also LoaderFlailerChunk's project,
@@ -4037,6 +4091,7 @@ static void loadGlobalCarInfo(UIBundle* b)
               (int)HighestTrackNumber, (int)NumNisInfos, packs);
 }
 
+// A screen message's name, for the log.
 static const char* messageName(BScreenMessage msg)
 {
     switch (msg) {
@@ -4064,9 +4119,8 @@ static const struct { u32 key; BJoyEvent ev; } kBinds[] = {
     { KEY_DLEFT,  BJOY_SCROLL_LEFT },
     { KEY_DRIGHT, BJOY_SCROLL_RIGHT },
     { KEY_A,      BJOY_MENU_SELECT },
-    // Y is MENU_HELP, retail's Circle (the user, 2026-10-16): flowInput
-    // toggles the HELP panel with it, and no menu does more. Square, which
-    // it was before, is X.
+    // Y is MENU_HELP, retail's Circle: flowInput toggles the HELP panel with
+    // it, and no menu does more. Square is X.
     { KEY_Y,      BJOY_MENU_HELP },
     { KEY_X,      BJOY_MENU_SQUARE },
     // The shoulders, as SCREEN_L1 and SCREEN_R1: JukeBox Music's L turns a
@@ -4076,20 +4130,19 @@ static const struct { u32 key; BJoyEvent ev; } kBinds[] = {
 };
 #define NUM_BINDS ((int)(sizeof(kBinds) / sizeof(kBinds[0])))
 
-// The only console the port ever puts up, and only on the way out. There
-// used to be one on the bottom screen for the whole run; that screen is the
-// blurb panel's now, and the two cannot share it -- consoleInit switches
-// the bottom screen to RGB565 while citro3d presents BGR8 into the same
-// framebuffer, which came out as two half-width copies of the panel under a
-// teal dither. So: no console, the log file takes everything (it is opened
-// "w", so each boot replaces it), and a failure that has to be readable
-// without a card reader gets one on the TOP screen, where nothing else is
-// drawing yet.
+// The only console the port ever puts up, and only on the way out. The bottom
+// screen cannot have one: it is the blurb panel's, and consoleInit switches
+// it to RGB565 while citro3d presents BGR8 into the same framebuffer, which
+// comes out as two half-width copies of the panel under a teal dither. So: no
+// console, the log file takes everything (it is opened "w", so each boot
+// replaces it), and a failure that has to be readable without a card reader
+// gets one on the TOP screen, where nothing else is drawing yet.
 static void fatalConsole(void)
 {
     consoleInit(GFX_TOP, NULL);
 }
 
+// Waits for START after an error on the screen.
 static void waitForExit(void)
 {
     printf("\nPress START to exit.\n");
@@ -4102,9 +4155,8 @@ static void waitForExit(void)
     }
 }
 
-// A data file that is missing or isn't the disc's: the card was made from
-// an extraction gone wrong (a friend's, 2026-10-21, had another file under
-// HUDTEX.BIN's name), and the fix is the README's steps again.
+// A data file that is missing or isn't the disc's: the card was made from an
+// extraction gone wrong, and the fix is the README's steps again.
 static void badDataFile(const char* file)
 {
     char path[GAMEDATA_MAX_PATH];
@@ -4184,17 +4236,16 @@ static UIWrapStyle botStyle(UIRenderer* ui, uint32_t color, float px,
 // ------------------------------------------------------------ car select
 //
 // BCarSelHooks, for bcarsel.c: retail's SelectCarScreen and CarSelector
-// (step 16, SC-1). The selector writes its own objects through flailer.c;
-// these are the rest -- the language table, the car loader, the popups and
-// the flow.
+// (SC-1). The selector writes its own objects through flailer.c; these are
+// the rest -- the language table, the car loader, the popups and the flow.
 
 static BCarSel g_carsel;
 
-// GetTranslatedString's answers, into a ring: one Printf can hold two, and
-// a popup keeps its message while the screen goes on translating. Each
-// holds FE_ENGLISH's longest string (about 360 bytes, an event's
-// description); at 256 the tree's details and the Pre Race Blurb lost the
-// end of the long ones (TASKS 69g).
+// GetTranslatedString's answers, into a ring: one Printf can hold two, and a
+// popup keeps its message while the screen goes on translating. Each holds
+// FE_ENGLISH's longest string (about 360 bytes, an event's description); at
+// 256 the tree's details and the Pre Race Blurb lost the end of the long
+// ones.
 #define CARSEL_RING     8
 #define CARSEL_RING_LEN 512
 
@@ -4281,7 +4332,7 @@ static void hookCarSelChangeToScreen(void* user, const char* name, int push)
     bgf_change_to_screen(&g_flow, name, push);
 }
 
-// A wireless race's car select is the one-player one (TASKS 67).
+// A wireless race's car select is the one-player one.
 static int hookCarSelWirelessRace(void* user)
 {
     (void)user;
@@ -4334,8 +4385,8 @@ static SwkbdCallbackResult nameKeyboardFilter(void* user,
     return SWKBD_CALLBACK_OK;
 }
 
-// The sound held while an applet has the main thread (the user's word,
-// 2026-10-13: it went wild when the keyboard closed). Every ndsp channel
+// The sound held while an applet (the keyboard, say) has the main
+// thread. Every ndsp channel
 // -- bsnd's voices and streams, the jukebox's, the movies' -- that plays
 // is paused, and the master volume is 0. The streams' workers only queue
 // waves, so nothing un-pauses a channel while the main thread waits; their
@@ -4371,6 +4422,7 @@ static bool onEmulator(void)
     return known != 0;
 }
 
+// Brings the sound back after a hold: a short wait, then a fade in.
 static void audioHoldTick(void)
 {
     uint64_t now;
@@ -4397,6 +4449,7 @@ static void audioHoldTick(void)
     ndspSetMasterVol(v);
 }
 
+// Silences the sound while an applet is up, or lets it back.
 static void holdAudio(bool hold)
 {
     if (!gAudioUp) return;
@@ -4419,6 +4472,7 @@ static void holdAudio(bool hold)
     audioHoldTick();
 }
 
+// Asks for a name with the 3DS's own keyboard.
 static int hookNameKeyboard(void* user, const char* hint, char* name,
                             int size)
 {
@@ -4706,15 +4760,15 @@ static void hookCarSelClose(void* user)
 
 // ------------------------------------------------------------ track select
 //
-// BTrackSelHooks, for btracksel.c: retail's SelectTrackScreen (12m-3c).
-// The language table, the speech's fade, the blurb's text and the race's
-// start are car select's.
+// BTrackSelHooks, for btracksel.c: retail's SelectTrackScreen. The language
+// table, the speech's fade, the blurb's text and the race's start are car
+// select's.
 
 static BTrackSel g_tracksel;
 
-// The slideshow's TexturePack (12m-3c-2), retail's: "TrackSelect", its
-// table read from FRONTEND\TSELECT.BIN and its 159 pictures streamed in one
-// at a time (texturestream.h).
+// The slideshow's TexturePack, retail's: "TrackSelect", its table read from
+// FRONTEND\TSELECT.BIN and its 159 pictures streamed in one at a time
+// (texturestream.h).
 static TexturePack* g_trackSelPack;
 
 static void* hookTrackSelPackNew(void* user)
@@ -4801,6 +4855,7 @@ static bool trackSelUpload(TextureInfo* t, C3D_Tex* out)
     return ok;
 }
 
+// Gives the track selector the pictures it is showing, and drops the others.
 static void trackSelSyncPictures(UIRenderer* ui)
 {
     uint32_t shown[2] = { 0, 0 };
@@ -4838,13 +4893,12 @@ static void trackSelSyncPictures(UIRenderer* ui)
     }
 }
 
-// The HUD's gauge faces on the GPU, the port's, the same way. The race loads
-// them out of HUDTEX.BIN by the car and the units (LoadHudTextures): the
-// chase view's dial and its box behind the speed, the bumper view's speedo,
-// tach and shadow. They are in none of the renderer's bundles, so until
-// 2026-12-24 the needle, the red band and the digits drew with no dial. A
-// face goes up when the pack has it loaded and down when the race unloads
-// it. The race asks for five at most.
+// The HUD's gauge faces on the GPU, the same way. The race loads them out of
+// HUDTEX.BIN by the car and the units (LoadHudTextures): the chase view's
+// dial and its box behind the speed, the bumper view's speedo, tach and
+// shadow. They are in none of the renderer's bundles, so without this there
+// is no dial behind the needle. A face goes up when the pack has it loaded
+// and down when the race unloads it. The race asks for five at most.
 #define HUD_PICTURES 8
 
 typedef struct {
@@ -4854,6 +4908,7 @@ typedef struct {
 
 static HudPicture g_hudPictures[HUD_PICTURES];
 
+// Drops the HUD's pictures that are no longer loaded.
 static void hudSyncPictures(UIRenderer* ui)
 {
     int i, k;
@@ -4977,10 +5032,10 @@ static void hookTrackSelHighlightAnimate(void* user, BHighlightAnim* hl)
 
 // ------------------------------------------------------------ the event tree
 //
-// EtvHooks, for eventtreeview.c: retail's tEventTreeView, the career's
-// "View Event Tree" (TASKS 69). The view copies Flailer objects each frame
-// and hands the copies over; they go to the renderer's copy queue, drawn in
-// their layers after the screens' own objects.
+// EtvHooks, for eventtreeview.c: retail's tEventTreeView, the career's "View
+// Event Tree". The view copies Flailer objects each frame and hands the
+// copies over; they go to the renderer's copy queue, drawn in their layers
+// after the screens' own objects.
 
 // The renderer's object for `orig`, moved and scaled as `copy` is.
 static bool etvObject(struct FlailerObjectChunk* orig,
@@ -5056,6 +5111,7 @@ static struct {
     char     text[512];             // tTreeDetails' description
 } g_etvText;
 
+// Keeps a text to draw in a box once the screen is drawn.
 static void hookEtvRenderTextRect(void* user, uint32_t screen,
                                   uint32_t object, uint32_t rect,
                                   const char* text, float scale)
@@ -5203,6 +5259,11 @@ static int hookCarSelHelpActive(void* user)
 
 static EtvHooks g_etvHooks;
 
+// The renderer keeps every picture it has drawn, 7 MB after a walk through
+// the menus, and the Old 3DS edition's race needs the room: the next frame
+// drops them. The New 3DS has room to spare, and keeps them.
+static bool g_uiDropPending;
+
 // BeginGameFlowUnloadingFrontEnd's resource loop: FRONTB goes, and the
 // frontend's view with it, when the next frame begins.
 static void hookUnloadFrontEnd(void* user)
@@ -5210,6 +5271,7 @@ static void hookUnloadFrontEnd(void* user)
     (void)user;
     frontres_unload();
     trackview_free_later(&g_feView);
+    g_uiDropPending = NFS_O3DS;
     logLine("frontres: FRONTB unloaded");
 }
 
@@ -5220,11 +5282,9 @@ static int elInFrontend(void)
     return g_flow.current == BGF_IN_FRONTEND;
 }
 
-// The bring-up overlays that used to be printf'd to the console on the
-// bottom screen. They go to the log now -- and only when the line actually
-// changes, because at the emulator's 140 FPS a line a frame is a megabyte a
-// minute of the same text. One slot per line of the old overlay, so two
-// lines that alternate do not each count as a change of the other.
+// A line for the log, written only when it changes: a line a frame would be a
+// megabyte a minute of the same text. One slot per kind of line, so two lines
+// that alternate do not each count as a change of the other.
 #define DEV_SLOTS 12
 
 // The regions on one of WeatherMan's lists.
@@ -5301,22 +5361,21 @@ static void logTrackView(const char* event)
 
 // ------------------------------------------------------------- the race
 //
-// ReplayManager is retail's (replaymgr.c, TASKS 72f): InitForRace's `new
-// ReplayManager` is its constructor, the TICK at RACING marks the
-// beginning of time, and MainLoop's BeginFrame and EndFrame (raceFrame)
-// capture each frame from there into the log and the snapshots.
-// RACE_IN_PROGRESS's TICK reads the beginning of time through an accessor
-// retail inlines.
+// ReplayManager is retail's (replaymgr.c): InitForRace's `new ReplayManager`
+// is its constructor, the TICK at RACING marks the beginning of time, and
+// MainLoop's BeginFrame and EndFrame (raceFrame) capture each frame from
+// there into the log and the snapshots. RACE_IN_PROGRESS's TICK reads the
+// beginning of time through an accessor retail inlines.
 static int32_t replayGetBeginningOfTime(const ReplayManager* rm)
 {
     return rm->BeginningOfTime;
 }
 
-// RCSTATE_POSTRACE plays the race's highlights behind the end screens
-// (TASKS 72g-1): its ACTIVATE begins them, and its TICK begins the next
-// once WorldLoopCounter reaches the end of the current one. The two words
-// it reads, as do the End Game Menu and the pause menu, through accessors
-// retail inlines (lw 12 and lw 160 of the manager).
+// RCSTATE_POSTRACE plays the race's highlights behind the end screens: its
+// ACTIVATE begins them, and its TICK begins the next once WorldLoopCounter
+// reaches the end of the current one. The two words it reads, as do the End
+// Game Menu and the pause menu, through accessors retail inlines (lw 12 and
+// lw 160 of the manager).
 static int32_t replayMuteHighlights(const ReplayManager* rm)
 {
     return rm->OutOfStepFlag;
@@ -5327,17 +5386,17 @@ static int32_t replayEndCurrentHighlightTime(const ReplayManager* rm)
     return rm->EndCurrentHighlightTime;
 }
 
-// The pause menu's View Replay is there while the manager holds an
-// instant replay (TASKS 72g-3): its count at +140, read inline.
+// The pause menu's View Replay is there while the manager holds an instant
+// replay: its count at +140, read inline.
 static int32_t replayNumInstantReplaySnapshots(const ReplayManager* rm)
 {
     return rm->NumInstantReplaySnapshots;
 }
 
 // ReplayManager::HandleSpecialEvent (0x0013e4a8), a jump to
-// HandlePauseMenuReplaySpecialEvents (pausereplay.c): a pause page's
-// change made as it happens and again in a replay (TASKS 72h-1). The log
-// says which, by the manager's replaying flag.
+// HandlePauseMenuReplaySpecialEvents (pausereplay.c): a pause page's change
+// made as it happens and again in a replay. The log says which, by the
+// manager's replaying flag.
 static void replayHandleSpecialEvent(const ReplaySpecialEventInfo* e)
 {
     int32_t known = pause_menu_replay_special_event(e);
@@ -5362,9 +5421,8 @@ static struct {
 #define DRIFT_SHOWN 8           // the misses logged one by one
 
 // Before the world's step of a disc replay's frame: the frame counted, the
-// first few with the seed and the checksum the step starts from, and a
-// line every 150. "DemoReplayDrift 2" was the step rounding toward zero,
-// as every step has since 2026-10-23 (stepRoundToZero).
+// first few with the seed and the checksum the step starts from, and a line
+// every 150.
 static void demoReplayDriftStep(World* w)
 {
     if (!ConfigDemoReplayDrift || !DemoModeReplayActiveFlag
@@ -5391,15 +5449,14 @@ static void demoReplayDriftStep(World* w)
 }
 
 // The world's step rounds toward zero, as the EE does; libctru starts each
-// thread with the VFP rounding to nearest (and RunFast's DN and FZ, which
-// are the EE's too). Then a sum or product too big for a float is FLT_MAX,
-// as the EE's is, and not an infinity, which the next 0 it meets turns to
-// a NaN: the PS2 has neither (eefpu.h). A divide by zero is an infinity
-// whatever the rounding, and eefpu.h's ee_div stays the answer where the
-// image is seen dividing by zero. 2026-10-22: a player's race froze in
-// the step three times, at a roadblock. The step calls nothing from libm,
-// whose sinf and the rest are written for rounding to nearest. Answers the
-// FPSCR to put back after the step.
+// thread with the VFP rounding to nearest (and RunFast's DN and FZ, which are
+// the EE's too). Then a sum or product too big for a float is FLT_MAX, as the
+// EE's is, and not an infinity, which the next 0 it meets turns to a NaN: the
+// PS2 has neither (eefpu.h). A divide by zero is an infinity whatever the
+// rounding, and eefpu.h's ee_div stays the answer where the image is seen
+// dividing by zero. A NaN in the step can freeze a race. The step calls
+// nothing from libm, whose sinf and the rest are written for rounding to
+// nearest. Answers the FPSCR to put back after the step.
 static uint32_t stepRoundToZero(void)
 {
     uint32_t fpscr;
@@ -5410,10 +5467,10 @@ static uint32_t stepRoundToZero(void)
     return fpscr;
 }
 
-// The port's: a disc replay's checksum miss goes in the log, with its loop
-// and the demo snapshot playing, for 72h-2c's drift. The post goes on as
-// retail's: the demo ends as skipped. With "DemoReplayDrift", the miss is
-// counted and the replay plays on.
+// PORT: a disc replay's checksum miss goes in the log, with its loop and the
+// demo snapshot playing. The post goes on as retail's: the demo ends as
+// skipped. With "DemoReplayDrift", the miss is counted and the replay plays
+// on.
 static void demoReplayPostMessage(struct RaceCoordinator* rc, int32_t msg,
                                   int32_t param)
 {
@@ -5439,9 +5496,9 @@ static void demoReplayPostMessage(struct RaceCoordinator* rc, int32_t msg,
     racecoordinator_post_message(rc, msg, param);
 }
 
-// FrontendDatabase::StartRace's (0x0018549c): with a demo replay active,
-// the race is the replay's, and its file goes until the track's loading
-// loads it again (TASKS 72h-2a).
+// FrontendDatabase::StartRace's (0x0018549c): with a demo replay active, the
+// race is the replay's, and its file goes until the track's loading loads it
+// again.
 static void demoModeReplayStartRace(void)
 {
     if (!DemoModeReplayActiveFlag)
@@ -5453,10 +5510,10 @@ static void demoModeReplayStartRace(void)
               (int)TheRaceParameters.TrackNumber);
 }
 
-// ConsiderStartDemoMode's three (gameflow.c, TASKS 72h-2b): TheDemoModeReplay's
+// ConsiderStartDemoMode's three (gameflow.c): TheDemoModeReplay's
 // ConsiderLaunching and Launch, and StartDemoMode once the flow has stopped
-// the movie. The flow reads the replay's two flags as its own, which the
-// main loop copies in before each pass. With "DemoReplays 0", the default
+// the movie. The flow reads the replay's two flags as its own, which the main
+// loop copies in before each pass. With "DemoReplays 0", the default
 // (configitems.h), there is no replay to launch and the race is the AI's.
 static int hookReplayConsiderLaunching(void* user)
 {
@@ -5486,17 +5543,17 @@ static void demoModeStartRace(FrontendDatabase* f)
     logRaceStart();
 }
 
-// ReplayCheck (configitems.h), the port's own test of the replay (TASKS
-// 72f-2). The race captures as retail's does; this plays two parts of it
-// back and counts what does not come out the same. Round 1 sets the four
-// checksum loops 600 to 900 loops into the capture and, once they are
-// taken, restores the last lap snapshot before them. Round 2 sets them
-// 30 to 120 loops on and then restores the older instant replay, as View
-// Replay will (72g). Each replay runs on to the loop the capture had got
-// to, the world's checksum (log channel 2) checked on every frame and the
-// checksum snapshots verified against the race; capture then goes on.
-// Each round logs the frames that did not match, the snapshot sections
-// that did not verify, the snapshots held, and the slowest BeginFrame.
+// ReplayCheck (configitems.h), the port's own test of the replay. The race
+// captures as retail's does; this plays two parts of it back and counts what
+// does not come out the same. Round 1 sets the four checksum loops 600 to 900
+// loops into the capture and, once they are taken, restores the last lap
+// snapshot before them. Round 2 sets them 30 to 120 loops on and then
+// restores the older instant replay, as View Replay will. Each replay runs on
+// to the loop the capture had got to, the world's checksum (log channel 2)
+// checked on every frame and the checksum snapshots verified against the
+// race; capture then goes on. Each round logs the frames that did not match,
+// the snapshot sections that did not verify, the snapshots held, and the
+// slowest BeginFrame.
 static struct {
     const ReplayManager* rm;   // the race's manager, to start again on a new one
     int32_t  round;            // 1 and 2 the rounds, 3 done
@@ -5522,6 +5579,7 @@ static void replayCheckPostMessage(struct RaceCoordinator* rc, int32_t msg,
     racecoordinator_post_message(rc, msg, param);
 }
 
+// Notes a value that differed in a replay, by its path of sections.
 static void replayCheckBreak(const ReplaySnapshot* s)
 {
     char    path[192];
@@ -5572,6 +5630,7 @@ static void replayCheckFrame(u64 ticks)
         }
 }
 
+// Logs how a replay check went.
 static void replayCheckReport(void)
 {
     ReplayManager*        rm   = pReplayManager;
@@ -5605,6 +5664,7 @@ static void replayCheckReport(void)
     }
 }
 
+// Sets when the four checksum snapshots are taken.
 static void replayCheckSetChecksums(int32_t first, int32_t spacing)
 {
     static const char* const kNames[4] = {
@@ -5622,6 +5682,7 @@ static void replayCheckSetChecksums(int32_t first, int32_t spacing)
             (int)spacing, (int)g_replayCheck.restoreAt);
 }
 
+// Goes back to a snapshot to play the race from there again.
 static void replayCheckRestore(void)
 {
     ReplayManager*  rm = pReplayManager;
@@ -5731,12 +5792,12 @@ static double ticksMs(uint64_t ticks)
 // bake or an upload mid-race is a hitch. The Begin of loading renamed the
 // file for hot chunking, so it goes by its .BUN name.
 //
-// Until then the race's frames draw nothing (raceHoldsLoadingScreen), so
-// the Loading screen stays up through the attach's seconds and the first
-// frame shown is the fly-by under the Starting Grid, as retail's is
-// (TASKS 41). The streams are read in place first, for up to two seconds:
-// a read is made whole in the service and its callback runs in the next,
-// so the frames' wait is only for a stream that takes longer.
+// Until then the race's frames draw nothing (raceHoldsLoadingScreen), so the
+// Loading screen stays up through the attach's seconds and the first frame
+// shown is the fly-by under the Starting Grid, as retail's is. The streams
+// are read in place first, for up to two seconds: a read is made whole in the
+// service and its callback runs in the next, so the frames' wait is only for
+// a stream that takes longer.
 static bool raceAttachGaveUp;
 
 // The GPU done with the frame C3D_FrameEnd sent, so what that frame reads
@@ -5754,14 +5815,13 @@ static void waitRenderingDone(void)
         logLine("race: the GPU not done in 0.5 s at the track's unload");
 }
 
-// gTrackFlowViewUnloadFn: the race's view lets go as the Begin of
-// unloading the track starts, before the track's files go
-// (trackflow.h). The loop's check for a race gone came after the flow's
-// pass, and Next Race's unload goes on to the next race's load in that
-// same pass: the view kept its meshes and textures (about 49 MB of the
-// linear heap) and its heap through the next load, still pointing into
-// the freed bundle, and TRACKB's 9 MB found no room left whole (TASKS
-// 37f-2). The last frame drawn may still be on the GPU.
+// gTrackFlowViewUnloadFn: the race's view lets go as the Begin of unloading
+// the track starts, before the track's files go (trackflow.h). The loop's
+// check for a race gone came after the flow's pass, and Next Race's unload
+// goes on to the next race's load in that same pass: the view kept its meshes
+// and textures (about 49 MB of the linear heap) and its heap through the next
+// load, still pointing into the freed bundle, and TRACKB's 9 MB found no room
+// left whole. The last frame drawn may still be on the GPU.
 static void raceDetachTrack(void)
 {
     struct mallinfo mi;
@@ -5776,6 +5836,7 @@ static void raceDetachTrack(void)
     logHeapMap();
 }
 
+// Gets the track ready to draw, once its files have streamed in.
 static bool raceAttachTrack(void)
 {
     static int    waits;
@@ -5812,6 +5873,12 @@ static bool raceAttachTrack(void)
         return false;
     }
     logTrackView("attached to");
+    if (NFS_O3DS) {
+        logLine("race: the track's own textures come to %lu KB: %s",
+                (unsigned long)g_track.worldTexKB,
+                g_track.tightWorld ? "the large ones at a quarter"
+                                   : "at half");
+    }
     logLine("race: the top's blocks in the linear heap: %lu KB live, %lu KB "
             "the most", (unsigned long)g_topLive / 1024,
             (unsigned long)g_topLiveMost / 1024);
@@ -5874,10 +5941,9 @@ static bool raceHoldsLoadingScreen(void)
 
 // Where the race is, once a second: the coordinator's state, the race's
 // stage, the world's clock, player 1's car and the view's camera; and a
-// camera zone's start and end as they come, as the jump cam's last a
-// second or two.
-// The helicopter's munitions (12k-6): those in flight, the most at once,
-// and the explosions still playing.
+// camera zone's start and end as they come, as the jump cam's last a second
+// or two. The helicopter's munitions: those in flight, the most at once, and
+// the explosions still playing.
 static void logMunitions(const struct Chopper* h)
 {
     const bNode* e;
@@ -6016,6 +6082,7 @@ static void worldStepNote(char* buf, size_t size)
     }
 }
 
+// Logs the race's state: the player, the cars and the frame's cost.
 static void logRaceState(void)
 {
     static int32_t next;
@@ -6099,9 +6166,8 @@ static void logRaceState(void)
         {
             const CollisionBody* b;
             int bodies = 0, dynamic = 0;
-            // Track polygons' bodies, those no witness holds, and bodies
-            // out of the list's order by BBoxMax.x (the 2026-12-24 crash:
-            // 14 of the second kind outlived their race).
+            // Track polygons' bodies, those no witness holds, and bodies out
+            // of the list's order by BBoxMax.x: either is a fault.
             int polygons = 0, alone = 0, unsorted = 0;
             const CollisionBody* first = NULL;
 
@@ -6247,9 +6313,9 @@ static void logRaceState(void)
             (double)g_track.sunAt[0], (double)g_track.sunAt[1],
             g_track.sunAlpha, g_track.sunRectX, g_track.sunRectY,
             g_track.sunRects, g_track.sunSky);
-    // Step 13b-1's measure: against the wall clock, the real and world
-    // clocks should keep pace, and the frames drawn and the blanks give
-    // the frame rate and the blanks a frame.
+    // A measure of the clocks: against the wall clock, the real and world
+    // clocks should keep pace, and the frames drawn and the blanks give the
+    // frame rate and the blanks a frame.
     logLine("race: clock wall %.3f s, real %.3f s, world %.3f s; step "
             "%.4f; %ld blanks, %lu frames drawn",
             (double)svcGetSystemTick() / SYSCLOCK_ARM11,
@@ -6335,9 +6401,8 @@ static void logRaceState(void)
                 (int)pCopManager->bChopperBusy);
         logMunitions(h);
         if (p != NULL && p->MyCar != NULL) {
-            // Player 0's pullover NIS (12l-2): playing or not, which NIS
-            // and camera, when it ends, the next of each kind, and the
-            // tickets so far.
+            // Player 0's pullover NIS: playing or not, which NIS and camera,
+            // when it ends, the next of each kind, and the tickets so far.
             const NisManager* nm = p->pNisManager;
 
             logLine("race: player NIS %s, playing %d nis %d cam %d end %ld, "
@@ -6564,6 +6629,7 @@ static int32_t eggIsOn(int32_t n)
     return eastereggs_egg_on(&TheEasterEggs, n);
 }
 
+// Keeps the helicopter attacking when the config asks for it.
 static void forceChopperTick(float dt)
 {
     static const struct Chopper* last;
@@ -6574,8 +6640,8 @@ static void forceChopperTick(float dt)
 
     if (!forceChopperOn() || pCurrentWorld == NULL) return;
     h = pCurrentWorld->Helicopter;
-    // The replay's snapshots clear an idle helicopter, its word at 960
-    // too (copsnap.c, TASKS 72e-1), so the follow is set again.
+    // The replay's snapshots clear an idle helicopter, its word at 960 too
+    // (copsnap.c), so the follow is set again.
     if (h != NULL) h->New960 = 1;
     if (ConfigForceChopper >= 6) return;
     if (h == NULL || h->CurrentCar == NULL) return;
@@ -6598,6 +6664,7 @@ static void forceChopperTick(float dt)
         logLine("race: ForceChopper bombing run %d", (int)type);
 }
 
+// One frame of a race: its messages, the world, the cameras and the sound.
 static void raceFrame(void)
 {
     RaceCoordinator* rc = pRaceCoordinator;
@@ -6668,6 +6735,7 @@ static void raceFrame(void)
                 forceChopperTick(step);
                 fpscr = stepRoundToZero();
                 demoReplayDriftStep(w);
+                lockhash_begins(w);
                 world_do_timestep(w, step);
                 __asm__ volatile("vmsr fpscr, %0" : : "r"(fpscr) : "memory");
                 logFallStep(w);
@@ -6680,11 +6748,11 @@ static void raceFrame(void)
     frameMark("race: the cameras");
 
     // MenuSystemTick is bgf_frame's. ReplayScreen::Update runs on the race
-    // coordinator's screen, which the instant replay's state makes (72g-3).
+    // coordinator's screen, which the instant replay's state makes.
     // UpdateCameraCoordinators (0x00199bd0) takes the real step
     // (RealTimeElapsed, retail's gp-19596), as MainLoop gives it.
-    // sound::Update runs at the top of the frame, and UpdatePortRumblers
-    // has no rumble to drive.
+    // sound::Update runs at the top of the frame, and UpdatePortRumblers has
+    // no rumble to drive.
     update_players_non_game_state();
     if (pRaceCoordinator != NULL && pRaceCoordinator->pReplayScreen != NULL)
         replayscreen_update(pRaceCoordinator->pReplayScreen);
@@ -6742,23 +6810,22 @@ static void lockPauseHandOver(uint8_t live)
             (unsigned long)netstep_frame(), from, to);
 }
 
-// Well behind the race's last record: a console back after a restart,
-// running the race from GO on the host's records (37g-3). It is from its
-// GO, before its first record says how far behind: it shows none of the
-// race's start (the grid, the fly-by, the countdown), and is straight
-// back in the race once it has caught up. The first NETSTEP_DELAY records
-// are its own, made at GO, and say nothing of the host's.
+// Well behind the race's last record: a console back after a restart, running
+// the race from GO on the host's records. It is from its GO, before its first
+// record says how far behind: it shows none of the race's start (the grid,
+// the fly-by, the countdown), and is straight back in the race once it has
+// caught up. The first NETSTEP_DELAY records are its own, made at GO, and say
+// nothing of the host's.
 static bool lockCatchingUp(void)
 {
     return g_lockBack || netstep_behind() > NETSTEP_BEHIND;
 }
 
-// The cars of the places dropped from the record (37g: a console lost past
-// its hold, or gone) go to the CPU on the frame of the first record without
-// them, before its world step: the same frame on every console. A car not
-// made yet, or not yet a player's, is tried again each frame. A cop's car
-// waits for TASKS 61. The CPU's notice is shown a few seconds, but not by a
-// console catching up: that is the race's past.
+// The cars of the places dropped from the record (a console lost past its
+// hold, or gone) go to the CPU on the frame of the first record without them,
+// before its world step: the same frame on every console. A car not made yet,
+// or not yet a player's, is tried again each frame. The CPU's notice is shown
+// a few seconds, but not by a console catching up: that is the race's past.
 static void lockHandOver(void)
 {
     const NetStepFrame* r = netstep_current();
@@ -6793,11 +6860,10 @@ static void lockHandOver(void)
     }
 }
 
-// A console lost (37g-2). The host lets it back into its place while the
-// race holds for it: the place whose peer it is, among those held for
-// now. A client that lost its host looks for it again each
-// LOCK_REJOIN_MS while it holds for it (the scan blocks the loop, the race
-// held already).
+// A console lost. The host lets it back into its place while the race holds
+// for it: the place whose peer it is, among those held for now. A client that
+// lost its host looks for it again each LOCK_REJOIN_MS while it holds for it
+// (the scan blocks the loop, the race held already).
 static int lockRejoinOk(int peer)
 {
     const LobbyRace* r = netrace_race();
@@ -6808,6 +6874,7 @@ static int lockRejoinOk(int peer)
     return 0;
 }
 
+// Lets a lost console back into a wireless race, or asks to be let back.
 static void lockRejoin(uint32_t now)
 {
     uint8_t held = netstep_held(now, NULL);
@@ -6868,10 +6935,10 @@ static void lockHoldMute(bool held)
     g_lockMuted = held;
 }
 
-// A console catching up (37g-3) runs the race's past fast: its sound the
-// game's as ever, under the master volume, down until it is in step and
-// then faded in as after an applet. The game's own mute is the past's to
-// change (a pause in it), so it is left alone.
+// A console catching up runs the race's past fast: its sound the game's as
+// ever, under the master volume, down until it is in step and then faded in
+// as after an applet. The game's own mute is the past's to change (a pause in
+// it), so it is left alone.
 static void lockCatchUpMute(bool on)
 {
     if (on == g_lockCatchMuted) return;
@@ -6898,6 +6965,7 @@ static void lockCatchUpMute(bool on)
 // asks again on the next. 1 when the frame runs.
 #define LOCK_SPIN_MS 8
 
+// One frame of a wireless race: this pad sent, and everyone's waited for.
 static bool lockFrame(uint32_t* ticker)
 {
     const NetStepFrame* r;
@@ -6934,8 +7002,8 @@ static bool lockFrame(uint32_t* ticker)
 }
 
 // The record's presses for the flow, each place's on its port: the two
-// players' (a third place's on, 37d-2). Each frame's presses are logged
-// with the screen they reach, as every console hears them.
+// players' (a third place's on). Each frame's presses are logged with the
+// screen they reach, as every console hears them.
 static int lockFlowInput(void)
 {
     const NetStepFrame* r = netstep_current();
@@ -6953,6 +7021,7 @@ static int lockFlowInput(void)
     return redraw;
 }
 
+// A log line for a viewer, written only when it changed.
 static void devLog(int slot, const char* fmt, ...)
 {
     static char last[DEV_SLOTS][192];
@@ -6996,12 +7065,11 @@ static const char kPlainScreenNote[] =
     "This screen is not available yet. Press \x87 to go back.";
 
 // While View Replay plays (the pause menu's or the End Game Menu's), the
-// panel says how to leave it: START is the replay's SKIP (scannertab.c's
-// 92), which goes back to the menu it came from, and retail marks it on
-// the bar with an eject symbol alone (the user's of 2026-10-19). The HUD
-// is down in a replay (playerhud.c), so the panel takes the whole bottom
-// screen. 0x80 is START's glyph and 0x89 Circle's, Y in the replay's
-// scanners layout (helpglyph.h).
+// panel says how to leave it: START is the replay's SKIP (scannertab.c's 92),
+// which goes back to the menu it came from, and retail marks it on the bar
+// with an eject symbol alone. The HUD is down in a replay (playerhud.c), so
+// the panel takes the whole bottom screen. 0x80 is START's glyph and 0x89
+// Circle's, Y in the replay's scanners layout (helpglyph.h).
 static const char kReplayNote[] =
     "Press START to leave the replay and go back to the menu.";
 static const char kReplayHint[] = "\x80 Back to menu    \x89 Help";
@@ -7040,6 +7108,7 @@ static void liveBlurb(Boot* b, char* out, size_t cap)
     out[len] = '\0';
 }
 
+// Fades the bottom screen's text from one to the next.
 static void updateBlurb(Boot* b, float dt)
 {
     char live[BLURB_MAX];
@@ -7058,14 +7127,13 @@ static void updateBlurb(Boot* b, float dt)
     }
 }
 
-// The bottom screen (TASKS 70, the user's of 2026-10-16). With nothing to
-// say it is the game's logo, centred on black. With a line it is the
-// frontend's popup (FRONTB's POPUP): the title plate, the red rule under
-// it, the grey panel fading to the right and the light rule closing it,
-// the line in the popup's italic. The buttons' help is under it, in the
-// main menu's "Help" font, and the logo beside it, small, where the main
-// menu has its own. The art is the disc's. A texture that is not loaded
-// is left out, and FONT_A stands in for a font that is not.
+// The bottom screen. With nothing to say it is the game's logo, centred on
+// black. With a line it is the frontend's popup (FRONTB's POPUP): the title
+// plate, the red rule under it, the grey panel fading to the right and the
+// light rule closing it, the line in the popup's italic. The buttons' help is
+// under it, in the main menu's "Help" font, and the logo beside it, small,
+// where the main menu has its own. The art is the disc's. A texture that is
+// not loaded is left out, and FONT_A stands in for a font that is not.
 #define BOT_TEX_PLATE  0xc5a905afu   // the title plate, 512 x 24
 #define BOT_TEX_RULE   0x9d8cef61u   // 8 x 8, the red in its middle rows
 #define BOT_TEX_LINE   0xe5f201a7u   // the light rule
@@ -7098,10 +7166,10 @@ static UIWrapStyle botFontStyle(UIRenderer* ui, uint32_t font,
     return f;
 }
 
-// The middle of NFS_LOGO_ALPHA's lettering, as a fraction of the texture:
-// its bright pixels run x 54..273 and y 10..74 of the 296 x 80. The faint
-// streaks run on to x 8 on the left only, so the texture's own middle
-// reads as right of centre (the user's 3DS, 2026-10-16).
+// The middle of NFS_LOGO_ALPHA's lettering, as a fraction of the texture: its
+// bright pixels run x 54..273 and y 10..74 of the 296 x 80. The faint streaks
+// run on to x 8 on the left only, so the texture's own middle reads as right
+// of centre.
 #define BOT_LOGO_MID_X (163.5f / 296.0f)
 #define BOT_LOGO_MID_Y (42.0f / 80.0f)
 
@@ -7195,16 +7263,17 @@ static void drawBotPanel(UIRenderer* ui, const char* title, const char* body,
     drawBotDialog(ui, title, body, alpha, 1.0f, hint);
 }
 
-// Over a wireless race held for a lost console (37g), a box across the top
-// screen: whose link was lost and the time left. Past the hold, for a few
-// seconds, whose car the CPU drives now. For a console back after a
-// restart (37g-3), loading or catching up, that it is coming back and how
-// far; on that console, how far it has caught up. The port's own, in the
-// panel's colours: retail had no link to lose.
+// Over a wireless race held for a lost console, a box across the top screen:
+// whose link was lost and the time left. Past the hold, for a few seconds,
+// whose car the CPU drives now. For a console back after a restart, loading
+// or catching up, that it is coming back and how far; on that console, how
+// far it has caught up. The port's own, in the panel's colours: retail had no
+// link to lose.
 #define HELD_BOX_X   24.0f
 #define HELD_BOX_PAD 10.0f
 #define HELD_BACK    RGBA8(0x0b, 0x0d, 0x12, 0xe0)
 
+// Shows who a wireless race is waiting for, and for how long.
 static void drawLockHeld(UIRenderer* ui)
 {
     char        text[320];
@@ -7244,8 +7313,8 @@ static void drawLockHeld(UIRenderer* ui)
                           y + HELD_BOX_PAD, textW, 1.0f);
 }
 
-// A console catching up (37g-3), a few times a second: its progress over
-// a black top screen, the race's past not worth the drawing.
+// A console catching up, a few times a second: its progress over a black top
+// screen, the race's past not worth the drawing.
 static void lockCatchUpDraw(UIRenderer* ui)
 {
     uint32_t now = (uint32_t)osGetTime();
@@ -7492,11 +7561,10 @@ static BAnim* pauseMenuAnim(void)
 //
 // endgame.c's seams, and the FED's two that TheRaceHasFinished asks.
 
-// SetAutosaveCompletionCallback (0x00247d98): what comes after the save,
-// once the Autosave screen is done -- or now, with none up. A wireless
-// race leaves lockstep after this frame, the same one on every console:
-// each saves its own player's progress on its own card, its own pad
-// answering (TASKS 37f).
+// SetAutosaveCompletionCallback (0x00247d98): what comes after the save, once
+// the Autosave screen is done -- or now, with none up. A wireless race leaves
+// lockstep after this frame, the same one on every console: each saves its
+// own player's progress on its own card, its own pad answering.
 static void endGameAutosaveNow(void (*cb)(void))
 {
     if (netstep_on()) g_lockEnd = true;
@@ -7516,8 +7584,8 @@ static int32_t fedIsMultiTrack(void)
 // ------------------------------------------------------- the race event
 //
 // RaceEvent.obj (raceevent.c) on TheRaceEvent, for the files that call it
-// through seams. Until EventTree::SetRace (RE-6c) copies an event in,
-// TheRaceEvent is zeroed and its state NULL, which reads as zeros.
+// through seams. Until EventTree::SetRace copies an event in, TheRaceEvent is
+// zeroed and its state NULL, which reads as zeros.
 
 static int32_t raceEventGetStatus(void)
 {
@@ -7703,10 +7771,10 @@ static const uint8_t* raceEventGetTournamentState(void)
     return raceevent_get_tournament_state(&TheRaceEvent);
 }
 
-// FrontendDatabase::SetupNextRace (0x00184270): RaceEvent::SetupNextRace
-// when the game uses the race event. That puts the frontend's first
-// player's settings in the race's; a wireless race's are the host's on
-// every console (netrace.c's take), and stay as raced (37f-2).
+// FrontendDatabase::SetupNextRace (0x00184270): RaceEvent::SetupNextRace when
+// the game uses the race event. That puts the frontend's first player's
+// settings in the race's; a wireless race's are the host's on every console
+// (netrace.c's take), and stay as raced.
 static void fedSetupNextRace(void)
 {
     cPlayerSettings keep = TheRaceParameters.PlayerSettings[0];
@@ -8106,6 +8174,7 @@ static void logWorldStep(void)
     clearWorldStep();
 }
 
+// Starts everything, runs the game's loop, and shuts it all down.
 int main(int argc, char** argv)
 {
     (void)argc; (void)argv;
@@ -8126,12 +8195,11 @@ int main(int argc, char** argv)
     // "CoreSample 1" only (coresample.h).
     if (ConfigCoreSample)
         coresample_start(logLine);
-    // exit() frees the heap, and the stacks of the threads that made it
-    // with it, before it ends the process: a watcher that woke in between
-    // pushed onto unmapped memory, Luma's data abort on closing from HOME
-    // or powering off (crash_dump_00000002 and 3, 2026-10-12). atexit runs
-    // last first: the sampler, the guard, the watchdog, then the log's
-    // writer above.
+    // exit() frees the heap, and the stacks of the threads that made it with
+    // it, before it ends the process: a watcher that woke in between pushed
+    // onto unmapped memory, Luma's data abort on closing from HOME or
+    // powering off (crash_dump_00000002 and 3). atexit runs last first: the
+    // sampler, the guard, the watchdog, then the log's writer above.
     atexit(hangwatch_stop);
     atexit(threadguard_stop);
     atexit(coresample_stop);
@@ -8210,17 +8278,17 @@ int main(int argc, char** argv)
     gBaseCarSoundStartHonkHornFn = basecarsound_start_honk_horn;
     gBaseCarSoundStopHonkHornFn = basecarsound_stop_honk_horn;
     gBaseCarSoundIsHonkingFn = basecarsound_is_honking;
-    // RealDriver's Player calls (TASKS 73): until these, the reset button
-    // did nothing and an automatic box's shift buttons went nowhere.
-    // Retail's NitroAvailable asks about the NIS, and its horn ends in
-    // Easter egg 5's chopper attack.
+    // RealDriver's Player calls: until these, the reset button did nothing
+    // and an automatic box's shift buttons went nowhere. Retail's
+    // NitroAvailable asks about the NIS, and its horn ends in Easter egg 5's
+    // chopper attack.
     gPlayerRerouteJoyEventFn = player_reroute_joy_event;
     gPlayerIsAllowedToResetFn = player_is_allowed_to_reset;
     gPlayerSelectedResetFn = player_selected_reset;
     gPlayerIsNisPlayingFn = player_is_nis_playing;
     gChopperHonkAttackFn = chopper_honk_attack;
     // Retail's VClip restarts a walk from vertices World::Random draws on
-    // pCurrentWorld (TASKS 73).
+    // pCurrentWorld.
     gVClipWorldRandomFn = vclipWorldRandom;
     // Their engines (14-4), which BaseCarSound's constructors make.
     gCreatePlayerEngineFn = enginesound_create_player;
@@ -8240,17 +8308,17 @@ int main(int argc, char** argv)
     // The chopper's rotor (14-7), which Chopper's constructor makes.
     gCreateChopperSoundFn = choppersound_create;
 
-    // Car::SetControlMode reaches the controllers task 26 brings through
-    // seams; a NULL one is a class not ported yet, and the arm aborts.
+    // Car::SetControlMode reaches the controllers through seams; a NULL one
+    // is a class not ported, and the arm aborts.
     gRealControllerCtorFn = realcontroller_construct;
     gAIDriverCtorFn = aidriver_construct;
     gTrafficDriverCtorFn = trafficdriver_construct;
 
-    // BELT_MOVEMENT's mover, its SetBelt for AICarController::Think and
-    // its slope for CalculateMaxAcceleration (11e-6).
+    // BELT_MOVEMENT's mover, its SetBelt for AICarController::Think and its
+    // slope for CalculateMaxAcceleration.
     beltmover_install_seams();
 
-    // TRAFFIC_MOVEMENT's mover (11h-1).
+    // TRAFFIC_MOVEMENT's mover.
     trafficcar_install_seams();
 
     // COP_MOVEMENT's mover (12c), which a cop car rides away from the
@@ -8258,40 +8326,39 @@ int main(int argc, char** argv)
     copmover_install_seams();
     copdriver_install_seams();
 
-    // The camera coordinators (11g-2c-1): BeginCountdownCameras builds a
+    // The camera coordinators: BeginCountdownCameras builds a
     // CountdownCameraCoordinator, and Player's and the race coordinator's
-    // deletes, enables and disables go through the coordinators' own.
-    // The countdown finds no COUNTDOWN_n camera on the retail disc, so it
-    // builds no BumperCameraMover and the car's drive camera shows the
-    // 3-2-1, as retail's does.
+    // deletes, enables and disables go through the coordinators' own. The
+    // countdown finds no COUNTDOWN_n camera on the retail disc, so it builds
+    // no BumperCameraMover and the car's drive camera shows the 3-2-1, as
+    // retail's does.
     gCountdownCameraCoordinatorFn = countdown_camera_coordinator_construct;
     gCameraCoordinatorDeleteFn = camera_coordinator_delete;
     gCameraCoordinatorEnableFn = camera_coordinator_enable;
     gCameraCoordinatorDisableFn = camera_coordinator_disable;
-    // The fly-by coordinator's TrackFlyCameraMover (11g-2c-2a), and the
-    // coordinator itself (11g-2c-2b): CAMERA_FLYBY builds it on view 1
-    // and waits on it, which with the track's fly-bys loaded is until the
-    // Starting Grid's select posts RC_SKIP.
+    // The fly-by coordinator's TrackFlyCameraMover, and the coordinator
+    // itself: CAMERA_FLYBY builds it on view 1 and waits on it, which with
+    // the track's fly-bys loaded is until the Starting Grid's select posts
+    // RC_SKIP.
     gTrackFlyCameraMoverFn = track_fly_mover_new;
     gTrackFlyCameraMoverIsFinishedFn = track_fly_mover_is_finished;
     gFlyByCameraCoordinatorCtorFn = flyby_camera_coordinator_construct;
     gFlyByCameraIsFinishedFn = flyby_camera_coordinator_is_finished;
-    // The pre-race coordinator (11g-2c-2c): PRERACE builds it on view 1
-    // once the grid is gone and waits on it, flying INGAMEB's four
-    // pre-race cameras round the cars it picked, each on a
-    // BumperCameraMover (11g-2c-2c-2) until both its splines run out. The
-    // countdown's COUNTDOWN_n cameras would use the same mover. Each car
-    // it picks gets one of its driver's two waves (TASKS 83, below).
+    // The pre-race coordinator: PRERACE builds it on view 1 once the grid is
+    // gone and waits on it, flying INGAMEB's four pre-race cameras round the
+    // cars it picked, each on a BumperCameraMover until both its splines run
+    // out. The countdown's COUNTDOWN_n cameras would use the same mover. Each
+    // car it picks gets one of its driver's two waves (below).
     gPreRaceCameraCoordinatorCtorFn = prerace_camera_coordinator_construct;
     gPreRaceCameraIsFinishedFn = prerace_camera_coordinator_is_finished;
     gBumperCameraMoverFn = bumper_camera_mover_construct;
     gBumperCameraMoverIsFinishedFn = bumper_camera_mover_is_finished_fn;
-    // The drivers in the cars (TASKS 83): retail's AnimatedDriver.obj and
-    // eAnimation.obj (animdriver.c, eanim.c), with the bundles' 0x80034008
-    // animations in loader slot 12. CarRenderInfo gives every car but
-    // traffic one; the gears, reversing, the collisions, the look back,
-    // the replays and the pre-race cameras animate it, and trackview.c's
-    // render_model_bones skins the posed bones.
+    // The drivers in the cars: retail's AnimatedDriver.obj and eAnimation.obj
+    // (animdriver.c, eanim.c), with the bundles' 0x80034008 animations in
+    // loader slot 12. CarRenderInfo gives every car but traffic one; the
+    // gears, reversing, the collisions, the look back, the replays and the
+    // pre-race cameras animate it, and trackview.c's render_model_bones skins
+    // the posed bones.
     gCarAssignAnimatedDriverFn = car_assign_animated_driver;
     gCarUnAssignAnimatedDriverFn = car_unassign_animated_driver;
     gInitAnimatedDriverFn = InitAnimatedDriver;
@@ -8311,10 +8378,10 @@ int main(int argc, char** argv)
     gAnimatedDriverCancelAllAnimationsFn = animdriver_cancel_all;
     gAnimatedDriverBeginAPreRaceAnimationFn =
         animdriver_begin_a_pre_race_animation;
-    // The demo coordinator (RE-4): the race-over states and a finished
-    // player's camera show the car through the track's highlight cameras
-    // where one holds it, on TrackCar, Bumper or TrackFly movers, and on
-    // a DriveCameraMover at a random POV between them.
+    // The demo coordinator: the race-over states and a finished player's
+    // camera show the car through the track's highlight cameras where one
+    // holds it, on TrackCar, Bumper or TrackFly movers, and on a
+    // DriveCameraMover at a random POV between them.
     gDemoCameraCoordinatorCtorFn = demo_camera_coordinator_construct;
     gPlayerBeginDemoCamerasFn = player_begin_demo_cameras;
     gTrackCarCameraMoverFn = track_car_mover_new;
@@ -8324,10 +8391,9 @@ int main(int argc, char** argv)
     // trackview_draw_mirror draws the view into it.
     gPlayerSetRearViewMirrorCameraMoverFn =
         player_set_rear_view_mirror_camera_mover;
-    // The screens over the fly-by (11g-2c-2b, startrace.c): CAMERA_FLYBY's
-    // ACTIVATE and UNACTIVATE put them up and take them down through the
-    // flow's ChangeToScreen, which the pause's "Pause Menu" also goes
-    // through.
+    // The screens over the fly-by (startrace.c): CAMERA_FLYBY's ACTIVATE and
+    // UNACTIVATE put them up and take them down through the flow's
+    // ChangeToScreen, which the pause's "Pause Menu" also goes through.
     gEnableStartRaceScreensFn = enable_start_race_screens;
     gDisableStartRaceScreensFn = disable_start_race_screens;
     gChangeToScreenFn = flowChangeToScreen;
@@ -8351,12 +8417,11 @@ int main(int argc, char** argv)
     gPauseMenuAnimFn = pauseMenuAnim;
     // Display's HUD row and the HUD hotkey (Player::CycleHud).
     gPlayerCycleHudFn = player_cycle_hud;
-    // The end of the race (endgame.c): TheRaceHasFinished makes the
-    // screens' list, POSTRACE puts them up and takes them down, and the
-    // End Game Menu's popups and bloom are the pause menu's. Its OK posts
-    // RESTART_RACE, NEXT_RACE or QUIT_RACE to POSTRACE, which goes on
-    // through RCSTATE_NONE. The race event's calls are bound below; the
-    // events the race opened (0x001f7458) stay NULL until RE-6c.
+    // The end of the race (endgame.c): TheRaceHasFinished makes the screens'
+    // list, POSTRACE puts them up and takes them down, and the End Game
+    // Menu's popups and bloom are the pause menu's. Its OK posts
+    // RESTART_RACE, NEXT_RACE or QUIT_RACE to POSTRACE, which goes on through
+    // RCSTATE_NONE. The race event's calls are bound below.
     gEndGameScreensCtorFn = endgame_screens_construct;
     gEndGameScreensDestroyFn = endgame_screens_destroy;
     gEndGameScreensResumeFn = endgame_screens_resume;
@@ -8385,9 +8450,8 @@ int main(int argc, char** argv)
         best_lap_times_construct;
     gEndGameScreenCtorFns[END_GAME_CLASS_BEST_TOTAL_TIMES] =
         best_total_times_construct;
-    // The career's screens (endevent.c, RE-6d): Tourney Standings, the
-    // event's Reward menu, Events Unlocked and the two You're The Cop
-    // results.
+    // The career's screens (endevent.c): Tourney Standings, the event's
+    // Reward menu, Events Unlocked and the two You're The Cop results.
     gEndGameScreenCtorFns[END_GAME_CLASS_TOURNEY_STANDINGS] =
         tourney_standings_construct;
     gEndGameScreenCtorFns[END_GAME_CLASS_REWARD_MENU] =
@@ -8414,14 +8478,14 @@ int main(int argc, char** argv)
     gIsCarUnlockedFn = nfs_is_car_unlocked;
     gIsCarAnEventRewardFn = is_car_an_event_reward;
     gEventTreeIsCarUnlockedFn = event_tree_is_car_unlocked_any;
-    // The race event (raceevent.c, RE-6b) on TheRaceEvent: StartRace's and
+    // The race event (raceevent.c) on TheRaceEvent: StartRace's and
     // SetupCarsForRace's reads, each finish recorded, the results posted,
     // saved and cycled, the End Game Menu's tests, the rewards, the grid's
     // race count and points, and NEXT_RACE's SetupNextRace. EventTrack's
-    // SetRace (eventrace.c, RE-6c) puts the event's track for the race
-    // into the race parameters. FrontendDatabase's event calls (fredevent.c,
-    // RE-6c-2): the challenge knockout's fake event, the tree's event word
-    // and opponents, the multi-track event's car, and the events opened.
+    // SetRace (eventrace.c) puts the event's track for the race into the race
+    // parameters. FrontendDatabase's event calls (fredevent.c): the challenge
+    // knockout's fake event, the tree's event word and opponents, the
+    // multi-track event's car, and the events opened.
     gRaceEventGetStatusFn = raceEventGetStatus;
     gRaceEventResetStateFn = raceEventResetState;
     gRaceEventGetRaceIndexFn = raceEventGetRaceIndex;
@@ -8464,18 +8528,18 @@ int main(int argc, char** argv)
     gChangeGameFlowFn = raceChangeGameFlow;
     gSoundMuteFn = raceSoundMute;
     gSoundMuteReplayFn = sndMuteReplay;
-    // ReplayScreen (72g-2): its radial blur is radialblur.c's, on view 1;
-    // the disc test answers 1.
+    // ReplayScreen: its radial blur is radialblur.c's, on view 1; the disc
+    // test answers 1.
     gReplayScreenRadialBlurFn = radialblur_replay;
     gReplayScreenPlaySampleFn = replayPlaySample;
     gReplayScreenFrontendSoundFn = replayFrontendSound;
     gReplayScreenHelpActiveFn = replayHelpActive;
     gReplayScreenToggleHelpFn = replayToggleHelp;
-    // TheDemoModeReplay (dmreplay.c, TASKS 72h-2a): its static
-    // constructor; slot 29's chunks; the manager's BeginFrame; the replay
-    // screen's demo keys; and, while a demo is active, the track's loading
-    // and unloading and StartRace. Save writes through the PS2's host link
-    // and stays unbound, as does bRefreshTweaker.
+    // TheDemoModeReplay (dmreplay.c): its static constructor; slot 29's
+    // chunks; the manager's BeginFrame; the replay screen's demo keys; and,
+    // while a demo is active, the track's loading and unloading and
+    // StartRace. Save writes through the PS2's host link and stays unbound,
+    // as does bRefreshTweaker.
     dmreplay_construct();
     gDemoModeReplayLoaderFn = dmreplay_loader;
     gDemoModeReplayUnloaderFn = dmreplay_unloader;
@@ -8515,23 +8579,22 @@ int main(int argc, char** argv)
     gSelCamSound              = &kSelCamSound;
 
     // World::DoTimestep's Race::Update and SimulateRaceFinish's
-    // Race::FinishCar (11g-2b): the countdown's end, the laps and the
-    // finishes.
+    // Race::FinishCar: the countdown's end, the laps and the finishes.
     gRaceUpdateFn = race_update;
     gRaceFinishCarFn = race_finish_car;
 
-    // Car::GetDrivingLineSpeed asks an AI or traffic car's controller,
-    // an AICarController since step 11e-1.
+    // Car::GetDrivingLineSpeed asks an AI or traffic car's controller, an
+    // AICarController.
     gAICarControllerGetCurrentDrivingLineSpeedFn =
         aicarcontroller_line_speed_seam;
 
-    // DrivingChoice::AdvancePoint asks the controller's SignPostDecision,
-    // ported in step 11e-2. drivingchoice_check keeps its stand-in here.
+    // DrivingChoice::AdvancePoint asks the controller's SignPostDecision.
+    // drivingchoice_check keeps its stand-in here.
     gAISignPostDecisionFn = aicarcontroller_sign_post_decision;
 
     // RealDriver's reset button puts the car back on its route through
-    // Car::ResetToRoutePoint, which carreset.c has ported since task 27's
-    // third slice. Left NULL, the button did nothing.
+    // Car::ResetToRoutePoint (carreset.c). Left NULL, the button does
+    // nothing.
     gCarResetToRoutePointFn = car_reset_to_route_point;
 
     // Collision.obj is ported (collision.c), so a witness's first touch
@@ -8543,19 +8606,18 @@ int main(int argc, char** argv)
     gCollisionDoSnapshotFn = collision_do_snapshot;
     gCollisionDestroyFn    = collision_destroy;
 
-    // World::DoTimestep ends every car's step with Car::FinishMovement,
-    // which carfinish.c has ported since task 27's eleventh Car slice.
-    // Left NULL, the step aborts. Only a player's car reaches its four
-    // Player calls. CleanUpJumpCam is playerinit.c's since step 8a; the
-    // jump cam is playerzone.c's: IsJumpCamAvailable's PreviewRoute ahead
-    // of the car, RequestZone's zones 6 and 7 with their slow motion and
+    // World::DoTimestep ends every car's step with Car::FinishMovement
+    // (carfinish.c). Left NULL, the step aborts. Only a player's car reaches
+    // its four Player calls. CleanUpJumpCam is playerinit.c's; the jump cam
+    // is playerzone.c's: IsJumpCamAvailable's PreviewRoute ahead of the car,
+    // RequestZone's zones 6 and 7 with their slow motion and
     // TrackCarCameraMovers, and ClearZone as the car lands. The freeze and
-    // preview zones (1 and 2) have their movers below (TASKS 80a, 80b).
+    // preview zones (1 and 2) have their movers below.
     gCarFinishMovementFn = car_finish_movement;
-    // TASKS 73: Car::TriggerEvents for every car near a player, which
-    // shakes the bushes it drives into (fernshaker.h), and the event queue
-    // emptied at the end of the step. Car's constructor adds its handler,
-    // Car::EventHandler, which is empty, and its destructor takes it off.
+    // Car::TriggerEvents for every car near a player, which shakes the bushes
+    // it drives into (fernshaker.h), and the event queue emptied at the end
+    // of the step. Car's constructor adds its handler, Car::EventHandler,
+    // which is empty, and its destructor takes it off.
     gCarTriggerEventsFn = car_trigger_events;
     gEmProcessAllEventsFn = em_process_all_events;
     gEmAddHandlerFn = em_add_handler;
@@ -8566,17 +8628,17 @@ int main(int argc, char** argv)
     gPlayerClearZoneFn = player_clear_zone;
     gPlayerJumpCamMoverFn = player_jump_cam_mover;
     gPreviewRouteDeleteFn = preview_route_delete;
-    // The radial blur (radialblur.c, TASKS 80d): the nitro's, the zones'
-    // and the NIS's off. trackview.c draws it.
+    // The radial blur (radialblur.c): the nitro's, the zones' and the NIS's
+    // off. trackview.c draws it.
     gRadialBlurOnFn    = radialblur_on;
     gRadialBlurOffFn   = radialblur_off;
     gRadialBlurAlphaFn = radialblur_alpha;
-    // The freeze zone's camera (zonecam.c, TASKS 80a).
+    // The freeze zone's camera (zonecam.c).
     gZoneFreezeCameraMoverFn = zone_freeze_camera_mover_new;
     gZoneFreezeDurationFn = zone_freeze_camera_mover_duration;
-    // The preview zone's (zonepreview.c, TASKS 80b): the route ahead, the
-    // camera that runs out along it and back, its topology check and its
-    // length. Its comet draws from render_camera_movers.
+    // The preview zone's (zonepreview.c): the route ahead, the camera that
+    // runs out along it and back, its topology check and its length. Its
+    // comet draws from render_camera_movers.
     gZonePreviewCameraMoverFn = zone_preview_camera_mover_new;
     gZonePreviewFindRouteFn = zone_preview_find_route;
     gZonePreviewViolatesTopologyFn = zone_preview_violates_topology_fn;
@@ -8662,18 +8724,17 @@ int main(int argc, char** argv)
     // terrain -- and left zero, it folds each of them to a point.
     eMathInit();
 
-    // eInitEngine's share (0x00102a48) that the scenery needs: the model
-    // pool eInitSlotPools makes, eModel::Init and its deleting destructor,
-    // which LoaderScenery and UnloaderScenery call for every kind's models
-    // -- emodel.c since task 27's twenty-third slice -- and eInitViews,
-    // which gives views 0 to 3 their ids, targets and cameras. The frame
-    // memory is the track viewer's to ask for: 5 MB the frontend never
-    // touches. eFixUpTables looks every solid's textures up through
-    // GetTextureInfo; left NULL, a race's track draws with none.
-    // eInitSlotPools (0x0010a008) makes the eVertexAnimator pool (272
-    // bytes, 16 slots, gp-25192) here too: LoaderSolidList takes one for
-    // the first frame of every vertex-animated solid, and a race from the
-    // frontend loads its track's before the track viewer starts.
+    // eInitEngine's share (0x00102a48) that the scenery needs: the model pool
+    // eInitSlotPools makes, eModel::Init and its deleting destructor, which
+    // LoaderScenery and UnloaderScenery call for every kind's models
+    // (emodel.c); and eInitViews, which gives views 0 to 3 their ids, targets
+    // and cameras. The frame memory is the track viewer's to ask for: 5 MB
+    // the frontend never touches. eFixUpTables looks every solid's textures
+    // up through GetTextureInfo; left NULL, a race's track draws with none.
+    // eInitSlotPools (0x0010a008) makes the eVertexAnimator pool (272 bytes,
+    // 16 slots, gp-25192) here too: LoaderSolidList takes one for the first
+    // frame of every vertex-animated solid, and a race from the frontend
+    // loads its track's before the track viewer starts.
     emodel_init_slot_pool();
     esolid_init_slot_pool();
     gEModelInitFn     = emodel_init;
@@ -8701,18 +8762,17 @@ int main(int argc, char** argv)
     gWorldEffectsTweakerCheckFn = worldEffectsTweakerCheck;
     gWorldEffectsDoTimeStepFn   = worldEffectsDoTimeStep;
     gAcidGameFlowStateFn        = fredFlowState;
-    // TASKS 60: a car's bursts -- a broken part's glass, steam and smoke,
-    // a blown tire, the ground under its wheels -- through
-    // Car::TriggerEffect (cartriggereffect.h), and the ground's own
-    // emitters for each terrain, made with the World and deleted with it,
-    // which the wheels' and a collision's impacts and scrapes fire
-    // (terraineffect.h).
+    // A car's bursts -- a broken part's glass, steam and smoke, a blown tire,
+    // the ground under its wheels -- through Car::TriggerEffect
+    // (cartriggereffect.h), and the ground's own emitters for each terrain,
+    // made with the World and deleted with it, which the wheels' and a
+    // collision's impacts and scrapes fire (terraineffect.h).
     gCarTriggerEffectFn           = car_trigger_effect;
     gInitTerrainEffectEmittersFn  = init_terrain_effect_emitters;
     gCloseTerrainEffectEmittersFn = close_terrain_effect_emitters;
     gTerrainEffectTriggerFn       = terrainEffectTrigger;
-    // TASKS 73: retail's BottomOut asks for a car that has lain on its
-    // roof a second to be put back on the road.
+    // Retail's BottomOut asks for a car that has lain on its roof a second to
+    // be put back on the road.
     gPhysicsCarPleaseResetMeLaterFn = car_please_reset_me_later;
 
     // elInit, and eLight.obj's two calls the solids and the cars make
@@ -8730,19 +8790,18 @@ int main(int argc, char** argv)
     gERenderLightFlareFn    = render_light_flare_seam;
 
     // Car's constructor builds the car's render info through
-    // Car::InitRenderInfo, and its destructor deletes it -- carrenderinfo.c
-    // since step 6, reached from step 8b's InitCars. The emitter positions
-    // and the flares come out of two pools: retail makes the first in
-    // InitCarEffects and the second in eInitSlotPools, and the port makes
-    // both here.
+    // Car::InitRenderInfo, and its destructor deletes it -- carrenderinfo.c,
+    // reached from InitCars. The emitter positions and the flares come out of
+    // two pools: retail makes the first in InitCarEffects and the second in
+    // eInitSlotPools, and the port makes both here.
     carrenderinfo_init_slot_pools();
     gCarInitRenderInfoFn    = car_init_render_info;
     gCarRenderInfoDestroyFn = carrenderinfo_delete;
 
-    // CarDamage (task 51): a racer's damage built after its render info,
-    // its items found on the model's markers, its body's models added by
-    // InitRenderInfo, the hits from CarCollisionBody, the wreck the
-    // munitions and the bust make, and the cop manager's repair.
+    // CarDamage: a racer's damage built after its render info, its items
+    // found on the model's markers, its body's models added by
+    // InitRenderInfo, the hits from CarCollisionBody, the wreck the munitions
+    // and the bust make, and the cop manager's repair.
     gCarDamageCtorFn           = cardamage_construct;
     gCarDamageFindItemPartsFn  = cardamage_find_item_parts;
     gCarDamageDestroyFn        = cardamage_destroy;
@@ -8789,7 +8848,8 @@ int main(int argc, char** argv)
     gRestoreTypeChangedHandlersFn = RestoreTypeChangedHandlers;
     InitJoystick();
 
-    logPrintf("NFSHP2-3DS -- boot flow\n");
+    logPrintf("NFSHP2-3DS -- boot flow (%s 3DS edition)\n",
+              NFS_O3DS ? "Old" : "New");
     logPrintf("Heap: asked=%luKB got=%luKB linear=%luKB\n",
               (unsigned long)(g_heapInfo.heapAsked / 1024),
               (unsigned long)(g_heapInfo.heapGot / 1024),
@@ -8805,26 +8865,26 @@ int main(int argc, char** argv)
     }
     logConsole();
 
-    // The port is for the New 3DS alone (the user's call, 2026-10-05). On
-    // an Old 3DS a race's track ran the heap out (bMalloc's abort, back to
-    // the Homebrew Launcher), and its CPU is a third of the speed, so it
-    // says so here rather than failing at the first race.
+#if !NFS_O3DS
+    // This edition is the New 3DS's. On an Old 3DS a race's track runs the
+    // heap out (bMalloc's abort, back to the Homebrew Launcher), so it names
+    // the other edition here rather than failing at the first race.
     {
         bool isNew3DS = false;
         if (R_SUCCEEDED(APT_CheckNew3DS(&isNew3DS)) && !isNew3DS) {
             logPrintf("console: not a New 3DS, so the port stops here\n");
             fatalConsole();
-            printf("\nThis port needs a New 3DS, New 3DS XL\n");
-            printf("or New 2DS XL.\n\n");
-            printf("A race needs more memory and a faster CPU\n");
-            printf("than an Old 3DS or 2DS can give it.\n");
+            printf("\nThis is the New 3DS version of the game.\n\n");
+            printf("For an Old 3DS, Old 3DS XL or 2DS, install\n");
+            printf("NFSHP2-O3DS.cia instead.\n");
             waitForExit();
             gfxExit();
             return 1;
         }
     }
+#endif
 
-    // TASKS 37a's link soak between two consoles, in place of the game:
+    // The link's soak test between two consoles, in place of the game:
     // "WirelessTest 1" in the config hosts, "2" joins (wirelesstest.h).
     if (ConfigWirelessTest == 1 || ConfigWirelessTest == 2) {
         fatalConsole();
@@ -8994,7 +9054,7 @@ int main(int argc, char** argv)
     hooks.setBlurb         = hookSetBlurb;
     hooks.setBlurbText     = hookSetBlurbText;
     hooks.trace            = hookTrace;
-    // Attract mode, from the title and the main menu (TASKS 72h-2b).
+    // Attract mode, from the title and the main menu.
     hooks.replayConsiderLaunching = hookReplayConsiderLaunching;
     hooks.replayLaunch     = hookReplayLaunch;
     hooks.startDemoMode    = hookStartDemoMode;
@@ -9160,7 +9220,7 @@ int main(int argc, char** argv)
     gReplayMuteHighlightsFn           = replayMuteHighlights;
     gReplayEndCurrentHighlightTimeFn  = replayEndCurrentHighlightTime;
     gReplayNumInstantReplaySnapshotsFn = replayNumInstantReplaySnapshots;
-    // The pause pages' changes, made and replayed (TASKS 72h-1).
+    // The pause pages' changes, made and replayed.
     gReplayHandleSpecialEventFn       = replayHandleSpecialEvent;
     // A disc replay's cars carry retail's driver sections (car.h).
     gCarSnapshotRetailDrivers         = &DemoModeReplayActiveFlag;
@@ -9207,17 +9267,17 @@ int main(int argc, char** argv)
     // A cop asking to chase a car, and each chase's step in the manager's
     // Think, over once it returns nonzero, with its roadblocks (pursuit.h).
     gCopManagerRequestPursuitFn = copmanager_request_pursuit;
-    // Be A Cop's player cop (12m-1): the horn picks the speeder to chase
-    // or turns the chase to the next, and the cop's Think keeps the lights
-    // and siren with it (playercop.h).
+    // Be A Cop's player cop: the horn picks the speeder to chase or turns the
+    // chase to the next, and the cop's Think keeps the lights and siren with
+    // it (playercop.h).
     gPlayerCopThinkFn = tplayercop_think;
     gCopManagerBeACopToggleSirenAndLightsFn =
         copmanager_be_a_cop_toggle_siren_and_lights;
-    // Which way the player cop faces when reset (TASKS 74): at the
-    // chased car, or along the route (copmgr.h).
+    // Which way the player cop faces when reset: at the chased car, or along
+    // the route (copmgr.h).
     gCopManagerGetResetDirectionFn = copmanager_get_reset_direction;
-    // And the manager's side (12m-2): the clock and its end, the
-    // dispatch's call and the wrecked cars.
+    // And the manager's side: the clock and its end, the dispatch's call and
+    // the wrecked cars.
     gCopManagerBeACopThinkFn = copmanager_be_a_cop_think;
     gPursuitUpdateFn            = tpursuit_update;
     gPursuitCreateRoadBlockFn   = tpursuit_create_road_block;
@@ -9257,17 +9317,16 @@ int main(int argc, char** argv)
     gSmokeableSpawnFn             = smokeable_spawn;
     gBarricadeDeleteBarrelFn      = barricade_delete_barrel_seam;
     gBarricadeMarkBodyFadingFn    = barricade_mark_body_fading_seam;
-    // The helicopter's munitions (12k-6): rockets, smoke bombs and
-    // spikes, smokeables of their own made with the world; their
-    // explosions play out in the handler the helicopter steps
-    // (munition.h, chopperfire.c).
+    // The helicopter's munitions: rockets, smoke bombs and spikes, smokeables
+    // of their own made with the world; their explosions play out in the
+    // handler the helicopter steps (munition.h, chopperfire.c).
     gInitMunitionsFn              = init_munitions;
     gCloseMunitionsFn             = close_munitions;
     gMunitionEffectsDoTimestepFn  = munition_effects_do_timestep;
-    // The skid marks (TASKS 78): the sets and the 64 m clans that keep
-    // them, made and closed with the world and flushed by its snapshot; a
-    // wheel's destructor finishes its maker's set (skids.h). Each mover
-    // lays them through MaybeMakeSkids once a frame a wheel (78b).
+    // The skid marks: the sets and the 64 m clans that keep them, made and
+    // closed with the world and flushed by its snapshot; a wheel's destructor
+    // finishes its maker's set (skids.h). Each mover lays them through
+    // MaybeMakeSkids once a frame a wheel.
     gInitClansFn                  = init_clans;
     gInitSkidsFn                  = init_skids;
     gCloseClansFn                 = close_clans;
@@ -9282,18 +9341,18 @@ int main(int argc, char** argv)
     // World's step thinks for the cops, and uncloaks the graph's cloaked
     // edges once a racer reaches a landmark that says to (copmgr.h).
     gGlobalCopThinkFn          = copmgr_global_cop_think;
-    // The helicopter (12k): made with a race's cops and deleted with the
-    // race, flown in World's step, asked for by each chase that may have
-    // one and sent at its chased car (pursuitchopper.h), drawn with the
-    // world objects. Be A Cop's requests ask for it and for a roadblock
-    // (playerinput.h). Its attacks fire the munitions above (12k-6), and
-    // World's replay snapshot takes and restores it (copsnap.c, 72e-1).
+    // The helicopter: made with a race's cops and deleted with the race,
+    // flown in World's step, asked for by each chase that may have one and
+    // sent at its chased car (pursuitchopper.h), drawn with the world
+    // objects. Be A Cop's requests ask for it and for a roadblock
+    // (playerinput.h). Its attacks fire the munitions above, and World's
+    // replay snapshot takes and restores it (copsnap.c).
     gChopperCtorFn                      = chopper_construct;
     gChopperDestroyFn                   = chopper_destruct;
     gChopperFlyFn                       = chopper_fly;
     gChopperDoSnapshotFn                = chopper_do_snapshot;
-    // The cop manager's own snapshot (copmgrsnap.c, 72e-3): the pursuits,
-    // the cops and the strips, made again on a restore, and the rest.
+    // The cop manager's own snapshot (copmgrsnap.c): the pursuits, the cops
+    // and the strips, made again on a restore, and the rest.
     gCopManagerDoSnapshotFn             = copmanager_do_snapshot;
     gChopperNew960Fn                    = pursuitchopper_new960;
     gChopperFollowThisCarFn             = pursuitchopper_follow_this_car;
@@ -9309,13 +9368,13 @@ int main(int argc, char** argv)
     // one when its hold runs out or its NIS finishes (pullover.h).
     gCopManagerCreatePulloverFn = copmanager_create_pullover;
     gCopManagerEndPulloverFn    = copmanager_end_pullover;
-    // A player's pullover plays the next ticket or arrest NIS (12l-2): each
-    // player gets a NisManager and its shuffled NISes, and World's step
-    // runs UpdatePlayersGameState, which ends the NIS once its time is up
-    // and calls the pullover's callback, and keeps the wrong-way flag, the
+    // A player's pullover plays the next ticket or arrest NIS: each player
+    // gets a NisManager and its shuffled NISes, and World's step runs
+    // UpdatePlayersGameState, which ends the NIS once its time is up and
+    // calls the pullover's callback, and keeps the wrong-way flag, the
     // trouble watch and the speed ratio (playernis.h). The NIS player --
-    // Load, the posing, the animation and its camera -- is not ported, so
-    // the view stays on the stopped car under the TICKET or ARREST overlay.
+    // Load, the posing, the animation and its camera -- is not ported, so the
+    // view stays on the stopped car under the TICKET or ARREST overlay.
     gNewNisManagerFn               = nismanager_new;
     gDeleteNisManagerFn            = nismanager_delete;
     gNisManagerIsPlayingFn         = nismanager_is_playing;
@@ -9356,10 +9415,9 @@ int main(int argc, char** argv)
     gSpeechRaiseRotorConfirmFn         = speechRaiseRotorConfirm;
     gSpeechRaiseDispatchHelicopterNAFn = speechRaiseDispatchHelicopterNA;
     gSpeechRaiseRacerCaughtFn          = speechRaiseRacerCaught;
-    // The race's own speech (racespeech.h, RE-5): the announcer at the
-    // finish, after each lap, over a knockout, the records and the
-    // rewards, a pullover and Be A Cop's arrests. RaceEvent's won test
-    // stays NULL until RaceEvent is ported, so an event's win says nothing.
+    // The race's own speech (racespeech.h): the announcer at the finish,
+    // after each lap, over a knockout, the records and the rewards, a
+    // pullover and Be A Cop's arrests.
     gRaceFinishedSpeechFn              = race_finished_speech;
     gLapFinishedSpeechFn               = lap_finished_speech;
     gMaybeDoKnockoutRaceOverSpeechFn   = maybe_do_knockout_race_over_speech;
@@ -9749,10 +9807,10 @@ int main(int argc, char** argv)
         FrameProfReplayWait = 0;
         hidScanInput();
         u32 kDown = hidKeysDown();
-        // The Circle Pad moves through the menus as the D-pad does (TASKS
-        // 42). Only the flow's input hears it: a race steers with it, and
-        // the viewers pan with it. Its press is the menu's; letting it go
-        // is no key's release.
+        // The Circle Pad moves through the menus as the D-pad does. Only the
+        // flow's input hears it: a race steers with it, and the viewers pan
+        // with it. Its press is the menu's; letting it go is no key's
+        // release.
         u32 menuUp = hidKeysUp();
         u32 menuDown;
         {
@@ -9834,10 +9892,10 @@ int main(int argc, char** argv)
         }
 
         // The viewers are the frontend's: the track viewer would read a
-        // second track over the race's, and the race stops for neither.
-        // They are developer tools, so only with the debug menu: "DebugMenu
-        // 1" or the main menu's L + R + D-Pad Up (launch blocker 1,
-        // 2026-10-16). The flow never has SELECT otherwise.
+        // second track over the race's, and the race stops for neither. They
+        // are developer tools, so only with the debug menu: "DebugMenu 1" or
+        // the main menu's L + R + D-Pad Up (launch blocker 1). The flow never
+        // has SELECT otherwise.
         if ((kDown & KEY_SELECT) && !raceUp && !g_track.attached
             && (ConfigDebugMenu || debugmenu_revealed())) {
             mode = (mode + 1) % MODE_COUNT;
@@ -9889,9 +9947,9 @@ int main(int argc, char** argv)
             }
             if (!raceUp && flowInput(menuDown, menuUp, 0)) redraw = 1;
 
-            // The local wireless link, on whichever screen: what came in,
-            // the resends and the network's status, before the screens
-            // read it (TASKS 37). A lockstep race's was pumped in its wait.
+            // The local wireless link, on whichever screen: what came in, the
+            // resends and the network's status, before the screens read it. A
+            // lockstep race's was pumped in its wait.
             if (wireless_state() != WIRELESS_OFF && !lockOn)
                 wireless_pump((uint32_t)osGetTime());
             // A wireless race's end: the host's last frames served, a
@@ -9900,14 +9958,15 @@ int main(int argc, char** argv)
             // And a wireless race's setup, through the loads too.
             if (netrace_active()) netrace_frame(&g_flow);
             // A wireless race shows this console's player alone (player.h)
-            // from its load on, until the race is gone. A place past the
-            // two players' is player 0's view for now (37d-2).
+            // from its load on, until the race is gone. A place past the two
+            // players' is player 0's view for now.
             if (netrace_active() && netrace_stage() >= NR_LOADING) {
                 PlayerNetLocal = netShownPlayer();
             } else if (pRaceCoordinator == NULL) {
                 PlayerNetLocal = -1;
             }
             eViewShowOne = PlayerNetLocal >= 0;
+            TopologyPrivateLooks = PlayerNetLocal >= 0;
 
             // TheDemoModeReplay's +4 and +8 and Fred.DemoModeStatus, which
             // the flow keeps as its own (gameflow.h).
@@ -9949,11 +10008,11 @@ int main(int argc, char** argv)
                 } else if (flowInput(menuDown, menuUp, 0)) {
                     redraw = 1;
                 }
-                // Not when the coordinator's own tick went on to the
-                // unload: a Next Race's Begins of unloading and loading
-                // run in it, and the attach found the next track's bundle
-                // only begun, failed in geo_open, and freed its 3.6 MB of
-                // tables in the middle of the load (Session 109).
+                // Not when the coordinator's own tick went on to the unload:
+                // a Next Race's Begins of unloading and loading run in it,
+                // and the attach found the next track's bundle only begun,
+                // failed in geo_open, and freed its 3.6 MB of tables in the
+                // middle of the load.
                 frameMark("race: the track's attach");
                 if (pRaceCoordinator != NULL) (void)raceAttachTrack();
             } else if (raceUp) {
@@ -9966,12 +10025,11 @@ int main(int argc, char** argv)
                 // one mover.
                 update_camera_movers();
             }
-            // The lockstep frame ran: the world's checksum after it, in
-            // parts (lockhash.h), and on to the next. Lockstep ends after
-            // the frame that asked for the end's save, or with the race
-            // gone (the pause's Quit), not before its coordinator was
-            // ever up (the GO loop's flow makes it): the race's end, and
-            // the lobby next (37f).
+            // The lockstep frame ran: the world's checksum after it, in parts
+            // (lockhash.h), and on to the next. Lockstep ends after the frame
+            // that asked for the end's save, or with the race gone (the
+            // pause's Quit), not before its coordinator was ever up (the GO
+            // loop's flow makes it): the race's end, and the lobby next.
             if (lockOn && raceStep) {
                 lockTestFinish();
                 lockTestDrop();
@@ -10000,11 +10058,8 @@ int main(int argc, char** argv)
             if (pRaceCoordinator == NULL && g_track.attached)
                 raceDetachTrack();
 
-            // This used to be five lines of console on the bottom screen.
-            // The bottom screen is the blurb's now, and the flow's state is
-            // something only a developer reads, so it goes to the log -- on
-            // the same edge it used to repaint on, which makes it a trace of
-            // what changed rather than a snapshot of where it ended up.
+            // The flow's state, which only a developer reads: it goes to the
+            // log when it changes, so the log is a trace of what changed.
             if (redraw) {
                 redraw = 0;
                 const BMenuItem* item =
@@ -10037,9 +10092,9 @@ int main(int argc, char** argv)
                 continue;
             }
 
-            // A console back after a restart, well behind (37g-3): the
-            // race's frames as fast as they run, undrawn but for the
-            // progress now and then; the loads served still.
+            // A console back after a restart, well behind: the race's frames
+            // as fast as they run, undrawn but for the progress now and then;
+            // the loads served still.
             if (lockOn && lockCatchingUp()) {
                 frameMark("race: catching up");
                 lockCatchUpDraw(&ui);
@@ -10058,18 +10113,17 @@ int main(int argc, char** argv)
                 continue;
             }
 
-            // The race is paced at 30 (step 13b-1): a frame takes two
-            // vertical blanks at least, so none is 16.7 ms between two of
-            // 33.3. C3D_FrameBegin's sync waits for the next blank; when
-            // none has come since the last frame's, one more wait first.
-            // A slower frame is not held back further. The frontend and
-            // the movies stay at 60.
+            // The race is paced at 30: a frame takes two vertical blanks at
+            // least, so none is 16.7 ms between two of 33.3. C3D_FrameBegin's
+            // sync waits for the next blank; when none has come since the
+            // last frame's, one more wait first. A slower frame is not held
+            // back further. The frontend and the movies stay at 60.
             //
             // C3D_FRAME_SYNCDRAW's sync is made here, so the wait for the
-            // blank and C3D_FrameBegin's wait for the GPU are timed apart
-            // (step 13b-2). The second is eWaitUntilRenderingDone's, which
-            // eDisplayFrame times into WaitBufferSwapTime. VifTime is the
-            // GPU's last frame, on the same scale (frame-profiler.md).
+            // blank and C3D_FrameBegin's wait for the GPU are timed apart.
+            // The second is eWaitUntilRenderingDone's, which eDisplayFrame
+            // times into WaitBufferSwapTime. VifTime is the GPU's last frame,
+            // on the same scale (frame-profiler.md).
             uint32_t syncTick = bGetTicker();
             CoreSampleStage = CS_STAGE_WAITS;
             frameMark("C3D_FrameSync: the vertical blank");
@@ -10102,6 +10156,15 @@ int main(int argc, char** argv)
             // let go of since can be freed, and the slideshow's pictures.
             trackview_frame_begun(&g_feView);
             trackview_frame_begun(&g_track);
+            if (g_uiDropPending) {
+                const u32 before = linearSpaceFree();
+                uirender_drop_textures(&ui);
+                g_uiDropPending = false;
+                logPrintf("ui: the menus' pictures dropped, %lu KB linear "
+                          "free from %lu\n",
+                          (unsigned long)linearSpaceFree() / 1024,
+                          (unsigned long)before / 1024);
+            }
             trackSelSyncPictures(&ui);
             hudSyncPictures(&ui);
             frameprof_begin_draw(syncTick, gpuTick, drawTick);
@@ -10130,7 +10193,7 @@ int main(int argc, char** argv)
                 FRAMEPROF_STAMP(FRAMEPROF_MIRROR);
                 hangwatch_gpu_send();
                 // Two fills, the colour's and the depth's, so the view's
-                // draws wait for the depth's end (c3dwrap.c, TASKS 64).
+                // draws wait for the depth's end (c3dwrap.c).
                 C3D_RenderTargetClear(top, C3D_CLEAR_ALL,
                                       __builtin_bswap32(sky), 0);
                 C3D_FrameDrawOn(top);
@@ -10287,6 +10350,34 @@ int main(int argc, char** argv)
                     uint32_t span = MainLoopTiming.LimitFrameRate
                                   - jbLineTick;
 
+                    // The menus' frames, a line every 5 s.
+                    {
+                        static uint32_t menuTick, menuFrames, menuWorst;
+                        static uint32_t menuLast;
+                        uint32_t now = MainLoopTiming.LimitFrameRate;
+
+                        // A race or a load since: start again.
+                        if (now - menuLast > 2u * BTICKER_RATE_HZ)
+                            menuFrames = menuWorst = 0;
+                        if (menuFrames != 0 && now - menuLast > menuWorst)
+                            menuWorst = now - menuLast;
+                        if (menuFrames == 0) menuTick = now;
+                        menuLast = now;
+                        menuFrames++;
+                        if (now - menuTick >= 5u * BTICKER_RATE_HZ) {
+                            logLine("menu frame: %.1f fps, worst %.1f ms; "
+                                    "citro3d cpu %.1f, gpu %.1f",
+                                    (double)(menuFrames - 1)
+                                        * BTICKER_RATE_HZ
+                                        / (double)(now - menuTick),
+                                    (double)menuWorst * 1000.0
+                                        / BTICKER_RATE_HZ,
+                                    (double)C3D_GetProcessingTime(),
+                                    (double)C3D_GetDrawingTime());
+                            menuFrames = 0;
+                            menuWorst = 0;
+                        }
+                    }
                     frameprof_reset(&prof);
                     clearWorldStep();
                     if (span >= 5u * BTICKER_RATE_HZ) {

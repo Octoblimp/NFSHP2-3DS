@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 """Checks the world's checksum in parts (`3DS Files/source/lockhash.c`).
 
-TASKS 37e: each console of a wireless race hashes the world after every
-frame in seven parts -- the time, the seeds, the players, the AI racers,
-the cops with the helicopter, the traffic and the race -- folds them into
-the 16-bit checksum netstep sends, logs them every NETSTEP_LOG_EVERY
-frames, and at the first frame whose checksum differs logs the parts and
-the draws on bDefaultSeed of the 16 frames up to it. Nothing of retail's
-is ported here, so there is no model to diff against.
-tools/src/lockhash_test.c builds a World of its own with bmath.c's draws
-and checks (the harness's header has the list):
+Each console of a wireless race hashes the world after every frame in seven
+parts -- the time, the seeds, the players, the AI racers, the cops with the
+helicopter, the traffic and the race -- folds them into the 16-bit checksum
+netstep sends, logs them every NETSTEP_LOG_EVERY frames, and at the first frame
+whose checksum differs logs the parts and the draws on bDefaultSeed of the 16
+frames up to it. Nothing of retail's is ported here, so there is no model to
+diff against. tools/src/lockhash_test.c builds a World of its own with
+bmath.c's draws and checks (the harness's header has the list):
 
   - each part moves with every field it reads and with no other: no
     pointer, padding or tail, not the engine sound's RedLineSyncRPM in a

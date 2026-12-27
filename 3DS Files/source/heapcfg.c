@@ -46,21 +46,17 @@
 // MEMOP_ALLOC does not require contiguity.
 //
 // Address space is not the constraint: OS_FCRAM_VADDR is 0x30000000 with
-// OS_FCRAM_SIZE 256MB, so 148.8MB of VA was there for the taking. Physical
-// contiguity is. Old3DS FCRAM is 128MB at 0x20000000 and New3DS adds a second
-// 128MB above it, so a 178MB APPLICATION region necessarily straddles the
-// 0x28000000 boundary and cannot contain a single free 148.8MB run. Azahar
-// never saw this: its HLE memory manager serves linear allocations out of one
-// contiguous host buffer, so it happily validated a layout the real kernel
-// rejects. Same class of emulator blind spot as the dsp::DSP /
-// IORegisterMapping incident recorded in app.rsf, and the exact risk
-// TASKS.md #112 called out.
+// OS_FCRAM_SIZE 256MB. Physical contiguity is. Old3DS FCRAM is 128MB at
+// 0x20000000 and New3DS adds a second 128MB above it, so a 178MB APPLICATION
+// region straddles the 0x28000000 boundary and cannot contain a single free
+// 148.8MB run. Azahar never shows this: its HLE memory manager serves linear
+// allocations out of one contiguous host buffer, so it accepts a layout the
+// real kernel rejects.
 //
-// So: cap the linear ask instead of taking the whole grant. That cap used to
-// be a flat 96MB, chosen to sit "comfortably inside" the first physical half.
-// It is now DERIVED, because a fixed 96MB left a New 3DS with exactly the same
-// GPU-visible memory as an Old one despite an 82MB larger grant -- the whole
-// point of asking for the bigger region.
+// So: cap the linear ask instead of taking the whole grant. The cap is
+// derived from the grant, not a flat number: a fixed 96MB would leave a New
+// 3DS with the same GPU-visible memory as an Old one despite an 82MB larger
+// grant.
 //
 // The real ceiling is the largest single contiguous run the kernel can find,
 // and userland cannot compute that: it depends on where the kernel placed the
@@ -104,6 +100,7 @@
 #include <3ds.h>
 #include <3ds/allocator/mappable.h>
 #include "heapcfg.h"
+#include "edition.h"
 
 // libctru heap globals, defined in allocateHeaps.o and not declared in any
 // installed header. The two _size ones are weak (nm reports 'V'); the two
@@ -131,7 +128,18 @@ NfsHeapInfo g_heapInfo;
 // ~15MB more (TRACKB 8.6MB, TEX<n>LOCATION 4.8MB, the rest small), every
 // one a single block. 48MB leaves ~10MB over that. It is the malloc heap's
 // floor; a grant with more to spare gives it more (LINEAR_WANT).
+//
+// The Old 3DS edition's grant is 80MB, ~78MB of it left once the program is
+// loaded (96MB leaves the HOME Menu too little to start: app-o3ds.rsf). Its
+// textures are halved, so the malloc heap is the tighter of the two: it gets
+// 50MB and the linear heap the ~28MB left.
+#if NFS_O3DS
+#define HEAP_WANT   (50u * 1024 * 1024)
+#define HEAP_SHARE(avail) ((avail) / 3 * 2)
+#else
 #define HEAP_WANT   (48u * 1024 * 1024)
+#define HEAP_SHARE(avail) ((avail) / 2)
+#endif
 #define HEAP_MIN    ( 4u * 1024 * 1024)
 #define HEAP_STEP   ( 4u * 1024 * 1024)
 
@@ -139,14 +147,14 @@ NfsHeapInfo g_heapInfo;
 // larger than that, whatever the grant.
 #define HEAP_AREA   ((u32)(OS_HEAP_AREA_END - OS_HEAP_AREA_BEGIN))
 
-// The linear heap's ask, under the bank's ceiling (step 13b-3). Every
-// texture, VBO and sound buffer is in it, and a big map's textures with
-// the cars' ran out Azahar's ~75MB: whatever loaded last went missing,
-// the mirror's frame among them (2026-10-08). A race takes about 45MB of the
-// malloc heap (2.7MB free of 48 on Azahar with track 24 in). So on a New
-// 3DS's 178MB the linear heap gets 112MB and the malloc heap the ~66MB
-// left. A grant of 160MB or less gives the malloc heap HEAP_WANT and the
-// linear heap the rest, as before (the .3dsx on a New 3DS, ~75MB).
+// The linear heap's ask, under the bank's ceiling. Every texture, VBO and
+// sound buffer is in it, and a big map's textures with the cars' ran out
+// Azahar's ~75MB: whatever loaded last went missing, the mirror's frame among
+// them. A race takes about 45MB of the malloc heap (2.7MB free of 48 on
+// Azahar with track 24 in). So on a New 3DS's 178MB the linear heap gets
+// 112MB and the malloc heap the ~66MB left. A grant of 160MB or less gives
+// the malloc heap HEAP_WANT and the linear heap the rest, as before (the
+// .3dsx on a New 3DS, ~75MB).
 #define LINEAR_WANT (112u * 1024 * 1024)
 
 // FCRAM is organised in 128MB physical banks (Old3DS has one at 0x20000000,
@@ -194,17 +202,18 @@ void __system_allocateHeaps(void)
 
 	// The malloc heap takes HEAP_WANT at least on every path, the .3dsx one
 	// included (which inherits its host process memory and never sees
-	// app.rsf at all). Never claim more than half of a small grant.
+	// app.rsf at all). Never claim more than HEAP_SHARE of a small
+	// grant: half, or five eighths in the Old 3DS edition.
 	heapWant = HEAP_WANT;
-	if (heapWant > avail / 2)
-		heapWant = ALIGN4K(avail / 2);
+	if (heapWant > HEAP_SHARE(avail))
+		heapWant = ALIGN4K(HEAP_SHARE(avail));
 
 	// Everything the malloc heap does not want goes to the linear heap, up to
 	// LINEAR_WANT, and never past one FCRAM bank. Reserving heapWant here is
 	// what guarantees the malloc heap still has commit budget left after the
 	// linear heap is taken.
 	//
-	// On an Old 3DS `avail - heapWant` is ~46MB and on a New 3DS's .3dsx
+	// On an Old 3DS `avail - heapWant` is ~27MB and on a New 3DS's .3dsx
 	// ~75MB, and is itself the binding limit; on a New 3DS's CIA it is
 	// ~128MB and LINEAR_WANT binds instead. Either way the step-down below
 	// finds what the kernel will actually give, so this is an upper bound

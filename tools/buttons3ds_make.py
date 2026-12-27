@@ -192,9 +192,9 @@ def icon(name):
                   1.6 * SS)
         draw_text(d, name, cx, 11.75 * SS, 10.0 * SS, 2.4 * SS, WHITE, 0)
     elif name in ("ZL", "ZR"):
-        # The cell's full width and taller than L and R, so the two
-        # letters can be as bold as L's one: at the size the menus draw
-        # them, about 16 x 14, thinner ones ran together (2026-10-16).
+        # The cell's full width and taller than L and R, so the two letters can
+        # be as bold as L's one: at the size the menus draw them, about 16 x
+        # 14, thinner ones ran together.
         rect_body(img, 0.5 * SS, 1.5 * SS, 25.5 * SS, 21.5 * SS, 3.5 * SS,
                   1.6 * SS)
         draw_text(d, name, cx, cy, 11.5 * SS, 2.2 * SS, WHITE, 1.4 * SS)

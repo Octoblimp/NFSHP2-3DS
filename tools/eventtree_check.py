@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Cross-check 3DS Files/source/eventtree.c, the career's event trees
-(RE-6a), against the retail image, SLES_507.31, run in mipsemu.
+"""Cross-check 3DS Files/source/eventtree.c, the career's event trees, against
+the retail image, SLES_507.31, run in mipsemu.
 
 **The model** is retail's own code: EventTree.obj's constructor and
 destructor, SetName, the events by number, SetEvents, CalcStatePointers,

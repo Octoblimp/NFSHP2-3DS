@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Cross-check TASKS 72d-1, the replay's DoSnapshots for the race's setup,
-the clock, the joystick types, the camera shakers, the NIS player, the
-traffic, the track graph, the race and the player, against the retail
-image, SLES_507.31.
+"""Cross-check the replay's DoSnapshots for the race's setup, the clock, the
+joystick types, the camera shakers, the NIS player, the traffic, the track
+graph, the race and the player, against the retail image, SLES_507.31.
 
 **What is checked**: RideInfo, DriverInfo, cPlayerSettings and
 RaceParameters (with its drivers), WorldTimeDoSnapshot, JoystickDoSnapshot,

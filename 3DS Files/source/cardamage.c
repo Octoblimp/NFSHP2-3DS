@@ -73,6 +73,7 @@ static uint32_t item_level(uint32_t word, int32_t item)
 
 // ---------------------------------------------------------- the infos
 
+// Takes a car's damage chunk into the list as its bundle loads.
 int loader_body_damage(uint8_t *chunk)
 {
     BodyDamageInfo *info;
@@ -91,6 +92,7 @@ int loader_body_damage(uint8_t *chunk)
     return 1;
 }
 
+// Takes the chunk back out of the list.
 int unloader_body_damage(uint8_t *chunk)
 {
     BodyDamageInfo *info;
@@ -209,6 +211,7 @@ static void model_call_vertex_function(BodyDamageModel *m)
                                                   damage_vertex_function);
 }
 
+// Ties a body model to its damage data, with room for its moved vertices.
 static void model_init(BodyDamageModel *m, BodyDamage *b, eModel *model,
                        const char *name, int32_t polys_only)
 {
@@ -431,6 +434,7 @@ void bodydamage_set_environment_mapping(BodyDamage *b, uint32_t hash,
 
 // -------------------------------------------------------- the car damage
 
+// Makes a car's damage: the body, and the parts that can come loose.
 CarDamage *cardamage_construct(void *mem, Car *c)
 {
     CarDamage *d = (CarDamage *)mem;
@@ -564,6 +568,7 @@ void cardamage_rethink_damage(CarDamage *d)
     cardamage_apply_damage(d);
 }
 
+// Shows the damage taken so far on the model and its parts.
 void cardamage_apply_damage(CarDamage *d)
 {
     int32_t i;

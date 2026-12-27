@@ -9,7 +9,7 @@
 //   RacingCar::GetPreviousBestLapTime         0x001475a0    24 bytes
 //   Race::CalculateSplitTime                  0x001487e8   344 bytes
 //
-// Step 8m-3, with hudrender.c. docs/formats/hud-render.md has the decode.
+// Used by hudrender.c. docs/formats/hud-render.md has the decode.
 
 #ifndef RACESPLIT_H
 #define RACESPLIT_H

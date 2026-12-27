@@ -97,7 +97,7 @@ static ResourceFile *construct(ResourceFile *rf, const char *name,
         // The top for the packed copy, freed once expanded. The card holds
         // the tracks' TRACKB<n>.LZC expanded (bfile.c), and what is read is
         // the bundle itself, kept for the race: not the top's, which on the
-        // 3DS is the linear heap the track's textures go to (Session 109).
+        // 3DS is the linear heap the track's textures go to.
         allocate_memory(rf, (rf->Flags & RESOURCE_FILE_FLAG_LZCOMPRESSED)
                                 && !bFileIsExpanded(rf->Filename));
         rf->FileTransfersInProgress++;
@@ -130,7 +130,8 @@ static void delete_file(ResourceFile *rf)
     bFree(rf);
 }
 
-// LoadResourceIfFileTransferFinished (0x001994f0).
+// Once a file has been read, unpacks it if needed and loads its chunks
+// (LoadResourceIfFileTransferFinished, 0x001994f0).
 static void load_if_transfer_finished(ResourceFile *rf)
 {
     if (rf->LoadingFinishedFlag || rf->FileTransfersInProgress != 0)
@@ -179,6 +180,7 @@ void resource_static_destruct(void)
     }
 }
 
+// Adds a resource file to the list and starts loading it.
 ResourceFile *load_resource_file(const char *name, int32_t type,
                                  int32_t flags, ResourceFileCallback cb,
                                  intptr_t param)
@@ -299,6 +301,7 @@ int32_t resource_file_get_size(ResourceFile *rf, uint32_t id,
     return total;
 }
 
+// The size of every loaded file of a type, and how many chunks.
 int32_t get_resource_file_size(int32_t type, uint32_t id, int32_t *count)
 {
     int32_t total = 0;

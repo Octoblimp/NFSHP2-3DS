@@ -75,9 +75,9 @@ def read_bank(msh_path):
 
     head = msh.read_bytes()
     body = msb.read_bytes()
-    # A file under the wrong name -- the extractor's, before 2026-10-21, on
-    # another release's disc -- says so here, not in a struct.error. The
-    # discs' largest index is 3.5 KB.
+    # A file under the wrong name, as an old extraction of another release's
+    # disc can have, says so here, not in a struct.error. The discs' largest
+    # index is 3.5 KB.
     count = struct.unpack_from("<I", head, 8)[0] if len(head) >= HEADER_SIZE else 0
     if not HEADER_SIZE + count * PATCH_SIZE <= len(head) <= 0x10000:
         raise SystemExit(

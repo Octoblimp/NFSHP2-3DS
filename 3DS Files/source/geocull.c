@@ -208,6 +208,7 @@ static void box_empty(GeoCluster* b)
     }
 }
 
+// Grows a box to hold a point.
 static void box_add(GeoCluster* b, const float* p)
 {
     int k;

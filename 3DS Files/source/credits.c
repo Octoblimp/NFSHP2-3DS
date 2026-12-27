@@ -169,6 +169,7 @@ static CreditsMovie    sMovie;
 
 // ------------------------------------------------------------- helpers
 
+// A line for the flow's log, when it has a hook.
 static void trace(BGameFlow* gf, const char* fmt, ...)
 {
     char    line[192];
@@ -215,7 +216,7 @@ static void highlightMessage(BGameFlow* gf, BHighlightAnim* h,
 
 // ======================================================== CreditsScreen
 
-// The constructor, 0x001f1f38.
+// Sets the Credits menu up as it opens (0x001f1f38).
 static void screenConstruct(BGameFlow* gf, CreditsScreen* c,
                             uint32_t screen)
 {
@@ -254,7 +255,8 @@ static void screenDestruct(BGameFlow* gf, CreditsScreen* c)
     trace(gf, "credits dtor");
 }
 
-// HandleEvent, 0x001f2070.
+// The Credits menu's messages: each item opens its own screen (HandleEvent,
+// 0x001f2070).
 static void screenEvent(BGameFlow* gf, CreditsScreen* c, BScreenMessage msg,
                         BScreenCallbackData* data)
 {

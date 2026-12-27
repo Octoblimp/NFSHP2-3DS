@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks three of TASKS 46's cuts to trackview.c against the code they
+"""Checks three faster parts of trackview.c against the plain code they
 replaced.
 
 trackview.c draws through citro3d and does not build on the host, so the

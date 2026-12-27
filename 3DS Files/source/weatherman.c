@@ -176,6 +176,7 @@ typedef struct FogShare {
     float r, g, b, start, amount;
 } FogShare;
 
+// One region's part of the fog, by its weight.
 static FogShare fog_share(const WeatherRegion *reg, float w,
                           const char **name, uint32_t *colour,
                           float *start, float *scale)
@@ -197,6 +198,7 @@ static FogShare fog_share(const WeatherRegion *reg, float w,
     return s;
 }
 
+// The fog and weather at a place.
 void WeatherManQuery(WeatherQuery *q, const bVector3 *pos)
 {
     float x = pos->x, y = pos->y, z = pos->z;

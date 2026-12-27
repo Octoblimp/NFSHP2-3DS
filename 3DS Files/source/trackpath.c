@@ -553,7 +553,7 @@ float trackpath_compare_ratios(const TrackPathManager *m, float a, float b)
 
 // --------------------------------------------------- TrackPathCoordinate
 
-// 0x001f5c90.
+// A place on the path, not set yet (0x001f5c90).
 void trackpath_coord_init(TrackPathCoordinate *c)
 {
     c->Position.x          = 0.0f;

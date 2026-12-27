@@ -1,4 +1,4 @@
-// carreset -- Car.obj, slice six: putting a car back on the road.
+// carreset -- part of Car.obj: putting a car back on the road.
 //
 // ResetCore and the three that wrap it. Each takes the car out of its
 // movement mode, sets it down with PutFlatOnTrack, and puts the mode back,

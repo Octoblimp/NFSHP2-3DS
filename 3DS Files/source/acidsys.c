@@ -703,9 +703,9 @@ static inline int32_t acid_quotient(int32_t n, uint32_t reciprocal)
 // ExtraBasis; which of its columns it uses is SC-3c's to say.
 //
 // A particle's sums are the listing's, in an order the VFP11 can overlap
-// (TASKS 46, docs/formats/draw-cuts.md): tools/particle_cuts_check.py holds
-// them to the plain ones. Its lanes' signs are read off VX, VY and VZ, which
-// give the products theirs, except that at no speed they are all zeros.
+// (docs/formats/draw-cuts.md): tools/particle_cuts_check.py holds them to the
+// plain ones. Its lanes' signs are read off VX, VY and VZ, which give the
+// products theirs, except that at no speed they are all zeros.
 void acid_system_do_time_step(AcidEffectSystem *s, float dt)
 {
     uint32_t start = bGetTicker();
@@ -927,7 +927,7 @@ static int acid_past(float a, float w)
 
 // eMulVector4's lanes for a w of 1, side by side: the ARM11's VFP takes an
 // operation a cycle but some eight to finish one, so a sum on its own waits
-// at every term (TASKS 46). The terms are added in retail's order.
+// at every term. The terms are added in retail's order.
 static inline void acid_transform(bVector4 *o, const bMatrix4 *m,
                                   float px, float py, float pz)
 {

@@ -22,10 +22,9 @@
 // CalculateMaxAcceleration asks the belt for its slope
 // (nearbycar.h's gBeltMoverGravityFn). main.c points the three at this.
 //
-// Everything is here, DoSnapshot (0x00204468) the replay's since TASKS 72c.
-// ClearCalculatedVariables (0x00204460) and DebugScreenPrint (0x002053a0)
-// are `jr ra`; the first is kept because the constructor and DoSnapshot
-// call it.
+// Everything is here, DoSnapshot (0x00204468) the replay's.
+// ClearCalculatedVariables (0x00204460) and DebugScreenPrint (0x002053a0) are
+// `jr ra`; the first is kept because the constructor and DoSnapshot call it.
 //
 // See docs/formats/belt-mover.md.
 

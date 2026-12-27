@@ -6,8 +6,8 @@
 //   Player::FillInRaceOverMessages           0x00181558   876 bytes
 //
 // SetHudFeatures (playerhud.c) runs FillInRaceOverMessages when the HUD's
-// RACE_OVER feature comes on. Slice RE-2c. docs/formats/race-over-overlay.md
-// has the decode, and tools/raceover_check.py checks it on retail's image.
+// RACE_OVER feature comes on. docs/formats/race-over-overlay.md has the
+// decode, and tools/raceover_check.py checks it on retail's image.
 
 #ifndef RACEOVERMSG_H
 #define RACEOVERMSG_H

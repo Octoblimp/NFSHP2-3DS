@@ -358,7 +358,7 @@ extern void (*gDeleteFarAwaySmokeableCollisionBodiesFn)(void);
 
 // ------------------------------------------------------------ the replay's
 //
-// TASKS 72d-2, in smokesnap.c.
+// The replay's, in smokesnap.c.
 
 struct ReplaySnapshot;
 

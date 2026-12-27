@@ -1,7 +1,7 @@
-// bMulMatrix, geosolid_model, geocull_planes and geocull_box_in as they are now, held
-// to what they were before TASKS 46's rewrite of 2026-12-24: the same
-// numbers to the bit (any NaN for a NaN) and the same verdicts.
-// tools/matrix_cuts_check.py builds and runs it.
+// bMulMatrix, geosolid_model, geocull_planes and geocull_box_in as they are
+// now, held to the plain versions they replaced: the same numbers to the bit
+// (any NaN for a NaN) and the same verdicts. tools/matrix_cuts_check.py builds
+// and runs it.
 
 #include <math.h>
 #include <stdbool.h>

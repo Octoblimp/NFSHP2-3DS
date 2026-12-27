@@ -22,16 +22,15 @@ Mellovator -- one component that is four wheel speeds, four springs and a
 tyre model -- and an Aerodynamics, in a PhysicsSystem; the four Wheels are
 there to be drawn and skidded with, and nothing integrates them.
 
-**The oracle is retail** (SLES_507.31, through retail_model) since TASKS
-74, which found four changes from the demo in retail's MellowMover.obj
-(0x00219628 .. 0x0021b910) and ported them: the force-feedback table's
-first y is 0.3 (the demo's 0.4); the constructor zeroes gUglyTimestepHack
-before it builds the Mellovator; Move brakes with max(Brake, EBrake / 2);
-and UpdateCar draws each wheel no higher than its axle's
-MaxRenderingCompression. Under it CarState::CalculateWheelMatrices(int)
-is retail's too (see carstate.c). The scenarios c0-ebrake* and c0-mrc-*
-are there for them. Retail's layouts are physicscar_check's RETAIL_FIELD
-and the Car and DriverInfo offsets below.
+**The oracle is retail** (SLES_507.31, through retail_model), which found four
+changes from the demo in retail's MellowMover.obj (0x00219628 .. 0x0021b910)
+and ported them: the force-feedback table's first y is 0.3 (the demo's 0.4);
+the constructor zeroes gUglyTimestepHack before it builds the Mellovator; Move
+brakes with max(Brake, EBrake / 2); and UpdateCar draws each wheel no higher
+than its axle's MaxRenderingCompression. Under it
+CarState::CalculateWheelMatrices(int) is retail's too (see carstate.c). The
+scenarios c0-ebrake* and c0-mrc-* are there for them. Retail's layouts are
+physicscar_check's RETAIL_FIELD and the Car and DriverInfo offsets below.
 
 The machinery is physicscar_check's, imported rather than copied: the header parse and the check of every offset against mdebug, the
 generated dump functions and field tables, the CTI records, the emulator's
@@ -2187,8 +2186,8 @@ MUTATIONS = [
     ("mm-move-brake", MMC,
      "    m->Brake        = max_s(d->Brake, d->EBrake * 0.5f);",
      "    m->Brake        = 0.0f;"),
-    # Retail's three changes to the mover (TASKS 74), each put back to the
-    # demo's, and two near misses.
+    # Retail's three changes to the mover, each put back to the demo's, and two
+    # near misses.
     ("mm-move-no-ebrake", MMC,
      "    m->Brake        = max_s(d->Brake, d->EBrake * 0.5f);",
      "    m->Brake        = d->Brake;"),

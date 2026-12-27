@@ -1,11 +1,11 @@
-# Boots NFSHP2-3DS.3dsx in Azahar and walks Options' Audio (TASKS 71b,
-# audiooptions.h): a slider stepped, the audio mode changed and back, the
-# list scrolled to JukeBox Music, a genre picked, a tune picked and played,
-# its status changed, the genre turned off and on with L; then B with the
-# save prompt, stayed and answered No (the options put back), and Default
-# Volumes with Yes (saved on the Autosave screen). The capture and key
-# methods are run_azahar_test.ps1's; see its header for why each is the way
-# it is. NFSHP2/SAVES/settings.db is put back after.
+# Boots NFSHP2-3DS.3dsx in Azahar and walks Options' Audio (audiooptions.h): a
+# slider stepped, the audio mode changed and back, the list scrolled to JukeBox
+# Music, a genre picked, a tune picked and played, its status changed, the
+# genre turned off and on with L; then B with the save prompt, stayed and
+# answered No (the options put back), and Default Volumes with Yes (saved on
+# the Autosave screen). The capture and key methods are run_azahar_test.ps1's;
+# see its header for why each is the way it is. NFSHP2/SAVES/settings.db is put
+# back after.
 #
 # Usage:
 #   powershell -File tools/run_azahar_audio.ps1

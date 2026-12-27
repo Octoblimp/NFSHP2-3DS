@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Cross-check 3DS Files/source/dmreplay.c, the attract mode's replays,
-against the retail image, SLES_507.31 (TASKS 72h-2a).
+"""Cross-check 3DS Files/source/dmreplay.c, the attract mode's replays, against
+the retail image, SLES_507.31.
 
 **The model** is retail's DemoModeReplay (0x0013ee08 .. 0x0013f6c0) on
 TheDemoModeReplay (0x002f0960), run in retail_model.RetailEmu: the

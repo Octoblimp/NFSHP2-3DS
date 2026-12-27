@@ -1,6 +1,6 @@
-// copmgrsnap -- tCopManager::DoSnapshot, retail's 0x00223b70 (TASKS 72e-3):
-// the cop manager's part of a replay snapshot, which World's reaches
-// through SnapshotCops and gCopManagerDoSnapshotFn.
+// copmgrsnap -- tCopManager::DoSnapshot, retail's 0x00223b70: the cop
+// manager's part of a replay snapshot, which World's reaches through
+// SnapshotCops and gCopManagerDoSnapshotFn.
 //
 // A file of its own, as copsnap.c is: it deletes and makes the pursuits
 // and the spike strips a restore needs, and reaches the pursuits', the

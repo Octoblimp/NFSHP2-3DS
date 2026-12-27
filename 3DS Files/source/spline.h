@@ -2,17 +2,17 @@
 //
 // A Catmull-Rom curve through a list of bVector3 control points, the
 // parameter counting control points: 0 is the first, n-1 the last. The jump
-// cam's TrackCarCameraMover keeps four of them over its CameraDataItems'
-// and CameraShake's arrays (the eye, the bank, the field of view and the
-// shake), built with the constructor that takes the array, and reads them
-// with GetPoint alone. That is what is ported: the constructor over an
-// array (0x00189238), the destructor (0x00189268), GetControlPoint
-// (0x001895c8), Evaluate (0x00189810) and GetPoint (0x00189948). The Zone
-// Freeze camera (zonecam.c) builds two of its own as it goes, which brings
-// in the allocating constructor (0x00189198), AddControlPoint (0x00189480)
-// and GetDerivative (0x001899f8). Calibrate and the length and parameter
-// searches wait for a caller. DoSnapshot (0x001892d8) is here with the
-// replay's, since TASKS 72c, though nothing in retail calls it.
+// cam's TrackCarCameraMover keeps four of them over its CameraDataItems' and
+// CameraShake's arrays (the eye, the bank, the field of view and the shake),
+// built with the constructor that takes the array, and reads them with
+// GetPoint alone. That is what is ported: the constructor over an array
+// (0x00189238), the destructor (0x00189268), GetControlPoint (0x001895c8),
+// Evaluate (0x00189810) and GetPoint (0x00189948). The Zone Freeze camera
+// (zonecam.c) builds two of its own as it goes, which brings in the
+// allocating constructor (0x00189198), AddControlPoint (0x00189480) and
+// GetDerivative (0x001899f8). Calibrate and the length and parameter searches
+// wait for a caller. DoSnapshot (0x001892d8) is here with the replay's,
+// though nothing in retail calls it.
 //
 // The arithmetic is VU0's on all four lanes, so a control point's pad lane
 // is carried through to the result's, as it is on the disc.

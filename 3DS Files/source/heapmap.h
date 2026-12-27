@@ -1,11 +1,10 @@
 // heapmap -- the malloc heap in pieces, walked from newlib's own chunks.
 //
 // mallinfo() says how much is free, not in how many pieces. The track's
-// bundles are single blocks of up to 9 MB (heapcfg.c), and a second race
-// can find 21 MB free and no 5 MB of it in one piece: bMalloc's abort,
-// "5034396 bytes for TRACKS\TEX11LOCATION.BIN", on a wireless Next Race
-// (Session 109). The map says how large the largest free piece is and
-// what lies between the pieces.
+// bundles are single blocks of up to 9 MB (heapcfg.c), and a second race can
+// find 21 MB free and no 5 MB of it in one piece: bMalloc's abort, "5034396
+// bytes for TRACKS\TEX11LOCATION.BIN", on a wireless Next Race. The map says
+// how large the largest free piece is and what lies between the pieces.
 //
 // newlib's malloc is dlmalloc 2.6.4 (mallocr.c): every chunk is a size
 // word after the previous chunk's, from __malloc_sbrk_base up to the top

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Cross-check 3DS Files/source/replaymgr.c, ReplayManager (TASKS 72f-1),
-against the retail image, SLES_507.31.
+"""Cross-check 3DS Files/source/replaymgr.c, ReplayManager, against the retail
+image, SLES_507.31.
 
 **The model** is retail's own code from Replay.obj run in
 retail_model.RetailEmu: the constructor (0x0013d448) and destructor, the

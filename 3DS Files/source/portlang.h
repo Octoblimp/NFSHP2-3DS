@@ -3,9 +3,9 @@
 #include <stdint.h>
 
 // The port's own strings, for what retail never had to say: local wireless
-// play (TASKS 37). They take LanguageIDs from PORTLANG_FIRST, well past
-// retail's last (980002), and langtab_get() answers them from here, so a
-// text object, a popup's button or a blurb takes one like any other ID.
+// play. They take LanguageIDs from PORTLANG_FIRST, well past retail's last
+// (980002), and langtab_get() answers them from here, so a text object, a
+// popup's button or a blurb takes one like any other ID.
 //
 // Each has the six languages retail ships, in retail's encoding (Latin-1:
 // the accents are the high bytes). FE_LONGEST gets the longest of the six
@@ -34,11 +34,10 @@ enum {
     PORTLANG_CPU_RACERS,                        // the host's count: button
     PORTLANG_CPU_RACERS_N,                      // and line, $N of them
     PORTLANG_WIRELESS_DISABLED,                 // the HOME Menu's switch off
-    PORTLANG_HOST_MODE,                         // Host's question, TASKS 63
+    PORTLANG_HOST_MODE,                         // Host's question
     PORTLANG_RECONNECTING,                      // a race held, $N left (37g)
     PORTLANG_CPU_DRIVES,                        // past it, $NAME's car
-    PORTLANG_CATCHING_UP,                       // back after a restart
-                                                // (37g-3), $N percent
+    PORTLANG_CATCHING_UP,                       // back after a restart, $N percent
     PORTLANG_COMING_BACK,                       // and $NAME's, to the rest
     PORTLANG_SURROUND,                          // Audio Mode's third value,
                                                 // for Dolby Pro Logic II
@@ -57,10 +56,10 @@ enum {
 // not the port's. *outLen is its length; it is NUL-terminated too.
 const char* portlang_get(int32_t languageEnum, int32_t id, size_t* outLen);
 
-// The port's wording of one of retail's own IDs in `languageEnum`, or NULL
-// to keep retail's: the memory card's messages and the Load/Save screen's
-// help lines name the 3DS's SD Card and no MEMORY CARD slot (TASKS 52).
-// LANG_LONGEST and LANG_ID_NUM keep retail's. langtab_get() asks this
-// before the table on the disc.
+// The port's wording of one of retail's own IDs in `languageEnum`, or NULL to
+// keep retail's: the memory card's messages and the Load/Save screen's help
+// lines name the 3DS's SD Card and no MEMORY CARD slot. LANG_LONGEST and
+// LANG_ID_NUM keep retail's. langtab_get() asks this before the table on the
+// disc.
 const char* portlang_retail(int32_t languageEnum, int32_t id,
                             size_t* outLen);

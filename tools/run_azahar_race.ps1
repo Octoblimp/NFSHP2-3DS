@@ -43,7 +43,8 @@ param(
     [double]$ShotSeconds = 5,     # between the shots while racing
     [double]$ShotFrom = 0,        # the watch's seconds before -ShotSeconds
     [string]$Presses = "",
-    [double]$PressAfter = 6
+    [double]$PressAfter = 6,
+    [string]$UserDir = ""         # a portable Azahar's user folder
 )
 
 $ErrorActionPreference = "Stop"
@@ -116,7 +117,8 @@ public class Hp2Race {
 # Azahar's default keyboard profile: R is 'W'.
 $VK_W = 87
 
-$debugLog = Join-Path $env:APPDATA "Azahar\sdmc\nfshp2_debug.txt"
+$azaharUser = if ($UserDir -ne "") { $UserDir } else { Join-Path $env:APPDATA "Azahar" }
+$debugLog = Join-Path $azaharUser "sdmc\nfshp2_debug.txt"
 . (Join-Path $PSScriptRoot "azahar_debuglog.ps1")   # DebugLog 1
 Remove-Item $debugLog -ErrorAction SilentlyContinue
 Get-ChildItem $OutDir -Filter *.png -ErrorAction SilentlyContinue | Remove-Item -Force

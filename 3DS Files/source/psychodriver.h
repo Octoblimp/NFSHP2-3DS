@@ -16,8 +16,8 @@
 // and added a speed tolerance, an e-brake timer and a direction latch;
 // Drive's gear logic and CalcThrottleAndBrake are new.
 //
-// DoSnapshot (0x00139980) is the replay's, since TASKS 72c.
-// Written up in docs/formats/psycho-driver.md; checked against retail by
+// DoSnapshot (0x00139980) is the replay's. Written up in
+// docs/formats/psycho-driver.md; checked against retail by
 // tools/psychodriver_check.py.
 
 #ifndef PSYCHODRIVER_H

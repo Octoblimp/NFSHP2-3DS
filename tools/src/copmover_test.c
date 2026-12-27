@@ -173,8 +173,8 @@ void carmover_destroy(CarMover *m, int32_t flags)
     printf("  cmdtor %s %d %08x\n", lab(m), flags, (unsigned)m->_vtable);
 }
 
-// CopDriver's, the other half of copdriver.c (12d), which
-// copdriver_check checks and this script never reaches.
+// CopDriver's, the other half of copdriver.c, which copdriver_check checks and
+// this script never reaches.
 CarControllerCtorFn gCopDriverCtorFn;
 
 static void unreached(const char *f)

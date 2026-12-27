@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Cross-check animdriver.c and eanim.c's posed draw against the retail
-image, run in mipsemu (TASKS 83).
+"""Cross-check animdriver.c and eanim.c's posed draw against the retail image,
+run in mipsemu.
 
 The model is the image: AnimatedDriver.obj's code as shipped, from the
 players (BeginAnimation 0x001a9098 .. CancelAnimation 0x001aa6c0) through

@@ -3,19 +3,17 @@
 worldobject.c, the world objects their belt pieces are, against the
 retail image, SLES_507.31, run in mipsemu.
 
-**The model** is retail's own code: tCopManager::AddSpikeStrip
-(0x002276d0) and so tSpikeStrip's constructor (0x00241378), Init
-(0x002414e8) and the twenty belt pieces' constructor (0x002419f8) with
-WorldObject's (0x001cd760) and bStringHash under it; MonitorSpikeBelts
-(0x00227758) with Update (0x002417b8), BlinkBlinkPoof (0x00241880),
-AICarController's force_pull_over (0x001908d8) and the strip's and the
-pieces' destructors (0x00241430, 0x00241a48) with WorldObject's
-(0x001cd828), reached through their tables; InitWorldObjects
-(0x001cd918) and CloseWorldObjects (0x001cd948); and the default
-constructor (0x00241308), which the cop manager's replay snapshot uses
-(TASKS 72e-3). The harness
-(tools/src/spikestrip_test.c) runs spikestrip.c, worldobject.c and
-vtable.c and prints the same lines.
+**The model** is retail's own code: tCopManager::AddSpikeStrip (0x002276d0) and
+so tSpikeStrip's constructor (0x00241378), Init (0x002414e8) and the twenty
+belt pieces' constructor (0x002419f8) with WorldObject's (0x001cd760) and
+bStringHash under it; MonitorSpikeBelts (0x00227758) with Update (0x002417b8),
+BlinkBlinkPoof (0x00241880), AICarController's force_pull_over (0x001908d8) and
+the strip's and the pieces' destructors (0x00241430, 0x00241a48) with
+WorldObject's (0x001cd828), reached through their tables; InitWorldObjects
+(0x001cd918) and CloseWorldObjects (0x001cd948); and the default constructor
+(0x00241308), which the cop manager's replay snapshot uses. The harness
+(tools/src/spikestrip_test.c) runs spikestrip.c, worldobject.c and vtable.c and
+prints the same lines.
 
 **The stubs**, logged and answered by the same rule on both sides:
 bOMalloc (a block of 0xcd, named by its pool), bFree, bNewSlotPool and
@@ -1006,8 +1004,8 @@ def rendering():
 
 
 def defaults():
-    # The replay's constructor (72e-3): from a dirty pool and a clean one,
-    # every field but the table and the pieces' left as the pool had it.
+    # The replay's constructor: from a dirty pool and a clean one, every field
+    # but the table and the pieces' left as the pool had it.
     return ["fill|cd", "dflt", "fill|0", "dflt", "list"]
 
 
@@ -1123,7 +1121,7 @@ MUTATIONS = [
      "    for (k = 0; k < TSPIKESTRIP_MAX"
      "_ELEMENTS; k++)\n        tspikestriprenderelement_construct(&s->Elements"
      "[k]);\n    tspikestrip_init"),
-    # The replay's default constructor (72e-3).
+    # The replay's default constructor.
     ("dflt_19", S,
      "    for (k = 0; k < TSPIKESTRIP_MAX_ELEMENTS; k++)\n"
      "        tspikestriprenderelement_construct(&s->Elements[k]);\n"

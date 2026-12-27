@@ -116,6 +116,7 @@ int32_t spchi_check_sentence_rules(uint32_t a, uint32_t b, const uint8_t *sent)
 // ---- spchrand: EA's add-with-carry generator, and a queue of the last
 // values per key so that Rand avoids repeats
 
+// The speech library's random number generator.
 uint32_t spchi_eac_random(void)
 {
     uint32_t *s = gSpch.seed, a, c, old;
@@ -144,6 +145,7 @@ uint32_t spchi_eac_random(void)
     return a;
 }
 
+// Seeds it.
 void spchi_eac_seed_random(uint32_t x)
 {
     uint32_t *s = gSpch.seed;
@@ -188,6 +190,7 @@ void spchi_add_rand_to_queue(uint32_t v, uint32_t key)
     gSpch.randArr[gSpch.randIndex].key = (uint16_t)key;
 }
 
+// Seeds the generator and forgets the numbers it remembered.
 void spchi_init_random(int32_t game)
 {
     int32_t i;

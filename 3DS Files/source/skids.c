@@ -108,6 +108,7 @@ void skid_segment_get_points(const SkidSegment *s, bVector3 *pos,
     }
 }
 
+// The two edges of a skid mark at one point.
 void skid_segment_get_end_points(const SkidSegment *s, bVector3 *a,
                                  bVector3 *b)
 {

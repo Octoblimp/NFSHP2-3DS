@@ -20,8 +20,8 @@
 // 0x00182c18, which lay out Player's pFlailerScore texts) are called from
 // nowhere, and no data holds their addresses, so they are left out.
 //
-// Step 8m-4c-2. Written up in docs/formats/hud-nis.md; checked on
-// retail's image by tools/hudnis_check.py.
+// Written up in docs/formats/hud-nis.md; checked on retail's image by
+// tools/hudnis_check.py.
 
 #ifndef HUDNIS_H
 #define HUDNIS_H

@@ -1,4 +1,4 @@
-// wirelesstest -- TASKS 37a's link soak: see wirelesstest.h.
+// wirelesstest -- the link's soak test: see wirelesstest.h.
 
 #include "wirelesstest.h"
 
@@ -33,6 +33,7 @@ typedef struct Soak {
 
 static Soak s_soak[WIRELESS_MAX_PEERS];
 
+// Mixes three numbers into one, for the test's bytes.
 static uint32_t hash3(uint32_t a, uint32_t b, uint32_t c)
 {
     uint32_t h = a * 0x9e3779b1u ^ b * 0x85ebca77u ^ c * 0xc2b2ae3du;
@@ -82,6 +83,7 @@ static void fault(Soak *s, WirelessLogFn log, const char *what, uint32_t a)
             (unsigned long)a);
 }
 
+// Reads all that has come and checks it against what was sent.
 static void read_all(Soak *s, WlLink *l, WirelessLogFn log)
 {
     WlMsg   m;
@@ -142,6 +144,7 @@ static void read_all(Soak *s, WlLink *l, WirelessLogFn log)
     }
 }
 
+// Sends a few reliable messages and this frame's own.
 static void send_some(Soak *s, WlLink *l)
 {
     uint8_t buf[WL_MSG_MAX];
@@ -212,6 +215,7 @@ static const char *state_name(WirelessState st)
     }
 }
 
+// How far the test has got, as a word.
 static const char *soak_state(const Soak *s)
 {
     if (s->lost)
@@ -225,6 +229,7 @@ static const char *soak_state(const Soak *s)
     return "sending";
 }
 
+// Draws the test's screen.
 static void show(int mode, int consoles, uint32_t secs, int scans,
                  const char *result)
 {
@@ -269,6 +274,7 @@ static void show(int mode, int consoles, uint32_t secs, int scans,
     printf("START leaves.\n");
 }
 
+// Logs the link's counters, once a second.
 static void log_second(WirelessLogFn log, uint32_t secs)
 {
     WirelessStats ws;

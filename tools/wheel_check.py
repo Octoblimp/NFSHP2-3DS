@@ -1,9 +1,8 @@
 """Cross-check 3DS Files/source/wheel.c against a model of Wheel.
 
-Wheel is the seventh slice of task 25, after CarState, Engine, CarTypeInfo,
-CarDriver, Steering, RigidBody and Suspension. It is the tyre: the contact
-patch, the friction circle the patch can deliver, the spin state of the rim
-and the two queries the suspension makes of the ground underneath.
+Wheel is the tyre: the contact patch, the friction circle the patch can
+deliver, the spin state of the rim and the two queries the suspension makes of
+the ground underneath.
 
 This model is written from the disassembly at 0x00199c40..0x0019b9e8 and
 from the `.mdebug` layout, not from the C. The thirteen tuning globals, the
@@ -1694,10 +1693,9 @@ def s_guess():
     # road speed, which is where dividing by the slide magnitude instead of
     # by the road speed stops agreeing.
     #
-    # This comment used to claim vx 0.4 with spin 1.25 put the slip at
-    # exactly zero and so reached the zero-magnitude early-out. It does
-    # not: 1.25 * 0.32f is 0.399999976, leaving a slip of -2.98e-08. See
-    # the `gm` block below, and the same note in wheel_test.c.
+    # vx 0.4 with spin 1.25 does not put the slip at exactly zero: 1.25 * 0.32f
+    # is 0.399999976, leaving a slip of -2.98e-08. See the `gm` block below,
+    # and the same note in wheel_test.c.
     gvx = [0.4, 12.0]
     gvy = [0.0, -3.0]
     gspin = [1.25, 32.5]
@@ -2169,11 +2167,10 @@ TOPOLOGY = object()
 
 class SetStateCarState(CST.State):
     """carstate_check's State does not carry pTopologyCoordinate, because
-    nothing in that slice reads it. Wheel does: the elevation call takes it
-    straight out of the record rather than through the seam CheckTerrain
-    needs. The field is at 4 in the image; the slot is added here rather
-    than in the other model so that model stays the shape its own
-    transcript pins."""
+    nothing there reads it. Wheel does: the elevation call takes it straight
+    out of the record rather than through the seam CheckTerrain needs. The
+    field is at 4 in the image; the slot is added here rather than in the other
+    model so that model stays the shape its own transcript pins."""
 
     __slots__ = ("pTopologyCoordinate",)
 

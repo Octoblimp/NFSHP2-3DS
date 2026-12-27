@@ -92,6 +92,11 @@ with `georender_set_zwrite(false)`, calls StuffSky, draws the deferred
 list, and turns Z writes back on. Then the scenery follows. In
 `georender.c`, the Z-write switch overrides a pass's own depth write.
 
+The mirror's camera has its far plane at 192 (`rvmcam.c`), well short of the
+dome. The PICA clips there, so the port's mirror was black above the road, in
+both editions, until 2026-12-25. `trackview_draw_mirror` draws the dome with
+a far plane of its own, `MIRROR_SKY_FAR`, and the scenery with the camera's.
+
 ## The sun chunk
 
 A track has one chunk of type `0x34202`. Its data, rounded up to the next

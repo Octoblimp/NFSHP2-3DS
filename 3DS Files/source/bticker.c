@@ -28,12 +28,12 @@ static uint64_t mul_high(uint64_t a, uint64_t b)
     return hh + (lh >> 32) + (hl >> 32) + (mid >> 32);
 }
 
-// n / BTICKER_3DS_HZ, with the remainder in *r. The ARM11 has no divide,
-// and libgcc's 64-bit one is a long loop: bGetTicker took two of them,
-// several per car a step in the physics' stopwatches (TASKS 46). So a
-// multiply by 2^64 / BTICKER_3DS_HZ rounded down, which comes out at most
-// one short -- n is under 2^64, so the reciprocal's error times n is under
-// one -- and the step after makes it the quotient.
+// n / BTICKER_3DS_HZ, with the remainder in *r. The ARM11 has no divide, and
+// libgcc's 64-bit one is a long loop: bGetTicker took two of them, several
+// per car a step in the physics' stopwatches. So a multiply by 2^64 /
+// BTICKER_3DS_HZ rounded down, which comes out at most one short -- n is
+// under 2^64, so the reciprocal's error times n is under one -- and the step
+// after makes it the quotient.
 static uint64_t div_3ds_hz(uint64_t n, uint64_t *r)
 {
     uint64_t q = mul_high(n, UINT64_MAX / BTICKER_3DS_HZ);
