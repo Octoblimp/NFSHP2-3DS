@@ -35,6 +35,8 @@
 #include "trackgraph.h"
 #include "trackmap.h"
 #include "world.h"
+#include "selcam.h"
+#include "stomper.h"
 
 World              *pCurrentWorld;
 tTrackGraph        *TheTrackGraph;
@@ -51,6 +53,16 @@ static void unreached(const char *f)
 {
     fprintf(stderr, "loadertable_test: %s reached\n", f);
     exit(3);
+}
+
+// eanim.c's poses, which its loader and unloader never reach.
+int32_t nBoneScale = -1;
+float   vBoneScale[4];
+
+void selcam_slerp(bQuaternion *o, bQuaternion *a, bQuaternion *b, float t)
+{
+    (void)o, (void)a, (void)b, (void)t;
+    unreached("selcam_slerp");
 }
 
 void drivetarget_clear(DriveTarget *t, Car *car, float speed)

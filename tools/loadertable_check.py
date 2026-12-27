@@ -161,7 +161,8 @@ SOURCES = [HARNESS, STUBS, BCL, ESC, EMC] + ["3DS Files/source/" + f for f in (
     "suspension.c", "steering.c", "rigidbody.c", "table.c", "elight.c",
     "helisheet.c", "copmgr.c", "cop.c", "copmanager.c", "timer.c",
     "epositionmarker.c", "nisinfo.c", "soundscape.c", "eventtree.c",
-    "smokeableinfo.c", "cardamage.c", "estripdata.c", "eventmgr.c")]
+    "smokeableinfo.c", "cardamage.c", "estripdata.c", "eventmgr.c",
+    "eanim.c", "bquat.c")]
 
 HARNESS_TIMEOUT = 600
 EXTRACTED = ROOT / "extracted"
@@ -280,7 +281,7 @@ CLAIMS = {
     30: [0x00039100, 0x00039101, 0x00039102],
 }
 TAKER = {t: k for k, ts in CLAIMS.items() for t in ts}
-PORTED = {0, 1, 2, 4, 5, 6, 7, 8, 9, 11, 13, 14, 16, 17, 18, 19, 21, 22,
+PORTED = {0, 1, 2, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 16, 17, 18, 19, 21, 22,
           23, 24, 25, 26, 28, 29}
 
 # Retail's: the demo's without PhysPredict, slot 20, and HeliSheet (23) a
@@ -645,10 +646,10 @@ def scenario_matrix(sc, files, tables):
                     # spawners are checked.
                     mode = 7
                 elif slot in tables.ported:
-                    # Scenery's unloader unlinks what its loader linked,
+                    # Scenery's and eanim's unloaders unlink what was linked,
                     # and TexturePack's destroys the pack its header names,
                     # so neither is called on a chunk that was never loaded.
-                    mode = 3 if table and slot not in (2, 11) else 1
+                    mode = 3 if table and slot not in (2, 11, 12) else 1
                 sc.op(OP_MATRIX, table, slot, t, mode)
 
 

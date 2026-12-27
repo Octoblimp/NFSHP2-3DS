@@ -1396,3 +1396,47 @@ Milliseconds of GPU:
   0.6 ms or less.
 - (-148, -726), the start, had 30.9 ms in the cars and the alpha lists in
   one frame. That was not looked into.
+
+## The PS2's own clock reads and other small cuts
+
+Found by stopping Azahar's CPU through its debugger port some 200 times a
+second during a race, with the interpreter instead of the JIT, and naming
+the function each stop was in. The picture is the same to the pixel.
+
+- **The clock.** The physics, the movers and the particles read the ticker
+  around their steps, as retail does, for times nothing reads. A read is a
+  system call and two 64-bit divides. `bGetStatTicker` (`bticker.h`) is 0 on
+  the console and the ticker on the PC, where the checkers count the reads.
+- **The uniforms' flags.** `send_floats` (`c3dwrap.c`) passed over 96 clear
+  flags four at a time, 7% of the instructions; it takes 16 at a time now.
+- **The solids.** `find_solid` (`trackview.c`) remembers where each solid
+  was and looks there before it searches.
+- **The held-back batches.** `sort_deferred` merge sorts in place of
+  `qsort`. The order is total, so it is the same one; a list with a NaN
+  depth still goes through `qsort`.
+- **The fog.** `fog_attach` keeps the fog's textures while the palette, the
+  mode and the depths are the same.
+- **The box test.** `scenerycull.c`'s `clipw` compares the floats' bits, not
+  the floats, which on the ARM11 wait for the VFP's flags.
+- **Addresses.** `c3d_phys` (`c3dwrap.h`) answers for the linear heap
+  without `osConvertVirtToPhys`'s chain of ranges.
+- **The vertex shader's constants.** `c3dwrap.c` keeps what the GPU's float
+  constants hold. A program switch sends only the constants that are not
+  there already, where citro3d sends them all.
+- **citro3d's state change.** `update_context` and the wrapped
+  `C3Di_EffectBind` write the same command words for the effect, the
+  textures and the combiners in one go. At first use each compares its words
+  with citro3d's own (512 and 256 times), and one that ever differs hands
+  the work back to citro3d and says so in the log ("c3d:").
+- **The camera's matrices.** `georender_set_camera` numbers them, a new
+  number only when the bits change, and `set_model` compares the numbers,
+  not 32 words.
+- **memset and memcpy.** `fastmem.s` has them with eight registers at a
+  time, in place of newlib's word at a time.
+- **Batches out of view.** `georender_draw_mask` and `georender_draw_lit`
+  test a batch's box before its pass, texture and combiner, which a batch
+  out of view no longer sets.
+- **A program or a vertex layout set again.** `update_context` writes the
+  shader's set-up and the attributes' and buffers' words too, in citro3d's
+  order and under the same comparison. A car's glass, shadow and lights
+  change programs often, and each change went to citro3d's slower way.

@@ -22,7 +22,7 @@
 // Then the float uniforms themselves. A model changes its mvp, fog and light
 // rows, so nearly a thousand draws a frame find some dirty, and citro3d's
 // walk sends them: a byte at a time over all 96 flags, two GPUCMD_Add calls a
-// run, newlib's word-at-a-time memcpy and two memsets. Azahar's samples put
+// run, a memcpy and two memsets. Azahar's samples put
 // that walk and its calls at about a fifth of the models' time. send_floats
 // sends the same words itself: for each run of dirty registers,
 // FLOATUNIFORM_CONFIG with the run's first in 32-bit mode, then the run's
@@ -106,6 +106,10 @@ void __wrap_C3D_FrameBufClear(C3D_FrameBuf* fb, C3D_ClearBits clearBits,
 
 // citro3d's own, from base.o.
 void C3Di_UpdateContext(void);
+void C3Di_AttrInfoBind(C3D_AttrInfo* info);
+void C3Di_BufInfoBind(C3D_BufInfo* info);
+void __real_C3Di_EffectBind(const u32_alias* e);
+void __wrap_C3Di_EffectBind(const u32_alias* e);
 
 // The head of citro3d's C3D_Context, as its source/internal.h has it in the
 // release devkitPro ships (1.7.1): the flags, and the vertex buffers' base
@@ -143,6 +147,18 @@ static uint16_t s_boolKnown;
 // would have marked ever dirty.
 static uint32_t s_ever[2][(C3D_FVUNIF_COUNT + 31) / 32];
 
+// The vertex shader's constants the GPU holds: a bit a register, and the
+// three words each was sent as. A program bound again with all of its own
+// there needs nothing sent.
+static uint32_t s_held[(C3D_FVUNIF_COUNT + 31) / 32];
+static u32      s_heldWords[C3D_FVUNIF_COUNT][3];
+
+// The vertex shader whose constants are the current ones, and whether any
+// may be missing from the GPU. citro3d is told of it only when it is to send
+// them (s_constants).
+static shaderInstance_s* s_vertex;
+static bool              s_vertexPending;
+
 // The first FLOAT_CHECKS sends with floats in them are sent both ways and
 // compared: send_floats's words, then citro3d's in their place. One that
 // differs leaves the floats to citro3d for good. The log says which
@@ -154,9 +170,8 @@ static bool s_floatsOff;
 static u32  s_floatSent[FLOAT_WORDS];
 static void (*s_log)(const char* fmt, ...);
 
-// Blocks of command words, which the compiler copies with ldm and stm. A
-// copy of more than 64 bytes at once is a call to newlib's memcpy, which
-// goes a word at a time.
+// Blocks of command words, which the compiler copies with ldm and stm in
+// place of a call to memcpy.
 typedef struct {
     u32 w[4];
 } __attribute__((may_alias)) Words4;
@@ -188,6 +203,21 @@ static bool any_set(const bool* flags, int n)
     return acc != 0;
 }
 
+// Whether the 16 flags at `f`, on a word boundary, are all clear.
+static inline bool four_clear(const u32_alias* f)
+{
+    register u32 a asm("r4");
+    register u32 b asm("r5");
+    register u32 c asm("r6");
+    register u32 d asm("r7");
+
+    // One load of four words, which the compiler makes two or four.
+    __asm__("ldmia %4, {%0, %1, %2, %3}"
+            : "=r"(a), "=r"(b), "=r"(c), "=r"(d)
+            : "r"(f), "m"(*(const u32_alias(*)[4])f));
+    return (a | b | c | d) == 0;
+}
+
 static u32* room(u32 n);
 
 // The dirty float uniforms of shader type `t` sent as C3D_UpdateUniforms
@@ -217,6 +247,19 @@ static bool send_floats(int t)
     while (i < C3D_FVUNIF_COUNT) {
         int j;
 
+        // Most flags are clear, so sixteen are passed at a time where all are.
+        if ((i & 15) == 0) {
+            const u32_alias* f   = &dw[i >> 2];
+            const u32_alias* end = &dw[C3D_FVUNIF_COUNT / 4];
+
+            while (f != end && four_clear(f)) {
+                f += 4;
+            }
+            i = (int)(f - dw) * 4;
+            if (f == end) {
+                break;
+            }
+        }
         if ((i & 3) == 0 && dw[i >> 2] == 0) {
             i += 4;
             continue;
@@ -268,8 +311,15 @@ static bool send_floats(int t)
         for (id = first[r] >> 2; id <= (end - 1) >> 2; id++) {
             dw[id] = 0;
         }
-        for (id = first[r]; id < end; id++) {
-            s_ever[t][id >> 5] |= 1u << (id & 31);
+        // The run's bits, in the one, two or three words they fall in.
+        for (id = first[r]; id < end; id = (id | 31) + 1) {
+            int  last = end - 1 < (id | 31) ? end - 1 : id | 31;
+            u32  bits = (0xffffffffu >> (31 - (last - id))) << (id & 31);
+
+            s_ever[t][id >> 5] |= bits;
+            if (t == 0) {
+                s_held[id >> 5] &= ~bits;
+            }
         }
     }
     gpuCmdBufOffset += words;
@@ -289,6 +339,7 @@ static void check_floats(GPU_SHADER_TYPE type, int t)
     memcpy(dirty, C3D_FVUnifDirty[t], sizeof dirty);
     memcpy(ever, s_ever[t], sizeof ever);
     if (!send_floats(t)) {
+        memset(s_held, 0, sizeof s_held);
         __real_C3D_UpdateUniforms(type);
         return;
     }
@@ -320,6 +371,55 @@ static void check_floats(GPU_SHADER_TYPE type, int t)
 }
 
 // citro3d's uniform upload, sending only what changed.
+// Hands citro3d the constants that were kept from it, before it sends all.
+static void tell_citro3d(void)
+{
+    if (s_vertex != NULL) {
+        __real_C3Di_LoadShaderUniforms(s_vertex);
+        s_vertexPending = false;
+        s_constants[0]  = true;
+    }
+}
+
+// Sends the constants of s_vertex that the GPU does not hold, each in the
+// words citro3d sends it: the register's id, the header of three more, the
+// three and a zero. False with no room.
+static bool send_constants(void)
+{
+    int i;
+
+    for (i = 0; i < s_vertex->numFloat24Uniforms; i++) {
+        const float24Uniform_s* u  = &s_vertex->float24Uniforms[i];
+        u32                     id = u->id & 0xFF;
+        u32*                    w;
+
+        // As citro3d does: a value waiting for the register is dropped.
+        C3D_FVUnifDirty[GPU_VERTEX_SHADER][id] = false;
+        if ((s_held[id >> 5] >> (id & 31) & 1u)
+            && s_heldWords[id][0] == u->data[0]
+            && s_heldWords[id][1] == u->data[1]
+            && s_heldWords[id][2] == u->data[2]) {
+            continue;
+        }
+        w = room(6);
+        if (w == NULL) {
+            return false;
+        }
+        w[0] = u->id;
+        w[1] = GPUCMD_HEADER(1, 0xF, GPUREG_VSH_FLOATUNIFORM_CONFIG)
+               | (3u << 20);
+        w[2] = u->data[0];
+        w[3] = u->data[1];
+        w[4] = u->data[2];
+        w[5] = 0;
+        gpuCmdBufOffset += 6;
+        s_held[id >> 5] |= 1u << (id & 31);
+        memcpy(s_heldWords[id], u->data, sizeof s_heldWords[id]);
+    }
+    s_vertexPending = false;
+    return true;
+}
+
 void __wrap_C3D_UpdateUniforms(GPU_SHADER_TYPE type)
 {
     int t = type == GPU_GEOMETRY_SHADER ? 1 : 0;
@@ -329,8 +429,20 @@ void __wrap_C3D_UpdateUniforms(GPU_SHADER_TYPE type)
     if (t == 1 && s_program != NULL && s_program->geometryShader == NULL) {
         return;
     }
+    // citro3d's own way: every constant and float, and what is held is not
+    // followed.
     if (s_constants[t] || s_floatsOff) {
         s_constants[t] = false;
+        if (t == 0) {
+            memset(s_held, 0, sizeof s_held);
+        }
+        __real_C3D_UpdateUniforms(type);
+        return;
+    }
+    if (t == 0 && s_vertexPending && !send_constants()) {
+        tell_citro3d();
+        s_constants[0] = false;
+        memset(s_held, 0, sizeof s_held);
         __real_C3D_UpdateUniforms(type);
         return;
     }
@@ -340,14 +452,46 @@ void __wrap_C3D_UpdateUniforms(GPU_SHADER_TYPE type)
         return;
     }
     if (!send_floats(t)) {
+        memset(s_held, 0, sizeof s_held);
         __real_C3D_UpdateUniforms(type);
         return;
     }
-    // The floats are clean now, so citro3d's sends only these.
+    // The floats are clean now, so citro3d's sends only these. The bools
+    // alone, which each reflection's pass changes, are one register.
+    if (C3D_BoolUnifsDirty[t]
+        && !any_set(C3D_IVUnifDirty[t], C3D_IVUNIF_COUNT)) {
+        u32 bools = 0x7FFF0000u | C3D_BoolUnifs[t];
+
+        __wrap_GPUCMD_Add(GPUCMD_HEADER(0, 0xF, t ? GPUREG_GSH_BOOLUNIFORM
+                                                  : GPUREG_VSH_BOOLUNIFORM),
+                          &bools, 1);
+        C3D_BoolUnifsDirty[t] = false;
+        return;
+    }
     if (C3D_BoolUnifsDirty[t]
         || any_set(C3D_IVUnifDirty[t], C3D_IVUNIF_COUNT)) {
         __real_C3D_UpdateUniforms(type);
     }
+}
+
+// Whether citro3d can be left out of a vertex shader's constants: it has
+// only float ones, all in the table, and nothing of citro3d's waits.
+static bool own_constants(const shaderInstance_s* si)
+{
+    int i;
+
+    if (s_constants[0] || s_floatsOff || si->boolUniformMask != 0) {
+        return false;
+    }
+    if (si->intUniformMask != 0) {
+        return false;
+    }
+    for (i = 0; i < si->numFloat24Uniforms; i++) {
+        if ((si->float24Uniforms[i].id & 0xFF) >= C3D_FVUNIF_COUNT) {
+            return false;
+        }
+    }
+    return true;
 }
 
 // A new shader brings its own constants, so what was known of those registers
@@ -356,8 +500,6 @@ void __wrap_C3Di_LoadShaderUniforms(shaderInstance_s* si)
 {
     int i;
 
-    s_constants[0] = true;
-    s_constants[1] = true;
     if (si->dvle->type == VERTEX_SHDR) {
         for (i = 0; i < si->numFloat24Uniforms; i++) {
             uint32_t id = si->float24Uniforms[i].id;
@@ -366,8 +508,17 @@ void __wrap_C3Di_LoadShaderUniforms(shaderInstance_s* si)
                 s_known[id >> 5] &= ~(1u << (id & 31));
             }
         }
+        s_vertex = si;
         // A program's own bools go into C3D_BoolUnifs, so the copy holds
         // them; none of the port's shaders has one.
+        if (own_constants(si)) {
+            s_vertexPending = true;
+            return;
+        }
+        s_vertexPending = false;
+        s_constants[0]  = true;
+    } else {
+        s_constants[1] = true;
     }
     __real_C3Di_LoadShaderUniforms(si);
 }
@@ -439,6 +590,32 @@ void c3d_unif_vec(int id, const float v[4])
     s_known[id >> 5] |= 1u << (id & 31);
 }
 
+// c3d_unif_vec for the four rows of a matrix, in one call.
+void c3d_unif_mat(int id, const float m[4][4])
+{
+    const u32_alias* s = (const u32_alias*)m;
+    u32_alias*       d;
+    int              i;
+
+    if (id < 0 || id + 4 > C3D_FVUNIF_COUNT) {
+        return;
+    }
+    d = (u32_alias*)&C3D_FVUnif[GPU_VERTEX_SHADER][id];
+    for (i = id; i < id + 4; i++, s += 4, d += 4) {
+        u32 x = s[0], y = s[1], z = s[2], w = s[3];
+
+        if (d[0] == w && d[1] == z && d[2] == y && d[3] == x && known(i)) {
+            continue;
+        }
+        d[0] = w;
+        d[1] = z;
+        d[2] = y;
+        d[3] = x;
+        C3D_FVUnifDirty[GPU_VERTEX_SHADER][i] = true;
+        s_known[i >> 5] |= 1u << (i & 31);
+    }
+}
+
 void c3d_unif_mtx(int id, const C3D_Mtx* m)
 {
     int i;
@@ -480,6 +657,9 @@ void __wrap_C3Di_DirtyUniforms(GPU_SHADER_TYPE type)
     int t = type == GPU_GEOMETRY_SHADER ? 1 : 0;
     int id;
 
+    if (t == 0) {
+        tell_citro3d();
+    }
     s_constants[t] = true;
     __real_C3Di_DirtyUniforms(type);
     // What citro3d's table would hold of what send_floats sent.
@@ -581,6 +761,269 @@ static uint8_t check(const char* what, u32 at, const u32* words, u32 n)
     return same ? LEAN_ON : LEAN_OFF;
 }
 
+// The words of C3Di_EffectBind: the depth map, the cull, the depth, stencil
+// and alpha tests and the blend, which citro3d adds a register at a time.
+// `e` is its C3D_Effect, as release 1.7.1 lays it out.
+enum { EFFECT_WORDS = 34 };
+static void effect_words(u32* w, const u32_alias* e)
+{
+    const u8* b = (const u8*)e;
+
+    w[0]  = b[17];
+    w[1]  = CMD(0xF, GPUREG_DEPTHMAP_ENABLE);
+    w[2]  = b[16] & 3;
+    w[3]  = CMD(0xF, GPUREG_FACECULLING_CONFIG);
+    w[4]  = e[2];
+    w[5]  = GPUCMD_HEADER(1, 0xF, GPUREG_DEPTHMAP_SCALE) | (1u << 20);
+    w[6]  = e[3];
+    w[7]  = 0;
+    w[8]  = e[6];
+    w[9]  = GPUCMD_HEADER(1, 0xF, GPUREG_FRAGOP_ALPHA_TEST) | (3u << 20);
+    w[10] = e[7];
+    w[11] = e[8];
+    w[12] = e[9];
+    w[13] = 0;
+    w[14] = (0xAF02u >> ((e[9] >> 3) & 14) << 24) & 0x03000000u;
+    w[15] = CMD(0x8, GPUREG_GAS_DELTAZ_DEPTH);
+    w[16] = e[10];
+    w[17] = CMD(0xF, GPUREG_BLEND_COLOR);
+    w[18] = e[11];
+    w[19] = CMD(0xF, GPUREG_BLEND_FUNC);
+    w[20] = b[48];
+    w[21] = CMD(0xF, GPUREG_LOGIC_OP);
+    w[22] = e[0];
+    w[23] = CMD(0x7, GPUREG_COLOR_OPERATION);
+    w[24] = e[1];
+    w[25] = CMD(0xF, GPUREG_FRAGOP_SHADOW);
+    w[26] = b[18];
+    w[27] = CMD(0x1, GPUREG_EARLYDEPTH_TEST1);
+    w[28] = b[18];
+    w[29] = CMD(0xF, GPUREG_EARLYDEPTH_TEST2);
+    w[30] = b[19];
+    w[31] = CMD(0x1, GPUREG_EARLYDEPTH_FUNC);
+    w[32] = e[5];
+    w[33] = CMD(0x7, GPUREG_EARLYDEPTH_DATA);
+}
+
+// The effect in one go. The first EFFECT_CHECKS are citro3d's, with these
+// words held against its own; one that differs leaves them all to it.
+#define EFFECT_CHECKS 256
+void __wrap_C3Di_EffectBind(const u32_alias* e)
+{
+    static int  checks;
+    static bool off;
+    u32*        w;
+
+    if (!off && checks < EFFECT_CHECKS) {
+        u32 words[EFFECT_WORDS], at = gpuCmdBufOffset;
+
+        effect_words(words, e);
+        __real_C3Di_EffectBind(e);
+        off = gpuCmdBufOffset - at != EFFECT_WORDS
+              || memcmp(gpuCmdBuf + at, words, sizeof words) != 0;
+        if (s_log && (off || ++checks == EFFECT_CHECKS)) {
+            s_log("c3d: effects %s", off ? "citro3d's (its words differ)"
+                                         : "written here");
+        }
+        return;
+    }
+    w = off ? NULL : room(EFFECT_WORDS);
+    if (w == NULL) {
+        __real_C3Di_EffectBind(e);
+        return;
+    }
+    effect_words(w, e);
+    gpuCmdBufOffset += EFFECT_WORDS;
+}
+
+// The rest of C3D_Context that a batch's change of pass, texture or combiner
+// touches, as release 1.7.1 has it. The first CONTEXT_CHECKS changes hold
+// what is made of it against citro3d's own words.
+enum {
+    C3DIF_ATTRINFO  = 1u << 2,
+    C3DIF_BUFINFO   = 1u << 3,
+    C3DIF_EFFECT    = 1u << 4,
+    C3DIF_PROGRAM   = 1u << 8,      // its set-up, not its code
+    C3DIF_TEXSTATUS = 1u << 14,
+    C3DIF_TEX0      = 1u << 23,
+    C3DIF_TEXES     = 7u << 23,
+    C3DIF_TEXENV0   = 1u << 26,
+    C3DIF_TEXENVS   = 63u << 26,
+};
+#define CTX_WORD(at) (((u32_alias*)&__C3D_Context)[(at) >> 2])
+enum {
+    CTX_EFFECT     = 0x0D8,
+    CTX_LIGHTENV   = 0x10C,
+    CTX_TEXCONFIG  = 0x110,
+    CTX_TEXSHADOW  = 0x114,
+    CTX_TEX        = 0x118,     // three C3D_Tex*
+    CTX_TEXENV     = 0x124,     // six C3D_TexEnv, five words each
+    CTX_GAS        = 0x19C,
+    CTX_FIXEDATTRS = 0x208,     // sixteen bits, those waiting
+};
+
+void C3Di_SetTex(int unit, C3D_Tex* tex);
+
+// A 2D texture on unit 0, as C3Di_SetTex sends it. False with no room.
+static bool send_tex0(const C3D_Tex* tex)
+{
+    const u32_alias* t = (const u32_alias*)tex;
+    u32*             w = room(8);
+
+    if (w == NULL) {
+        return false;
+    }
+    w[0] = t[4];                        // the border
+    w[1] = GPUCMD_HEADER(1, 0xF, GPUREG_TEXUNIT0_BORDER_COLOR) | (4u << 20);
+    w[2] = t[2];                        // the size
+    w[3] = t[3];                        // the filters and wraps
+    w[4] = t[5];                        // the levels
+    w[5] = c3d_phys(tex->data) >> 3;
+    w[6] = t[1] & 15;                   // the format
+    w[7] = CMD(0xF, GPUREG_TEXUNIT0_TYPE);
+    gpuCmdBufOffset += 8;
+    return true;
+}
+
+// What C3Di_UpdateContext sends of the flags above, in its order.
+static void send_changes(void)
+{
+    C3DiContextHead* c = &__C3D_Context;
+    int              i;
+
+    if (c->flags & (C3DIF_PROGRAM | C3DIF_ATTRINFO | C3DIF_BUFINFO)) {
+        if (c->flags & C3DIF_PROGRAM) {
+            shaderProgramConfigure(c->program, false, false);
+        }
+        if (c->flags & C3DIF_ATTRINFO) {
+            C3Di_AttrInfoBind(&c->attrInfo);
+        }
+        if (c->flags & C3DIF_BUFINFO) {
+            C3Di_BufInfoBind(&c->bufInfo);
+        }
+        c->flags &= ~(u32)(C3DIF_PROGRAM | C3DIF_ATTRINFO | C3DIF_BUFINFO);
+    }
+    if (c->flags & C3DIF_EFFECT) {
+        c->flags &= ~(u32)C3DIF_EFFECT;
+        __wrap_C3Di_EffectBind(&CTX_WORD(CTX_EFFECT));
+    }
+    if (c->flags & C3DIF_TEXES) {
+        u32 on = 0;
+
+        for (i = 0; i < 3; i++) {
+            C3D_Tex* tex = (C3D_Tex*)CTX_WORD(CTX_TEX + 4 * i);
+
+            if (tex == NULL) {
+                continue;
+            }
+            on |= 1u << i;
+            if (!(c->flags & (C3DIF_TEX0 << i))) {
+                continue;
+            }
+            if (i != 0 || (tex->param >> 28 & 7) != GPU_TEX_2D
+                || !send_tex0(tex)) {
+                C3Di_SetTex(i, tex);
+            }
+        }
+        CTX_WORD(CTX_TEXCONFIG) = (CTX_WORD(CTX_TEXCONFIG) & ~7u) | on
+                                  | 0x10000u;
+        c->flags = (c->flags & ~(u32)C3DIF_TEXES) | C3DIF_TEXSTATUS;
+    }
+    if (c->flags & C3DIF_TEXSTATUS) {
+        u32 v = CTX_WORD(CTX_TEXCONFIG);
+
+        c->flags &= ~(u32)C3DIF_TEXSTATUS;
+        __wrap_GPUCMD_Add(CMD(0xB, GPUREG_TEXUNIT_CONFIG), &v, 1);
+        // The caches' clear, once a change.
+        if (v & 0x10000u) {
+            CTX_WORD(CTX_TEXCONFIG) = v & ~0x10000u;
+            v = 0x10000u;
+            __wrap_GPUCMD_Add(CMD(0x4, GPUREG_TEXUNIT_CONFIG), &v, 1);
+        }
+        v = CTX_WORD(CTX_TEXSHADOW);
+        __wrap_GPUCMD_Add(CMD(0xF, GPUREG_TEXUNIT0_SHADOW), &v, 1);
+    }
+    if (c->flags & C3DIF_TEXENVS) {
+        for (i = 0; i < 6; i++) {
+            const u32_alias* e   = &CTX_WORD(CTX_TEXENV + 20 * i);
+            u32              reg = 8 * (24 + (u32)(i > 3 ? i + 2 : i));
+            u32*             w;
+
+            if (!(c->flags & ((u32)C3DIF_TEXENV0 << i))) {
+                continue;
+            }
+            w = room(6);
+            if (w == NULL) {
+                GPUCMD_Add(GPUCMD_HEADER(1, 0xF, reg), (const u32*)e, 5);
+                continue;
+            }
+            w[0] = e[0];
+            w[1] = GPUCMD_HEADER(1, 0xF, reg) | (4u << 20);
+            *(Words4*)(w + 2) = *(const Words4*)(e + 1);
+            gpuCmdBufOffset += 6;
+        }
+        c->flags &= ~(u32)C3DIF_TEXENVS;
+    }
+}
+
+// C3Di_UpdateContext for a draw: with only those flags up, no light
+// environment, no gas and no fixed attribute waiting, what they need and the
+// vertex shader's uniforms (the port has no geometry shader). Anything else
+// is citro3d's.
+#define CONTEXT_CHECKS 512
+#define CONTEXT_WORDS  192
+static void update_context(void)
+{
+    static int  checks;
+    static bool off;
+    static u32  words[CONTEXT_WORDS];
+    const u32   mine = C3DIF_ACTIVE | C3DIF_DRAW_USED | C3DIF_PROGRAM
+                       | C3DIF_ATTRINFO | C3DIF_BUFINFO | C3DIF_EFFECT
+                       | C3DIF_TEXES | C3DIF_TEXSTATUS | C3DIF_TEXENVS;
+    u32         flags = __C3D_Context.flags;
+
+    if (off || (flags & ~mine) != 0 || CTX_WORD(CTX_LIGHTENV) != 0
+        || (CTX_WORD(CTX_GAS) & 7) != 0
+        || (CTX_WORD(CTX_FIXEDATTRS) & 0xFFFF) != 0
+        || s_program == NULL || s_program->geometryShader != NULL) {
+        C3Di_UpdateContext();
+        return;
+    }
+    if (checks < CONTEXT_CHECKS) {
+        u32 at = gpuCmdBufOffset, config = CTX_WORD(CTX_TEXCONFIG);
+        u32 n, left, leftConfig;
+
+        send_changes();
+        n          = gpuCmdBufOffset - at;
+        left       = __C3D_Context.flags;
+        leftConfig = CTX_WORD(CTX_TEXCONFIG);
+        if (n <= CONTEXT_WORDS) {
+            memcpy(words, gpuCmdBuf + at, n * sizeof *words);
+        }
+        gpuCmdBufOffset         = at;
+        __C3D_Context.flags     = flags;
+        CTX_WORD(CTX_TEXCONFIG) = config;
+        // With the uniforms gone first, citro3d's words are the changes'.
+        __wrap_C3D_UpdateUniforms(GPU_VERTEX_SHADER);
+        at = gpuCmdBufOffset;
+        C3Di_UpdateContext();
+        off = n > CONTEXT_WORDS || gpuCmdBufOffset - at != n
+              || memcmp(gpuCmdBuf + at, words, n * sizeof *words) != 0
+              || __C3D_Context.flags != left
+              || CTX_WORD(CTX_TEXCONFIG) != leftConfig;
+        checks += n != 0;
+        if (s_log && (off || (n != 0 && checks == CONTEXT_CHECKS))) {
+            s_log("c3d: contexts %s", off ? "citro3d's (its words differ)"
+                                          : "written here");
+        }
+        return;
+    }
+    if (flags & ~(u32)(C3DIF_ACTIVE | C3DIF_DRAW_USED)) {
+        send_changes();
+    }
+    __wrap_C3D_UpdateUniforms(GPU_VERTEX_SHADER);
+}
+
 // An indexed draw with fewer commands than citro3d's, once its output has
 // been checked.
 void __wrap_C3D_DrawElements(GPU_Primitive_t primitive, int count, int type,
@@ -593,7 +1036,7 @@ void __wrap_C3D_DrawElements(GPU_Primitive_t primitive, int count, int type,
         __real_C3D_DrawElements(primitive, count, type, indices);
         return;
     }
-    pa   = osConvertVirtToPhys(indices);
+    pa   = c3d_phys(indices);
     base = __C3D_Context.bufInfo.base_paddr;
     if (s_leanElements == LEAN_UNKNOWN) {
         u32 words[30];
@@ -611,7 +1054,7 @@ void __wrap_C3D_DrawElements(GPU_Primitive_t primitive, int count, int type,
     if (pa < base) {
         return;
     }
-    C3Di_UpdateContext();
+    update_context();
     w = room(30);
     if (w == NULL) {
         // citro3d's, to stop where it stops.
@@ -649,7 +1092,7 @@ void __wrap_C3D_DrawArrays(GPU_Primitive_t primitive, int first, int size)
         s_leanArrays = check("array", at, words, 22);
         return;
     }
-    C3Di_UpdateContext();
+    update_context();
     w = room(22);
     if (w == NULL) {
         __real_C3D_DrawArrays(primitive, first, size);

@@ -72,6 +72,7 @@ typedef struct {
                                   // macroblocks, copy bits low, no-residual
                                   // bits high
     int16_t* coef;                // +60, pDCTData: one macroblock row
+    uint32_t* live;           // a bit for each of coef that is not 0
     uint32_t coefCap;             // +64, mbw * 384
     int16_t  quant[4][64];        // +92 luma, +220 luma at q+d,
                                   // +348 chroma, +476 chroma at q+d
@@ -130,6 +131,11 @@ void mv3_idct_zigzag(const int16_t* coef, const int16_t* q, uint8_t* dst,
 void mv3_idct1(const int16_t* coef, const int16_t* q, uint8_t* dst, int stride);
 void mv3_idct4(const int16_t* coef, const int16_t* q, uint8_t* dst, int stride);
 void mv3_idct_zero(uint8_t* dst, int stride);
+
+// What mv3_decode runs for a block of type 1, 2 or 3 (the four above by
+// another way: mv3_idct1, mv3_idct4 and mv3_idct_zigzag, or their _adds).
+void mv3_block(const int16_t* coef, const int16_t* q, uint8_t* dst, int stride,
+               int type, int add);
 
 // IDCTAdd (0x00233c20), IDCTAdd1 (0x00233fa0) and IDCTAdd4 (0x00234090): the
 // same transforms, each output added to the byte already in `dst` through

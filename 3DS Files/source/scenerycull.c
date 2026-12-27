@@ -33,24 +33,32 @@ static void model_render(eModel *m, bMatrix4 *matrix, void *light,
 
 // vclipw.xyz against |w|, strict both ways: +x, -x, +y, -y, +z, -z in
 // bits 0 to 5.
+//
+// By the floats' bits: sizes compare as whole numbers, and the sign says
+// which side. A float compare on the ARM11 waits for the VFP's flags. A NaN
+// is beyond nothing, as in a float compare.
+static uint32_t float_bits(float f)
+{
+    union { float f; uint32_t u; } v;
+
+    v.f = f;
+    return v.u;
+}
+
+static uint32_t clip1(uint32_t u, uint32_t lim, uint32_t bit)
+{
+    uint32_t size = u & 0x7fffffffu;
+
+    return size > lim && size <= 0x7f800000u ? bit << (u >> 31) : 0;
+}
+
 static uint32_t clipw(const bVector4 *v)
 {
-    float lim = fabsf(v->w);
-    uint32_t f = 0;
+    uint32_t lim = float_bits(v->w) & 0x7fffffffu;
 
-    if (lim < v->x)
-        f |= 0x01;
-    if (v->x < -lim)
-        f |= 0x02;
-    if (lim < v->y)
-        f |= 0x04;
-    if (v->y < -lim)
-        f |= 0x08;
-    if (lim < v->z)
-        f |= 0x10;
-    if (v->z < -lim)
-        f |= 0x20;
-    return f;
+    return clip1(float_bits(v->x), lim, 0x01)
+         | clip1(float_bits(v->y), lim, 0x04)
+         | clip1(float_bits(v->z), lim, 0x10);
 }
 
 static void vadd(bVector4 *o, const bVector4 *a, const bVector4 *b)
@@ -225,8 +233,10 @@ void scenery_draw_a_scenery(ScenerySectionHeader *h, int32_t index,
 #if NFS_O3DS
         // The sizes are in the PS2's pixels, 448 down the screen to the
         // 3DS's 240. The Old 3DS edition picks by its own screen's, which
-        // brings the simpler models and the last distance nearer.
-        f0 *= OLD3DS_PIXEL_SCALE;
+        // brings the simpler models and the last distance nearer, and nearer
+        // still outside the cars' reflections.
+        f0 *= (ci->ExcludeFlags & SCENERY_RAISE_2M) ? OLD3DS_PIXEL_SCALE
+                                                    : OLD3DS_SCENERY_SCALE;
 #endif
         size = ee_trunc_w(f0);
     }

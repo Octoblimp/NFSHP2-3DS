@@ -77,7 +77,7 @@ APP_AUTHOR		:= Octoblimp
 # Menu read the icon and titles again instead of its cached ones.
 APP_VERSION_MAJOR	:= 1
 APP_VERSION_MINOR	:= 0
-APP_VERSION_MICRO	:= 7
+APP_VERSION_MICRO	:= 8
 
 # The HOME Menu banner (the logo as a spinning 3D badge), its sound (the
 # game's siren) and the icon are made from the retail files by
@@ -127,6 +127,7 @@ LDFLAGS	=	-specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map) \
 C3DWRAP	:=	-Wl,--wrap=C3D_UpdateUniforms \
 			-Wl,--wrap=C3Di_LoadShaderUniforms \
 			-Wl,--wrap=C3Di_DirtyUniforms \
+			-Wl,--wrap=C3Di_EffectBind \
 			-Wl,--wrap=C3D_BindProgram \
 			-Wl,--wrap=C3D_DrawElements \
 			-Wl,--wrap=C3D_DrawArrays \

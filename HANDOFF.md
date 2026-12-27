@@ -29582,3 +29582,45 @@ you see. Only fix anything you notice that's an actual problem."
   link.
 - **v1.0.7** is the first release with `NFSHP2-O3DS.cia`. `WL_VERSION` is
   3, so it does not race v1.0.6 or older. The Packer is v1.0.6's.
+
+## Session 161 -- Old 3DS speed, with the same picture
+
+- **The user's choice**: invisible cuts first, code speed and frame pacing
+  only. Simpler cars, a shorter view and fewer mirrors were not picked.
+- **Pacing** (main.c, both editions; the user asked for the New 3DS too): a
+  race's frame starts two blanks after the last one's start, not on the
+  next blank (`docs/formats/realtime.md`).
+- **Code cuts**, in both editions: `docs/formats/draw-cuts.md`, the last
+  section. The simulation is v1.0.7's.
+- **In Azahar**, slowed to the real consoles' figures: the Old 3DS edition
+  15-16.7 to 20-23 FPS, the New 3DS edition 20.0 to 30 where it just
+  missed two blanks (`docs/formats/old3ds-mode.md`, "Speed").
+- **Checked**: the picture the same to the pixel; a wireless cop race of
+  the new Old 3DS build against the released v1.0.7 New 3DS build in step;
+  the checkers of the files changed (`carrender` with its known 11977).
+- **3DS Link** (asked for by a player): Luma takes both CIAs for homebrew
+  and leaves its plugin out. The start-up word that hid that was taken out
+  again at the user's word: with it the plugin should load and then stop
+  the game at launch. Reported as issue 16 on `gionko/3DS-Link`.
+  `docs/formats/wireless.md`, the last section.
+- **Movie colours** (Old 3DS edition only): the console's YUV converter
+  (`avimovie.c`, `docs/formats/old3ds-mode.md`, "Core 1"). Converting a menu
+  picture 36 to 4 ms in Azahar; colours within one level.
+- **Movie decoder** (both editions): the same picture with less work
+  (`mv3.c`, `docs/formats/mv3-video.md`, "The port's own way through a
+  block"). In Azahar's Old 3DS mode at 30% clock a menu picture decodes in
+  84 ms, from 116, and the panel shows about 11 a second, from 8.
+- **More race cuts** (both editions, same picture): `fastmem.s`, batches
+  out of view left before their texture, more of citro3d's state change
+  written by `c3dwrap.c`. In Azahar a race's frame 48.5 to 45.6 ms on the
+  Old 3DS edition (30% clock) and about 5% less on the New 3DS edition.
+  What is left is spread thin: no one function is over 6%.
+- **loadertable_check** builds again: slot 12 (eanim.c) is marked ported.
+  It checks that the slot takes its chunk, not what the loader makes of it.
+- **Visible cuts, Old 3DS edition**: the user took only simpler scenery
+  (`OLD3DS_SCENERY_SCALE`, `docs/formats/old3ds-mode.md`, "Speed"). The
+  mirror's cut is retail's own Rear View Mirror setting. Not wanted: a
+  slower mirror or map, simpler rival cars.
+- **Next**: a console test of both CIAs with `DebugLog 1`, watching for
+  tearing and at the menus' movies. Committed as
+  version 1.0.8, no GitHub release yet.

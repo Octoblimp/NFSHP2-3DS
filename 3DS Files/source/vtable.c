@@ -64,6 +64,15 @@ void vt_reset(void)
     memset(vt_buckets, 0, sizeof vt_buckets);
 }
 
+// Out of vt_slot, which then needs no registers saved.
+static __attribute__((noinline, noreturn, cold)) void vt_missing(uint32_t image,
+                                                                 int slot)
+{
+    fprintf(stderr, "vt_slot: no entry at +%d of the vtable at 0x%08lx\n",
+            slot, (unsigned long)image);
+    abort();
+}
+
 const VtEntry *vt_slot(uint32_t image, int slot)
 {
     int      k = VT_SLOT(slot);
@@ -79,9 +88,7 @@ const VtEntry *vt_slot(uint32_t image, int slot)
             break;
         return &t->entries[k];
     }
-    fprintf(stderr, "vt_slot: no entry at +%d of the vtable at 0x%08lx\n",
-            slot, (unsigned long)image);
-    abort();
+    vt_missing(image, slot);
 }
 
 const VtEntry *vt_table(uint32_t image, int *count)

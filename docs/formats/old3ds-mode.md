@@ -36,7 +36,8 @@ needs them to be the same game.
 | `uirender.c`, `main.c` | the menus' pictures are freed as a race loads (7 to 8 MB of linear) |
 | `trackview.c` | the mirror is drawn every other frame; no depth of field |
 | `eenvmap.c` | one face of the reflections every other frame |
-| `scenerycull.c`, `carrender.c` | models are chosen as if 0.6 of their size on screen; cars within 12 m are not |
+| `scenerycull.c` | scenery is chosen as if 0.3 of its size on screen, 0.6 in the cars' reflections |
+| `carrender.c` | cars are chosen as if 0.6 of their size on screen; those within 12 m are not |
 | `joyhid.c` | default keys without ZL and ZR |
 | `main.c` | no request for the New 3DS's clock, and no check for a New 3DS |
 
@@ -83,7 +84,21 @@ to convert there, about 7 pictures a second, where a New 3DS takes 9 and
 time the menus leave of each frame. At full speed that is about 40 ms a
 frame, so the panel still cannot reach its 30 a second. Frames cannot be
 skipped: outside the boot movies most are differences from the one before.
-`movie cost:` in the log has the figures, and `menu frame:` the menus' FPS,
+The console's YUV converter (`y2r:u`, which `app-o3ds.rsf` asks for) turns
+the decoder's planes into the texture's tiles here, for every movie, while
+the worker sleeps (`avimovie.c`, `y2r_convert`). It cannot turn the planes'
+bottom-up rows over, so the picture is upside down in its texture and
+`uirender_flip_override` has it drawn the right way up. Its colours are
+within one level of 255 of ToImage32's, and greys are exact. If it cannot be
+opened, or a conversion fails, the CPU does the work as before. In Azahar at
+30% clock a panel's picture took 36 ms to convert and takes 4, and 27 s of
+the main menu showed 221 pictures, about 8 a second. With the decoder's
+faster blocks (`mv3-video.md`, "The port's own way through a block") a
+picture decodes in 84 ms there instead of 116, and the same 27 s show 297,
+about 11 a second. Decoding is still what holds it back. Azahar does not time the converter as the console does.
+
+`movie cost:` in the log has the figures, `movie colours:` how many pictures
+the converter made, and `menu frame:` the menus' FPS,
 a line every 5 s.
 
 ## The flash on pause and before a race
@@ -100,6 +115,33 @@ with the mirror up are steady too.
 
 `GPULog 1` does no timing frames here: each stopped a race for about half a
 second. The New 3DS's edition has them still.
+
+## Speed
+
+A race's frame used to start on a vertical blank, so one that took 57 ms
+showed for 66.7: the Old 3DS XL's median was 14.9 FPS. It starts now as
+soon as two blanks have passed since the last frame's start
+(`realtime.md`), in both editions.
+
+Azahar with its CPU clock at 30% runs v1.0.7's Old 3DS edition at about the
+speed of the real console, 15 to 16.7 FPS on the first track, standing at
+the start with four cars. There the same place runs at 20 to 23 now, with a
+slow frame of some 230 ms now and then, as v1.0.7 has. The New 3DS edition
+at 45%, where a frame just misses two blanks, goes from 20.0 to 30. At its
+full clock both hold 30, and drawing takes about 13 ms of a frame, from
+about 15. None of this is measured on a
+console yet.
+
+The code cuts of the same pass are in `draw-cuts.md`, under "The PS2's own
+clock reads and other small cuts".
+
+Scenery at 0.3 of its size in place of 0.6 takes a frame from 45.6 to
+43.8 ms on track 11's start and from 37 to 33.6 on track 31's, in the same
+slowed Azahar. Small and far pieces go sooner: bushes, a cactus, trees on
+the hills. The reflections stay at 0.6, or the car's paint loses its trees.
+Rear View Mirror (Options, Display Options, and the pause menu's display
+page) switched off saves another 6 ms or so. It is retail's own setting, on
+by default, and a wireless race leaves each console its own.
 
 ## Crash sounds
 

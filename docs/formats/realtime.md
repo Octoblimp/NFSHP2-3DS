@@ -223,12 +223,15 @@ both clocks at the top of the next frame instead of the end of this one.
   in its own blank handler, at its default rate of 60. The joy events'
   repeats (6 and 25 blanks) and the jukebox's seed read it.
 - **The pacing.** In a race (the track's view attached) a frame takes at
-  least two blanks. C3D_FrameBegin's sync waits for the next blank, and
-  when none has come since the last frame's, the loop waits one more
-  first. So a frame that fits in 33.3 ms is shown for exactly 33.3 ms,
-  and no frame is 16.7 ms between two of 33.3. A slower frame is not held
-  back further: it waits for the next blank, as on the PS2. The frontend
-  and the movies stay at 60.
+  least two blanks: it starts once two have passed since the last one's
+  start. So a frame that fits in 33.3 ms is shown for 33.3 ms, and no
+  frame is 16.7 ms between two of 33.3. A slower one is followed at once,
+  not at the next blank, unlike on the PS2, where it lost up to 16.7 ms.
+  A frame's end copies into the buffers the last pictures leave at the
+  blank after they were handed over, so `raceSwapWait` (main.c) waits for
+  that blank first, when it may not have come: the last pictures were not
+  done before a blank waited for, and the frame and half the GPU's last
+  time come to under 17 ms. The frontend and the movies stay at 60.
 - **The other clocks** take the real step too: the flow's own copy
   (`bgf_frame`), the blurb's fade, the UI's scrolling-texture counter and
   the two viewers. The jukebox's delayed start counts down by

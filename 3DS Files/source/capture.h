@@ -50,11 +50,21 @@ void capture_race(bool racing);
 // for the textures' names to go into the legend first.
 bool capture_read(C3D_RenderTarget* top);
 
+// What the frame being drawn is captured as. The draws ask through the two
+// functions below, which every batch calls.
+extern bool CaptureIds, CaptureLod0, CaptureOffscreen;
+
 // This frame's draws are to be numbered (georender's draws).
-bool capture_ids_on(void);
+static inline bool capture_ids_on(void)
+{
+    return CaptureIds && !CaptureOffscreen;
+}
 
 // This frame's draws read their textures' level 0 alone.
-bool capture_lod0_on(void);
+static inline bool capture_lod0_on(void)
+{
+    return CaptureLod0 && !CaptureOffscreen;
+}
 
 // Draws into a texture -- the envmap's faces and its fold -- are drawn as
 // they always are, neither numbered nor at level 0: a face keeps what it

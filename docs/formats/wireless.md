@@ -296,3 +296,35 @@ check passes at 0.
   packet's end. The length test rejects that packet anyway, and the
   harness's buffers are longer than their packets, so the read itself
   is not seen.
+
+## Over the internet: 3DS Link
+
+[3DS Link](https://github.com/gionko/3DS-Link) is a Luma3DS plugin with an
+app. In a game it is switched on for, the plugin answers `nwm::UDS` and
+`ndm:u` itself and carries the frames to an Azahar room over the console's
+Wi-Fi. The port needs no code for it: it uses UDS as games do, and the frames
+are the ones it already races with in an Azahar room.
+
+What its source (v1.1.5) and Luma3DS's say, none of it tried on a console:
+
+- **Loading.** Luma's loader takes a program for homebrew when its first word
+  is `0xEA000006` and its ninth `0xE1A0400E`, which is how libctru's start-up
+  code begins, in a CIA too. A plugin that does not set `AllowHomebrewLoad`
+  is then left out without a message, and 3DS Link's v1.1.5 does not set it.
+- **Starting.** Loading it is not enough. The plugin's framework (libctrpf)
+  looks for a graphics function as Nintendo's SDK builds it, does not find
+  libctru's, and should then stop the game as it starts (read in the source,
+  not run). So neither the CIAs nor the .3dsx work with 3DS Link until both
+  are changed there, which is [issue 16](https://github.com/gionko/3DS-Link/issues/16).
+  The port has nothing in it for this.
+- **Commands.** The plugin answers every UDS command libctru has a call for.
+- **Memory.** The plugin takes 5 MB: of the application's region on a New
+  3DS, where `heapcfg.c` steps its heaps down to what is left, and of the
+  system's on an Old 3DS. In the 80 MB mode that region is smaller. If the
+  5 MB are not there, Luma stops with an error and the console restarts.
+- **Delay.** A pad is used `NETSTEP_DELAY` (3) frames after it is read,
+  100 ms at 30 FPS. A client's pad goes to the host through the room and
+  comes back in a record, so the two consoles' pings to the room together
+  have to stay under that. Past it the race slows down on every console; it
+  does not fall out of step. A longer delay would change the protocol
+  (`WL_VERSION`).

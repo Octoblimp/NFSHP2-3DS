@@ -70,6 +70,7 @@ typedef struct {
     C3D_Tex* override;
     uint16_t overrideW, overrideH;
     bool     overrideFill;   // drawn across the whole target; see draw_bitmap
+    bool     overrideFlip;   // its picture is bottom row first
 
     // The TextureInfo scroll fields, kept so draw_bitmap() does not have to
     // reopen the pack every frame. See texpack_scroll().
@@ -229,6 +230,10 @@ void uirender_set_time(UIRenderer* r, float seconds);
 // top screen rather than sit in the planes the PS2's TV layout put them in.
 void uirender_override_texture(UIRenderer* r, uint32_t hash, C3D_Tex* tex,
                                uint16_t w, uint16_t h, bool fill);
+
+// Says whether the picture standing in for `hash` is upside down in its
+// texture, to be drawn the right way up. A new override is not.
+void uirender_flip_override(UIRenderer* r, uint32_t hash, bool flip);
 
 // Gives back the slot of a hash no bundle has, and its override with it, so
 // a caller that draws many such hashes over time through overrides -- Select

@@ -708,7 +708,7 @@ static inline int32_t acid_quotient(int32_t n, uint32_t reciprocal)
 // products theirs, except that at no speed they are all zeros.
 void acid_system_do_time_step(AcidEffectSystem *s, float dt)
 {
-    uint32_t start = bGetTicker();
+    uint32_t start = bGetStatTicker();
     int32_t lifestep = ee_trunc_w(dt * 1024.0f);
     int32_t found = 0;
     bNode *n, *next;
@@ -881,7 +881,7 @@ void acid_system_do_time_step(AcidEffectSystem *s, float dt)
             acid_active_group_delete(g, 3);
         }
     }
-    s->UpdateTime = bGetTickerDifference(start, bGetTicker());
+    s->UpdateTime = bGetTickerDifference(start, bGetStatTicker());
 }
 
 // ------------------------------------------------------------ the drawing
@@ -950,7 +950,7 @@ static inline void acid_transform(bVector4 *o, const bMatrix4 *m,
 
 void acid_system_render_effects(AcidEffectSystem *s, struct eView *view)
 {
-    uint32_t start = bGetTicker();
+    uint32_t start = bGetStatTicker();
     const bMatrix4 *wv, *wc, *ws;
     const Camera *cam;
     const void *not_car;
@@ -1202,6 +1202,6 @@ void acid_system_render_effects(AcidEffectSystem *s, struct eView *view)
                                      (uint16_t)(count * 5 + 1));
         }
     }
-    s->RenderTime += bGetTickerDifference(start, bGetTicker());
+    s->RenderTime += bGetTickerDifference(start, bGetStatTicker());
     s->NumVisibleParticles += total;
 }

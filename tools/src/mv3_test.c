@@ -132,14 +132,74 @@ static void do_huff(char* s)
            (unsigned)(b.p - data));
 }
 
+// The decoder's own way through a block, which has to give what the retail
+// shaped one left in `want`. Kind 4 is the scanned block, type 3.
+static void check_block(int kind, const int16_t* c, const int16_t* q,
+                        const uint8_t* before, const uint8_t* want, int add)
+{
+    uint8_t dst[8 * 16];
+    if (kind != 1 && kind != 2 && kind != 4) return;
+    memcpy(dst, before, sizeof(dst));
+    mv3_block(c, q, dst, 16, kind == 4 ? 3 : kind, add);
+    if (memcmp(dst, want, sizeof(dst)) != 0)
+        printf("mv3_block differs: kind %d add %d\n", kind, add);
+}
+
+static uint32_t s_rand = 1;
+static uint32_t rnd(void)
+{
+    s_rand ^= s_rand << 13;
+    s_rand ^= s_rand >> 17;
+    return s_rand ^= s_rand << 5;
+}
+
+// `n` random blocks both ways, of every size of coefficient and quantiser,
+// past what retail's clamp table covers too; and as many reads up to a
+// buffer's end, past which every bit has to be 0. Prints how many were wrong.
+static void do_blocks(char* s)
+{
+    long n = atol(tok(&s)), k, bad = 0;
+    uint32_t misses = mv3_clamp_misses;
+
+    for (k = 0; k < n; k++) {
+        int16_t c[64] = { 0 }, q[64];
+        uint8_t a[128], b[128], bytes[12];
+        int live = rnd() % 4 ? rnd() % 14 : rnd() % 65, i;
+        int amp = 1 << rnd() % 16, qa = 1 << rnd() % 11, wild = rnd() % 64 == 0;
+        int type = 1 + (int)(k % 3), add = rnd() & 1, len = 1 + rnd() % 8;
+        Mv3Bits r;
+
+        for (i = 0; i < 64; i++) q[i] = (int16_t)(wild ? rnd() : 1 + rnd() % qa);
+        for (i = 0; i < live; i++)
+            c[(rnd() % 4 ? rnd() % (live + 1) : rnd()) & 63] =
+                (int16_t)(rnd() % (2 * amp) - amp);
+        for (i = 0; i < 128; i++) a[i] = b[i] = (uint8_t)rnd();
+        if (type == 1)      (add ? mv3_idct1_add : mv3_idct1)(c, q, a, 16);
+        else if (type == 2) (add ? mv3_idct4_add : mv3_idct4)(c, q, a, 16);
+        else (add ? mv3_idct_add_zigzag : mv3_idct_zigzag)(c, q, a, 16);
+        mv3_block(c, q, b, 16, type, add);
+        if (memcmp(a, b, sizeof(a)) != 0) bad++;
+
+        for (i = 0; i < 12; i++) bytes[i] = (uint8_t)rnd() | 1;
+        mv3_bits_init(&r, bytes, bytes + len);
+        for (i = 0; i < 10; i++) {
+            uint32_t want = i < len ? bytes[i] : 0;
+            if (mv3_get_bits(&r, 8) != want) bad++;
+        }
+    }
+    mv3_clamp_misses = misses;
+    printf("blocks %ld wrong %ld\n", n, bad);
+}
+
 static void do_idct(char* s)
 {
     int kind = atoi(tok(&s)), i;
     int16_t q[64], c[64];
-    uint8_t dst[8 * 16];
+    uint8_t dst[8 * 16], before[8 * 16];
     for (i = 0; i < 64; i++) q[i] = (int16_t)atoi(tok(&s));
     for (i = 0; i < 64; i++) c[i] = (int16_t)atoi(tok(&s));
     memset(dst, 0x5a, sizeof(dst));
+    memcpy(before, dst, sizeof(dst));
     switch (kind) {
     case 0: mv3_idct_zero(dst, 16); break;
     case 1: mv3_idct1(c, q, dst, 16); break;
@@ -147,6 +207,7 @@ static void do_idct(char* s)
     case 3: mv3_idct(c, q, dst, 16); break;
     default: mv3_idct_zigzag(c, q, dst, 16); break;
     }
+    check_block(kind, c, q, before, dst, 0);
     printf("idct %d ", kind);
     put_hex(dst, sizeof(dst));
     printf("\n");
@@ -157,9 +218,10 @@ static void do_idctadd(char* s)
 {
     int kind = atoi(tok(&s)), i;
     int16_t q[64], c[64];
-    uint8_t dst[8 * 16];
+    uint8_t dst[8 * 16], before[8 * 16];
     memset(dst, 0, sizeof(dst));
     unhex(tok(&s), dst, sizeof(dst));
+    memcpy(before, dst, sizeof(dst));
     for (i = 0; i < 64; i++) q[i] = (int16_t)atoi(tok(&s));
     for (i = 0; i < 64; i++) c[i] = (int16_t)atoi(tok(&s));
     switch (kind) {
@@ -168,6 +230,7 @@ static void do_idctadd(char* s)
     case 3: mv3_idct_add(c, q, dst, 16); break;
     default: mv3_idct_add_zigzag(c, q, dst, 16); break;
     }
+    check_block(kind, c, q, before, dst, 1);
     printf("idctadd %d ", kind);
     put_hex(dst, sizeof(dst));
     printf("\n");
@@ -597,6 +660,7 @@ int main(int argc, char** argv)
         else if (!strcmp(cmd, "huff")) do_huff(s);
         else if (!strcmp(cmd, "idct")) do_idct(s);
         else if (!strcmp(cmd, "idctadd")) do_idctadd(s);
+        else if (!strcmp(cmd, "blocks")) do_blocks(s);
         else if (!strcmp(cmd, "copy")) do_copy(s);
         else if (!strcmp(cmd, "seq")) do_seq(s);
         else if (!strcmp(cmd, "yuv")) do_yuv(s);

@@ -58,6 +58,10 @@ static int s_uUvScale    = -1;
 
 static C3D_Mtx s_projection;
 static C3D_Mtx s_modelView;
+// Counts up when georender_set_camera changes one of them, so that what was
+// made of them is known to stand without a compare. 0 is no camera's.
+static uint32_t s_projectionSerial = 1;
+static uint32_t s_modelViewSerial  = 1;
 
 // What a run (georender_run_begin) has sent, which its next draw need not
 // send again. run_forget clears it all.
@@ -66,9 +70,9 @@ static struct {
     bool           bound;       // s_program, s_attr and the frame's uniforms
     bool           lit;         // s_litProgram and s_attr (bind_lit)
     bool           strip;       // the strips' program, light and combiner
-    C3D_Mtx        projection;  // which they were sent for
+    uint32_t       projection;  // whose they are, s_projectionSerial
     bool           mvSet;
-    C3D_Mtx        modelView;
+    uint32_t       modelView;   // s_modelViewSerial
     bool           bufSet;      // citro3d's buffers, sent with a draw
     u32            bufBase;     // the base buffer 0's offset is from
     bool           culled;      // C3D_CullFace(GPU_CULL_NONE)
@@ -393,8 +397,14 @@ void georender_exit(void)
 
 void georender_set_camera(const C3D_Mtx* projection, const C3D_Mtx* modelView)
 {
-    s_projection = *projection;
-    s_modelView  = *modelView;
+    if (!same_bits(&s_projection, projection, sizeof s_projection)) {
+        s_projection = *projection;
+        s_projectionSerial++;
+    }
+    if (!same_bits(&s_modelView, modelView, sizeof s_modelView)) {
+        s_modelView = *modelView;
+        s_modelViewSerial++;
+    }
 }
 
 void georender_set_light(float x, float y, float z,
@@ -427,7 +437,7 @@ static void bind_buffer(const void* vbo)
 
     if (s_run.bufSet) {
         GPUCMD_AddWrite(GPUREG_ATTRIBBUFFER0_OFFSET,
-                        osConvertVirtToPhys(vbo) - s_run.bufBase);
+                        c3d_phys(vbo) - s_run.bufBase);
         return;
     }
     buf = C3D_GetBufInfo();
@@ -447,7 +457,7 @@ static void bind_mesh(const GeoMesh* mesh)
 {
     CoreSamplePart = CS_PART_BIND;
     if (!s_run.bound
-        || !same_bits(&s_run.projection, &s_projection, sizeof s_projection)) {
+        || s_run.projection != s_projectionSerial) {
         float lightClr[4], ambientClr[4];
 
         // With no light, geoflat puts out what geosolid does in two thirds of
@@ -466,19 +476,19 @@ static void bind_mesh(const GeoMesh* mesh)
         // The model's products are of the projection, the light and the
         // fog's planes too, any of which may be why this is here.
         s_run.mvSet      = false;
-        s_run.projection = s_projection;
+        s_run.projection = s_projectionSerial;
     }
 
     bind_buffer(mesh->vbo);
     if (!s_run.mvSet
-        || !same_bits(&s_run.modelView, &s_modelView, sizeof s_modelView)) {
+        || s_run.modelView != s_modelViewSerial) {
         float fog[4];
 
         fog_row(&s_projection, fog);
         set_model(s_uMvp, s_uFogModel, s_uLightModel, &s_projection,
                   &s_modelView, fog, s_lightVec);
         s_run.mvSet     = s_run.on;
-        s_run.modelView = s_modelView;
+        s_run.modelView = s_modelViewSerial;
     }
 }
 
@@ -663,6 +673,26 @@ static void draw_run(const GeoMesh* mesh, int first, int count,
     draw_prims(GPU_TRIANGLES, first, count, mesh->ibo, tex, what);
 }
 
+// Where a batch's box stands to the view, and the planes it is across. A
+// mesh with no boxes counts as inside. Good for the matrix set_model last
+// had.
+typedef struct {
+    int      verdict;           // GEOCULL_*
+    unsigned across;
+} BatchView;
+
+static BatchView batch_view(const GeoMesh* mesh, const GeoBatch* b)
+{
+    BatchView view = { GEOCULL_IN, 0 };
+
+    CoreSamplePart = CS_PART_CULL;
+    if (mesh->clusters != NULL && ConfigClusterCull) {
+        view.verdict = geocull_box_in(&s_cull, mesh->clusters + b->cluster,
+                                      GEOCULL_ALL, &view.across);
+    }
+    return view;
+}
+
 // A mesh's batch, less what the view cannot show (geocull.h): whole when
 // its box is inside the view, not at all when it is outside, and otherwise
 // each run of its clusters that are not outside as a draw. The clusters
@@ -671,27 +701,23 @@ static void draw_run(const GeoMesh* mesh, int first, int count,
 // citro3d sends the buffers with a draw, and until one has gone
 // bind_buffer cannot move them by their one register.
 static bool draw_shown(const GeoMesh* mesh, const GeoBatch* b,
-                       const C3D_Tex* tex, const char* what)
+                       const C3D_Tex* tex, const char* what, BatchView view)
 {
     const GeoCluster* k;
-    bool              drawn = false;
-    int               start = -1;
-    unsigned          across;
+    bool              drawn  = false;
+    int               start  = -1;
+    unsigned          across = view.across;
     int               n, i;
 
     CoreSamplePart = CS_PART_CULL;
-    if (mesh->clusters == NULL || !ConfigClusterCull) {
+    if (view.verdict == GEOCULL_OUT) {
+        return false;
+    }
+    if (view.verdict == GEOCULL_IN) {
         draw_prims(GPU_TRIANGLES, b->first, b->count, mesh->ibo, tex, what);
         return true;
     }
     k = mesh->clusters + b->cluster;
-    switch (geocull_box_in(&s_cull, k, GEOCULL_ALL, &across)) {
-    case GEOCULL_OUT:
-        return false;
-    case GEOCULL_IN:
-        draw_prims(GPU_TRIANGLES, b->first, b->count, mesh->ibo, tex, what);
-        return true;
-    }
     n = geocull_count(b->count) - 1;
     if (n == 1) {
         // One cluster has the batch's own box, which is not outside.
@@ -722,10 +748,10 @@ static bool draw_shown(const GeoMesh* mesh, const GeoBatch* b,
 
 // One batch: its combiner and the draw.
 static void draw_batch(const GeoMesh* mesh, const GeoBatch* b,
-                       const GeoTexture* gt, bool gs)
+                       const GeoTexture* gt, bool gs, BatchView view)
 {
     set_combiner(gt, s_uUvScale, gs, s_run.on);
-    if (draw_shown(mesh, b, gt ? gt->tex : NULL, "batch")) {
+    if (draw_shown(mesh, b, gt ? gt->tex : NULL, "batch", view)) {
         s_run.bufSet = s_run.on;
     }
 }
@@ -766,7 +792,7 @@ void georender_draw(const GeoMesh* mesh, const GeoTexture* textures,
 
         if (b->count > 0) {
             draw_batch(mesh, b, batch_texture(b, textures, numTextures),
-                       false);
+                       false, batch_view(mesh, b));
         }
     }
 }
@@ -866,15 +892,21 @@ static void set_model(int mvp, int fogModel, int light,
     static struct {
         bool          valid;
         C3D_Mtx       p, mv;
+        uint32_t      pSerial, mvSerial;    // the camera's; 0 if not its own
         float         fog[4], light[3];
         GeoSolidModel out;
     } c;
     const float* l = lightVec != NULL ? lightVec : kNoLight;
-    int          i;
+    uint32_t     pSerial  = projection == &s_projection ? s_projectionSerial
+                                                        : 0;
+    uint32_t     mvSerial = modelView == &s_modelView ? s_modelViewSerial : 0;
 
     CoreSamplePart = CS_PART_MODEL;
-    if (!c.valid || !same_bits(&c.mv, modelView, sizeof c.mv)
-        || !same_bits(&c.p, projection, sizeof c.p)
+    if (!c.valid
+        || ((mvSerial == 0 || mvSerial != c.mvSerial)
+            && !same_bits(&c.mv, modelView, sizeof c.mv))
+        || ((pSerial == 0 || pSerial != c.pSerial)
+            && !same_bits(&c.p, projection, sizeof c.p))
         || !same_bits(c.fog, fog, sizeof c.fog)
         || !same_bits(c.light, l, sizeof c.light)) {
         c.p  = *projection;
@@ -886,10 +918,10 @@ static void set_model(int mvp, int fogModel, int light,
         geocull_planes((const float(*)[4])c.out.mvp, &s_cull);
         c.valid = true;
     }
+    c.pSerial  = pSerial;
+    c.mvSerial = mvSerial;
     if (mvp >= 0) {
-        for (i = 0; i < 4; i++) {
-            c3d_unif_vec(mvp + i, c.out.mvp[i]);
-        }
+        c3d_unif_mat(mvp, c.out.mvp);
     }
     c3d_unif_vec(fogModel, c.out.fog);
     c3d_unif_vec(light, c.out.light);
@@ -1074,8 +1106,14 @@ void georender_draw_mask(const GeoMesh* mesh, const GeoTexture* textures,
         const GeoBatch*   b = &mesh->batch[i];
         const GeoTexture* gt;
         GeoPass           pass;
+        BatchView         view;
 
         if (!(mask & ((uint64_t)1 << i)) || b->count <= 0) {
+            continue;
+        }
+        // One out of view needs no pass, texture or combiner set.
+        view = batch_view(mesh, b);
+        if (view.verdict == GEOCULL_OUT) {
             continue;
         }
         CoreSamplePart = CS_PART_PASS;
@@ -1086,7 +1124,7 @@ void georender_draw_mask(const GeoMesh* mesh, const GeoTexture* textures,
             last = pass;
             set  = true;
         }
-        draw_batch(mesh, b, gt, true);
+        draw_batch(mesh, b, gt, true, view);
     }
     s_run.passSet = s_run.on && set;
     s_run.pass    = last;
@@ -1168,6 +1206,7 @@ void georender_draw_lit(const GeoMesh* mesh, const GeoTexture* textures,
     C3D_TexEnv*          env;
     const C3D_Tex*       sphere;
     GeoPass              pass;
+    BatchView            view;
     bool                 drawn;
 
     if (!s_ready || !mesh->vbo || bi < 0 || bi >= mesh->numBatches
@@ -1181,6 +1220,12 @@ void georender_draw_lit(const GeoMesh* mesh, const GeoTexture* textures,
     // and the combiner go only when they differ from the last batch's.
     if (L->lit) {
         bind_lit(mesh, L);
+        view = batch_view(mesh, b);
+        if (view.verdict == GEOCULL_OUT) {
+            // Its environment pass would be out too.
+            CoreSamplePart = CS_PART_NONE;
+            return;
+        }
         CoreSamplePart = CS_PART_PASS;
         pass = gt ? gt->pass : opaque;
         if (!s_run.passSet || !same_pass(pass, s_run.pass)) {
@@ -1189,7 +1234,7 @@ void georender_draw_lit(const GeoMesh* mesh, const GeoTexture* textures,
             s_run.pass    = pass;
         }
         set_combiner(gt, s_lUvScale, true, s_run.on);
-        if (draw_shown(mesh, b, gt ? gt->tex : NULL, "lit")) {
+        if (draw_shown(mesh, b, gt ? gt->tex : NULL, "lit", view)) {
             s_run.bufSet = s_run.on;
         }
     } else {
@@ -1208,6 +1253,11 @@ void georender_draw_lit(const GeoMesh* mesh, const GeoTexture* textures,
     // gloss map is what it is added under.
     if (!L->lit) {
         bind_lit(mesh, L);
+        view = batch_view(mesh, b);
+        if (view.verdict == GEOCULL_OUT) {
+            CoreSamplePart = CS_PART_NONE;
+            return;
+        }
     }
     CoreSamplePart = CS_PART_LIT;
     c3d_unif_bool(s_lEnvPass,  true);
@@ -1245,7 +1295,7 @@ void georender_draw_lit(const GeoMesh* mesh, const GeoTexture* textures,
         draw_silent(mesh, b);
     }
     // The strip's own clusters again: the same matrix, so the same ones.
-    drawn = draw_shown(mesh, b, sphere, "env pass");
+    drawn = draw_shown(mesh, b, sphere, "env pass", view);
     if (ConfigGlassFix & 4) {
         draw_silent(mesh, b);
     }

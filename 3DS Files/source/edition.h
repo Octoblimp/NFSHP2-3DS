@@ -15,6 +15,11 @@
 // detail, against retail's: the PS2 draws 448 lines and the 3DS 240.
 #define OLD3DS_PIXEL_SCALE 0.6f
 
+// The same for the trackside scenery in the race's view and its mirror. The
+// cars' reflections keep the one above: their view is so small that less
+// leaves them without trees, and the paint shows it.
+#define OLD3DS_SCENERY_SCALE 0.3f
+
 // How much of core 1, the system's, the app keeps for itself, in percent
 // (APT_SetAppCpuTimeLimit). GSP runs there, and every list handed to the GPU
 // is a request to it. On an Old 3DS a share of 80 makes those requests take

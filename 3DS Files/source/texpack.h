@@ -354,6 +354,8 @@ bool texpack_upload_drop_as(const TexPack* tp, const TexInfo* ti, int base,
 
 // The GPU done with the last frame and any copy. Outside a frame only.
 void texpack_gpu_idle(void);
+// Whether it is, without waiting.
+bool texpack_gpu_done(void);
 
 // A copy in VRAM of a texture's levels, which are in the linear heap, or
 // NULL when VRAM has no room for them. The CPU does not write VRAM: the

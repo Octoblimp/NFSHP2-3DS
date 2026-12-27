@@ -201,6 +201,13 @@ typedef struct {
     AviMovie movie;
     AviSound snd;
     C3D_Tex  tex;                    // tex.data is the slot shown
+    // The Old 3DS edition's pictures come from the console's YUV converter
+    // when it is there, and are then bottom row first in the texture.
+    bool     flipped;
+    bool     y2rUp;                  // y2r:u is open
+    bool     y2rFailed;              // it gave up; the CPU converts the rest
+    Handle   y2rDone;                // the end of a conversion
+    uint32_t y2rFrames;              // pictures it made
     u64      startTick;
     bool     started;                // aviplayer_update has run: the clock is on
     bool     sound;
@@ -236,7 +243,8 @@ typedef struct {
 // Opens `path` into a fresh RGBA8 texture, shows frame 0 and starts its
 // sound; the clock starts here. The texture's sides are the movie's rounded
 // up to powers of two, as the GPU needs, with the picture at its top left:
-// a 256x384 movie is in a 256x512 texture.
+// a 256x384 movie is in a 256x512 texture. With `flipped` the picture is
+// upside down there.
 bool aviplayer_open(AviPlayer* p, const char* path);
 void aviplayer_close(AviPlayer* p);
 

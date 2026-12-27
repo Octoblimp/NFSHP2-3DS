@@ -50,6 +50,11 @@ past its own. Whole frames and sequences run with the image's memory
 untouched: the encoder keeps every add inside the table and every vector
 inside the allocation.
 
+The decoder runs its blocks another way than retail (mv3_block), so each
+block scenario runs that too and prints a line when it gives anything else,
+and "blocks" does 300000 random ones against the retail shaped code, with
+reads up to a buffer's end.
+
 The AVI half has no retail code to run -- `avimovie.c` is the port's -- so
 it is held to this file's own reading of RIFF: every retail movie's header
 and chunk list, and the boot movies' pacing (which frames it decodes, which
@@ -1407,6 +1412,10 @@ def build_all(model_needed=True):
 
     cmds.append("rate")
     lines += rate_lines(model)
+
+    # the decoder's own way through a block, against the retail shaped one
+    cmds.append("blocks 300000")
+    lines.append("blocks 300000 wrong 0")
     for name, pulls in MOVIE_SOUNDS:
         rel = "%s/%s.AVI" % (MOVIES, name)
         cmds.append("movsnd %s / %s" % (rel, " ".join(map(str, pulls))))
@@ -1544,7 +1553,7 @@ MUTATIONS = [
     ("table-order", MVC, "generate(qd, kLumaQuant,   m->quant[1]);",
      "generate(q, kLumaQuant,   m->quant[1]);"),
     # the entropy layer
-    ("refill-25", MVC, "while (b->count < 25) {", "while (b->count < 24) {"),
+    ("refill-25", MVC, "if (b->count > 24) return;", "if (b->count > 23) return;"),
     ("refill-shift", MVC, "byte << ((24 - b->count) & 31)",
      "byte << ((23 - b->count) & 31)"),
     ("take-count", MVC, "    b->count -= n;\n    return v;",
@@ -1556,8 +1565,9 @@ MUTATIONS = [
     ("escape-sign-first", MVC,
      "            sign = take(b, 1);\n            mag = (b->accum >> ((0u - kk) & 31)) + (1u << (kk & 31));\n            b->accum <<= kk & 31;\n            b->count -= kk;\n",
      "            mag = (b->accum >> ((0u - kk) & 31)) + (1u << (kk & 31));\n            b->accum <<= kk & 31;\n            b->count -= kk;\n            sign = take(b, 1);\n"),
-    ("literal-consume", MVC, "            b->count -= e[0];\n            *out++ = value;",
-     "            b->count -= e[0] - (e[0] == 3);\n            *out++ = value;"),
+    ("literal-consume", MVC,
+     "b->count -= e[0];\n            if (live)",
+     "b->count -= e[0] + 1;\n            if (live)"),
     ("reader-write-back", MVC, "    *bits = st;\n", "    bits->accum = st.accum;\n"),
     ("run-prefix", MVC, "b->accum <<= 2;\n            b->count -= 2;",
      "b->accum <<= 3;\n            b->count -= 3;"),
@@ -1619,15 +1629,15 @@ MUTATIONS = [
     ("frame-dc-type0", MVC, "if (!kAdvance[t]) continue;",
      "if (!kAdvance[t] && 0) continue;"),
     ("frame-luma-order", MVC,
-     "k = block(k, type_of(types, tcap, blk++), ql, py + 8, w);\n"
-     "                    k = block(k, type_of(types, tcap, blk++), ql, py + 8 * w, w);",
-     "k = block(k, type_of(types, tcap, blk++), ql, py + 8 * w, w);\n"
-     "                    k = block(k, type_of(types, tcap, blk++), ql, py + 8, w);"),
+     "k = block(m, k, type_of(types, tcap, blk++), ql, py + 8, w);\n"
+     "                    k = block(m, k, type_of(types, tcap, blk++), ql, py + 8 * w, w);",
+     "k = block(m, k, type_of(types, tcap, blk++), ql, py + 8 * w, w);\n"
+     "                    k = block(m, k, type_of(types, tcap, blk++), ql, py + 8, w);"),
     ("frame-chroma-order", MVC,
-     "k = block(k, type_of(types, tcap, blk++), qc, pu, cw);\n"
-     "                    k = block(k, type_of(types, tcap, blk++), qc, pv, cw);",
-     "k = block(k, type_of(types, tcap, blk++), qc, pv, cw);\n"
-     "                    k = block(k, type_of(types, tcap, blk++), qc, pu, cw);"),
+     "k = block(m, k, type_of(types, tcap, blk++), qc, pu, cw);\n"
+     "                    k = block(m, k, type_of(types, tcap, blk++), qc, pv, cw);",
+     "k = block(m, k, type_of(types, tcap, blk++), qc, pv, cw);\n"
+     "                    k = block(m, k, type_of(types, tcap, blk++), qc, pu, cw);"),
     ("frame-luma-table", MVC, "const int16_t* ql = m->quant[0];",
      "const int16_t* ql = m->quant[1];"),
     ("frame-chroma-table", MVC, "const int16_t* qc = m->quant[2];",
@@ -1667,12 +1677,33 @@ MUTATIONS = [
      "if (0 && (w[1] | w[2] | w[3] | w[4] | w[5] | w[6] | w[7]) == 0) {\n            uint32_t v"),
     ("add-row-shortcut-descale", MVC,
      "uint32_t v = SRA(w[0], 5);", "uint32_t v = SRA(w[0], 4);"),
-    ("add-type0", MVC, "    case 0: break;\n    case 1: mv3_idct1_add",
-     "    case 0: mv3_idct1_add(c, q, dst, stride); break;\n    case 1: mv3_idct1_add"),
-    ("add-type1", MVC, "case 1: mv3_idct1_add(c, q, dst, stride); break;",
-     "case 1: mv3_idct_add_zigzag(c, q, dst, stride); break;"),
-    ("add-type2", MVC, "case 2: mv3_idct4_add(c, q, dst, stride); break;",
-     "case 2: mv3_idct_add_zigzag(c, q, dst, stride); break;"),
+    ("add-type0", MVC, "    case 0: break;\n    case 1: dc_block(c, q, dst, stride, 1)",
+     "    case 0: dc_block(c, q, dst, stride, 1); break;\n    case 1: dc_block(c, q, dst, stride, 1)"),
+    ("add-type1", MVC, "case 1: dc_block(c, q, dst, stride, 1); break;",
+     "case 1: four_block(c, q, dst, stride, 1); break;"),
+    ("add-type2", MVC, "if (!four_block(c, q, dst, stride, 1))",
+     "if (dc_block(c, q, dst, stride, 1), 0)"),
+    # the decoder's own way through a block
+    ("fast-refill-mask", MVC, "~(0xffffffffu >> (n * 8 - 1) >> 1)", "0xffffffffu"),
+    ("fast-refill-shift", MVC, "b->accum |= word >> b->count;",
+     "b->accum |= word >> (b->count + 1);"),
+    ("fast-refill-end", MVC, "b->end - b->p >= 4", "b->end - b->p >= 1"),
+    ("live-escape", MVC,
+     "31);\n            *out++ = (int16_t)", "30);\n            *out++ = (int16_t)"),
+    ("live-literal", MVC,
+     "31);\n            *out++ = value;", "30);\n            *out++ = value;"),
+    ("live-at", MVC, "live[1] << (32 - at)", "live[1] << (31 - at)"),
+    ("live-dc", MVC, "if (i == 0) bits |= 1;", ""),
+    ("fast-sum", MVC, "#define BLOCK_SUM 32000u", "#define BLOCK_SUM 3200000u"),
+    ("fast-lower", MVC, "} else if (!(bits & 0x10000)) {",
+     "} else if (!(bits & 0x20000)) {"),
+    ("fast-columns-8", MVC, "if (mark & 0xf0) ", "if (mark & 0xe0) "),
+    ("fast-columns-4", MVC, "else if (mark & 0x0c)", "else if (mark & 0x08)"),
+    ("fast-grey", MVC, "#define GREY      0x80808080u", "#define GREY      0x80808081u"),
+    ("fast-odd", MVC, "even |= odd << 8;", "even |= odd << 9;"),
+    ("fast-dc-hold", MVC, "v > (1 << 19) ? 1 << 19 : v;", "v;"),
+    ("copy-inside", MVC, "+ (ptrdiff_t)stride * (n - 1) + n <= size",
+     "+ (ptrdiff_t)stride * (n - 1) <= 2 * size"),
     # the motion copy
     ("copy-vector-order", MVC,
      "int sx = x + m->vects[idx * 2], sy = y + m->vects[idx * 2 + 1];",
@@ -1714,15 +1745,15 @@ MUTATIONS = [
      "pv, (int)vec);\n                    if (!(bits & 16)) {\n                        vec++;"),
     ("inter-vec-every-mb", MVC, "pv, (int)vec++);", "pv, (int)mbi);"),
     ("inter-luma-order", MVC,
-     "k = block_add(k, type_of(types, tcap, blk++), ql, py + 8, w);\n"
-     "                        k = block_add(k, type_of(types, tcap, blk++), ql, py + 8 * w, w);",
-     "k = block_add(k, type_of(types, tcap, blk++), ql, py + 8 * w, w);\n"
-     "                        k = block_add(k, type_of(types, tcap, blk++), ql, py + 8, w);"),
+     "k = block_add(m, k, type_of(types, tcap, blk++), ql, py + 8, w);\n"
+     "                        k = block_add(m, k, type_of(types, tcap, blk++), ql, py + 8 * w, w);",
+     "k = block_add(m, k, type_of(types, tcap, blk++), ql, py + 8 * w, w);\n"
+     "                        k = block_add(m, k, type_of(types, tcap, blk++), ql, py + 8, w);"),
     ("inter-chroma-order", MVC,
-     "k = block_add(k, type_of(types, tcap, blk++), qc, pu, cw);\n"
-     "                        k = block_add(k, type_of(types, tcap, blk++), qc, pv, cw);",
-     "k = block_add(k, type_of(types, tcap, blk++), qc, pv, cw);\n"
-     "                        k = block_add(k, type_of(types, tcap, blk++), qc, pu, cw);"),
+     "k = block_add(m, k, type_of(types, tcap, blk++), qc, pu, cw);\n"
+     "                        k = block_add(m, k, type_of(types, tcap, blk++), qc, pv, cw);",
+     "k = block_add(m, k, type_of(types, tcap, blk++), qc, pv, cw);\n"
+     "                        k = block_add(m, k, type_of(types, tcap, blk++), qc, pu, cw);"),
     # YUV -> RGB
     ("yuv-div-bias", MVC, "(x > -1 ? x : x + 255) >> 8", "(x > -1 ? x : x + 256) >> 8"),
     ("yuv-div-floor", MVC, "(x > -1 ? x : x + 255) >> 8", "x >> 8"),

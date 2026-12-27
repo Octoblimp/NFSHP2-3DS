@@ -39,9 +39,9 @@ static bool     s_armed;
 static int      s_state;        // 0 waiting, 1 drawn, 2 numbered, 3 level 0, 4 done
 static u64      s_start;
 static int      s_seconds = CAPTURE_SECONDS;
-static bool     s_ids;
-static bool     s_lod0;
-static bool     s_offscreen;
+bool            CaptureIds;
+bool            CaptureLod0;
+bool            CaptureOffscreen;
 static int      s_nextId;
 static char*    s_legend;
 static size_t   s_legendLen;
@@ -57,8 +57,8 @@ void capture_race(bool racing)
     }
     s_racing = racing;
     s_armed  = false;
-    s_ids    = false;
-    s_lod0   = false;
+    CaptureIds    = false;
+    CaptureLod0   = false;
     if (!racing) {
         // The ring goes at capture_pause_frame, once the GPU is done.
         return;
@@ -213,22 +213,22 @@ bool capture_read(C3D_RenderTarget* top)
         s_legendLen     = 0;
         s_legendDropped = 0;
         s_nextId        = 0;
-        s_ids           = true;
+        CaptureIds           = true;
         s_state         = 2;
         return true;
     case 2:
-        s_ids = false;
+        CaptureIds = false;
         ok    = write_bmp("sdmc:/nfshp2_cap_ids.bmp", colour, 8);
         ok    = write_legend("sdmc:/nfshp2_cap_ids.txt") && ok;
         hangwatch_log("capture: %d draws numbered, %s", s_nextId,
                       ok ? "written" : "NOT written");
         free(s_legend);
         s_legend = NULL;
-        s_lod0   = true;
+        CaptureLod0   = true;
         s_state  = 3;
         break;
     case 3:
-        s_lod0 = false;
+        CaptureLod0 = false;
         ok     = write_bmp("sdmc:/nfshp2_cap_lod0.bmp", colour, 8);
         hangwatch_log("capture: the frame at level 0 %s",
                       ok ? "written" : "NOT written");
@@ -241,19 +241,9 @@ bool capture_read(C3D_RenderTarget* top)
     return false;
 }
 
-bool capture_ids_on(void)
-{
-    return s_ids && !s_offscreen;
-}
-
-bool capture_lod0_on(void)
-{
-    return s_lod0 && !s_offscreen;
-}
-
 void capture_offscreen(bool on)
 {
-    s_offscreen = on;
+    CaptureOffscreen = on;
 }
 
 int capture_next_id(void)
@@ -409,7 +399,7 @@ void capture_note(const char* fmt, ...)
     va_list ap;
     int     n;
 
-    if (!s_ids || s_legend == NULL) {
+    if (!CaptureIds || s_legend == NULL) {
         return;
     }
     if (s_legendCap - s_legendLen < 256) {

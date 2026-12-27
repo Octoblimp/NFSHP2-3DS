@@ -287,8 +287,9 @@ want:
 
 - The frame rate drops below 30 in the heaviest places: the fire on
   Coastal Parklands, the end of Desert Heat, and by some roadblocks.
-- On an Old 3DS a race runs at about 15 FPS, lower in the heaviest
-  places. Below about 17 FPS the race itself runs a little slow, too.
+- On an Old 3DS a race ran at about 15 FPS in 1.0.7, lower in the heaviest
+  places. 1.0.8 is faster in an emulator, but not measured on a console yet.
+  Turning off Rear View Mirror (Options, Display Options) helps more. Below about 17 FPS the race itself runs a little slow, too.
   The intro movie plays at about 15 pictures a second, and a menu takes
   about a second to open.
 - On Coastal Parklands, the low stone wall before the tunnel can look

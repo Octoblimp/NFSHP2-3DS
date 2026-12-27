@@ -267,16 +267,28 @@ static uint8_t* read_bundle(const char* path, size_t* outLen, bool* outLinear,
 
 // geo_open walks the bundle in file order, so the solids come out sorted
 // by where their headers are and a model's Solid can be found by bisection.
+#define SOLID_PLACES_LOG2 10    // find_solid's remembered places
+#define SOLID_PLACES      (1 << SOLID_PLACES_LOG2)
+
 static int find_solid(const TrackView* v, const void* solid)
 {
-    uintptr_t key = (uintptr_t)solid;
-    int       lo = 0, hi = v->numSolids - 1;
+    // Where a solid with this header was last, looked at first: the search
+    // reads some eleven entries far apart, and a model is drawn every frame.
+    static uint16_t place[SOLID_PLACES];
+    uintptr_t       key = (uintptr_t)solid;
+    int             lo = 0, hi = v->numSolids - 1;
+    uint16_t*       at = &place[(uint32_t)(key >> 4) * 2654435761u
+                                >> (32 - SOLID_PLACES_LOG2)];
 
+    if (*at < v->numSolids && (uintptr_t)v->solid[*at].header == key) {
+        return *at;
+    }
     while (lo <= hi) {
         int       mid = (lo + hi) / 2;
         uintptr_t h   = (uintptr_t)v->solid[mid].header;
 
         if (h == key) {
+            *at = (uint16_t)mid;
             return mid;
         }
         if (h < key) {
@@ -3347,22 +3359,65 @@ static int compare_deferred_at(const void* pa, const void* pb)
                             &s_sortBase[*(const uint16_t*)pb]);
 }
 
+// The indices 0 to n - 1 merge sorted into `order` by compare_deferred_at,
+// from runs of one up. `spare` is as long.
+static void merge_deferred(uint16_t* order, uint16_t* spare, int n)
+{
+    uint16_t *from = order, *to = spare, *t;
+    int       width, i;
+
+    for (width = 1; width < n; width *= 2) {
+        for (i = 0; i < n; i += 2 * width) {
+            int a = i, aEnd = i + width < n ? i + width : n;
+            int b = aEnd, bEnd = aEnd + width < n ? aEnd + width : n;
+            int k = i;
+
+            // Two runs already in order are copied as they are.
+            if (b < bEnd && compare_deferred_at(&from[b - 1], &from[b]) > 0) {
+                while (a < aEnd && b < bEnd) {
+                    to[k++] = compare_deferred_at(&from[a], &from[b]) <= 0
+                                  ? from[a++] : from[b++];
+                }
+            }
+            while (a < aEnd) {
+                to[k++] = from[a++];
+            }
+            while (b < bEnd) {
+                to[k++] = from[b++];
+            }
+        }
+        t    = from;
+        from = to;
+        to   = t;
+    }
+    if (from != order) {
+        memcpy(order, from, (size_t)n * sizeof *order);
+    }
+}
+
 // The entries in compare_deferred's order, as qsort of the entries left them,
-// for less: qsort sorts their indices, two bytes each, not the entries, 92.
-// What qsort compares and moves follows only from the count and the answers,
-// so the indices end in the order the entries did, a NaN depth's too. Then
-// each entry moves once: a cycle of the order at a time, through one held
-// aside.
+// for less: the sort is of their indices, two bytes each, not the entries, 92.
+// No two entries compare the same, so there is one order and any sort finds
+// it, but for a NaN depth, which has no place: then it is qsort's, whose
+// compares and moves follow only from the count and the answers. Then each
+// entry moves once: a cycle of the order at a time, through one held aside.
 static void sort_deferred(TrackView* v)
 {
     static uint16_t order[TRACKVIEW_MAX_DEFERRED];
+    static uint16_t spare[TRACKVIEW_MAX_DEFERRED];
     int             n = v->numDeferred, i;
+    bool            nan = false;
 
     for (i = 0; i < n; i++) {
         order[i] = (uint16_t)i;
+        nan |= v->deferred[i].depth != v->deferred[i].depth;
     }
     s_sortBase = v->deferred;
-    qsort(order, (size_t)n, sizeof order[0], compare_deferred_at);
+    if (nan) {
+        qsort(order, (size_t)n, sizeof order[0], compare_deferred_at);
+    } else {
+        merge_deferred(order, spare, n);
+    }
     // order[i] is the entry that goes to i; one in place is i.
     for (i = 0; i < n; i++) {
         TrackDeferred held;
@@ -3393,7 +3448,11 @@ static void draw_deferred(TrackView* v, bool alpha)
         TrackSolid*          r;
 
         if (d->sorted && !alpha) {
-            v->deferred[kept++] = *d;
+            // With none drawn before it, it is in its place already.
+            if (kept != i) {
+                v->deferred[kept] = *d;
+            }
+            kept++;
             continue;
         }
         if (gpuCmdBufSize - gpuCmdBufOffset < CMDBUF_GUARD_WORDS) {
@@ -3872,6 +3931,16 @@ static void fog_attach(eView* view, const uint32_t* palette,
     static const float at[TRACKVIEW_FOG_SAMPLES] = {
         250.0f, 500.0f, 1000.0f, 2000.0f, 4000.0f
     };
+    // What the fog's textures and v's fractions were made from.
+    static struct {
+        const TrackView*   v;
+        const FogModeInfo* mode;
+        const eZRange*     range;
+        float              zNear, zFar;
+        uint32_t           colour;
+        uint32_t           palette[256];
+        float              keep[TRACKVIEW_FOG_SAMPLES], skyKeep;
+    } last;
     TrackView* v = s_draw;
     uint32_t   colour;
     int        k;
@@ -3880,6 +3949,18 @@ static void fog_attach(eView* view, const uint32_t* palette,
         return;
     }
     v->fogViews++;
+    // The same fog seen the same way is the same textures.
+    if (last.v == v && s_fog.filled && s_skyFog.filled && last.mode == mode
+        && last.range == s_zRange && last.zNear == s_depthNear
+        && last.zFar == s_depthFar
+        && memcmp(last.palette, palette, sizeof last.palette) == 0) {
+        s_fogColour   = last.colour;
+        s_fogOn       = true;
+        v->fogSkyKeep = last.skyKeep;
+        memcpy(v->fogKeep, last.keep, sizeof last.keep);
+        return;
+    }
+    last.v = NULL;
     if (!efog_colour(palette, mode, &colour)) {
         v->fogUnfit++;
         return;
@@ -3897,6 +3978,16 @@ static void fog_attach(eView* view, const uint32_t* palette,
         v->fogKeep[k] = efog_keep(palette, mode, gs_z_of(u));
     }
     v->fogSkyKeep = efog_keep(palette, mode, 0);
+
+    last.v      = v;
+    last.mode   = mode;
+    last.range  = s_zRange;
+    last.zNear  = s_depthNear;
+    last.zFar   = s_depthFar;
+    last.colour = colour;
+    memcpy(last.palette, palette, sizeof last.palette);
+    memcpy(last.keep, v->fogKeep, sizeof last.keep);
+    last.skyKeep = v->fogSkyKeep;
 }
 
 // eAttachDepthOfField's seams (efocus.h): where the image builds a view's

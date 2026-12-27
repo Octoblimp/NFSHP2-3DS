@@ -3,6 +3,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#if defined(__ARM_FEATURE_SIMD32)
+#include <arm_acle.h>
+#endif
+
 // Retail addresses throughout (SLES_507.31). The arithmetic is the PS2's:
 // 32-bit wrapping products and sums, arithmetic shifts, and the IJG "ifast"
 // AAN transform with 8-bit constants, so the IDCT works in uint32_t and
@@ -205,6 +209,19 @@ void mv3_bits_init(Mv3Bits* b, const uint8_t* p, const uint8_t* end)
 
 static inline void refill(Mv3Bits* b)
 {
+    // Four bytes at a time while the frame has them: as many whole ones go in
+    // as the loop would add.
+    if (b->count > 24) return;
+    if (b->end - b->p >= 4) {
+        uint32_t word;
+        unsigned n = (32 - b->count) >> 3;
+        memcpy(&word, b->p, 4);
+        word = __builtin_bswap32(word) & ~(0xffffffffu >> (n * 8 - 1) >> 1);
+        b->accum |= word >> b->count;
+        b->count += n * 8;
+        b->p += n;
+        return;
+    }
     while (b->count < 25) {
         uint32_t byte = b->p < b->end ? *b->p : 0;
         b->p++;
@@ -229,9 +246,13 @@ uint32_t mv3_get_bits(Mv3Bits* b, unsigned n)
     return take(b, n);
 }
 
-// Reads one block's coefficients from the bit stream.
-void mv3_decompress(Mv3Bits* bits, int16_t* out, uint32_t count)
+// Reads one block's coefficients from the bit stream. With `live`, `out` is
+// all 0 already, and each value read sets its bit there: bit n & 31 of word
+// n / 32 for the n-th.
+static inline __attribute__((always_inline))
+void decompress(Mv3Bits* bits, int16_t* out, uint32_t count, uint32_t* live)
 {
+    const int16_t* first = out;
     // The reader in a local, so that it lives in registers: through `bits`
     // any byte of the table read or coefficient written could be it, and
     // the compiler would store and reload it around each one.
@@ -258,10 +279,12 @@ void mv3_decompress(Mv3Bits* bits, int16_t* out, uint32_t count)
             mag = (b->accum >> ((0u - kk) & 31)) + (1u << (kk & 31));
             b->accum <<= kk & 31;
             b->count -= kk;
+            if (live) live[(out - first) >> 5] |= 1u << ((out - first) & 31);
             *out++ = (int16_t)(sign ? 0u - mag : mag);
         } else if (value != 0) {
             b->accum <<= e[0] & 31;
             b->count -= e[0];
+            if (live) live[(out - first) >> 5] |= 1u << ((out - first) & 31);
             *out++ = value;
         } else {
             // A run of zeros: after the 2-bit prefix, a flag picks a 6-bit
@@ -274,11 +297,24 @@ void mv3_decompress(Mv3Bits* bits, int16_t* out, uint32_t count)
                 run = take(b, 6) + 9;
             else
                 run = take(b, 3) + 1;
-            memset(out, 0, run * sizeof(*out));
+            if (!live) memset(out, 0, run * sizeof(*out));
             out += run;
         }
     }
     *bits = st;
+}
+
+void mv3_decompress(Mv3Bits* bits, int16_t* out, uint32_t count)
+{
+    decompress(bits, out, count, NULL);
+}
+
+// A row of the frame's, with its live coefficients marked in m->live.
+static void decompress_row(Mv3Codec* m, uint32_t count)
+{
+    memset(m->coef, 0, count * sizeof(*m->coef));
+    memset(m->live, 0, (count / 32 + 3) * sizeof(*m->live));
+    decompress(&m->bits, m->coef, count, m->live);
 }
 
 // -- the IDCTs -------------------------------------------------------------
@@ -522,6 +558,260 @@ void mv3_idct4_add(const int16_t* coef, const int16_t* q, uint8_t* dst,
     }
 }
 
+// -- the blocks of a frame --------------------------------------------------
+//
+// The same transforms, for blocks as the movies have them. Of a full block's
+// 64 coefficients about ten are not 0, so only those are dequantised, and a
+// pass leaves out the terms that are 0 for the whole block. The output is
+// four pixels at a time: a value is descaled into 16 bits, the pixel under it
+// (or mid grey) is added, and the sum is held to 0..255. That needs every
+// value to fit 16 bits, which holds while the coefficients' magnitudes sum
+// to less than BLOCK_SUM: a pass multiplies a term by 5.13 at the most, so
+// the two by less than 32. A block past that goes the long way.
+
+#define BLOCK_SUM 32000u
+#define GREY      0x80808080u
+
+// kZig's inverse: where the scan's n-th coefficient goes in the block.
+static const uint8_t kUnscan[64] = {
+    0, 1, 8, 9, 16, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5,
+    12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28,
+    35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51,
+    58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63,
+};
+
+// Which column kUnscan's place is in: a bit each for the column having
+// anything, having something below its first row, and in its lower half.
+static const uint32_t kMark[64] = {
+    0x000001, 0x000002, 0x000101, 0x000202, 0x000101, 0x000004,
+    0x000008, 0x000404, 0x000202, 0x000101, 0x010101, 0x000202,
+    0x000404, 0x000808, 0x000010, 0x000020, 0x001010, 0x000808,
+    0x000404, 0x020202, 0x010101, 0x010101, 0x020202, 0x040404,
+    0x000808, 0x001010, 0x002020, 0x000040, 0x000080, 0x004040,
+    0x002020, 0x001010, 0x080808, 0x040404, 0x020202, 0x010101,
+    0x020202, 0x040404, 0x080808, 0x101010, 0x002020, 0x004040,
+    0x008080, 0x008080, 0x004040, 0x202020, 0x101010, 0x080808,
+    0x040404, 0x080808, 0x101010, 0x202020, 0x404040, 0x008080,
+    0x808080, 0x404040, 0x202020, 0x101010, 0x202020, 0x404040,
+    0x808080, 0x808080, 0x404040, 0x808080,
+};
+
+// Bytes 0 and 2 of `b` added to the halves of `a`; both halves held to
+// 0..255; and two values, descaled by 5 bits, as halves.
+#if defined(__ARM_FEATURE_SIMD32)
+static inline uint32_t add_bytes(uint32_t a, uint32_t b)
+{
+    return (uint32_t)__uxtab16((int16x2_t)a, (int8x4_t)b);
+}
+static inline uint32_t hold_bytes(uint32_t a)
+{
+    return (uint32_t)__usat16((int16x2_t)a, 8);
+}
+static inline uint32_t halves(uint32_t lo, uint32_t hi)
+{
+    uint32_t r;
+    __asm__("pkhtb %0, %1, %2, asr #5" : "=r"(r) : "r"(hi << 11), "r"(lo));
+    return r;
+}
+#else
+static inline uint32_t add_bytes(uint32_t a, uint32_t b)
+{
+    return ((a + (b & 0xff)) & 0xffff)
+           | (((a >> 16) + (b >> 16 & 0xff)) & 0xffff) << 16;
+}
+static inline uint32_t hold_bytes(uint32_t a)
+{
+    int32_t lo = (int16_t)a, hi = (int16_t)(a >> 16);
+    lo = lo < 0 ? 0 : lo > 255 ? 255 : lo;
+    hi = hi < 0 ? 0 : hi > 255 ? 255 : hi;
+    return (uint32_t)lo | (uint32_t)hi << 16;
+}
+static inline uint32_t halves(uint32_t lo, uint32_t hi)
+{
+    return (SRA(lo, 5) & 0xffff) | SRA(hi, 5) << 16;
+}
+#endif
+
+// A value past what the PS2's clamp table covers, for tools/mv3_check.py.
+static inline void count_misses(uint32_t v, uint32_t under)
+{
+#ifndef __3DS__
+    int i;
+    for (i = 0; i < 32; i += 8)
+        if (SRA(v, 5) + (under >> i & 0xff) + 256 >= 768u) mv3_clamp_misses++;
+#else
+    (void)v;
+    (void)under;
+#endif
+}
+
+// Four pixels from four values. `add` is over what is there.
+static inline void put4(uint8_t* dst, uint32_t o0, uint32_t o1, uint32_t o2,
+                        uint32_t o3, int add)
+{
+    uint32_t under = GREY, even, odd;
+
+    if (add) memcpy(&under, dst, 4);
+    count_misses(o0, (under & 0xff) * 0x01010101u);
+    count_misses(o1, (under >> 8 & 0xff) * 0x01010101u);
+    count_misses(o2, (under >> 16 & 0xff) * 0x01010101u);
+    count_misses(o3, (under >> 24) * 0x01010101u);
+    even = hold_bytes(add_bytes(halves(o0, o2), under));
+    odd  = hold_bytes(add_bytes(halves(o1, o3), under >> 8 | under << 24));
+    even |= odd << 8;
+    memcpy(dst, &even, 4);
+}
+
+// Eight pixels of one value.
+static inline void put_flat(uint8_t* dst, uint32_t v, int add)
+{
+    uint32_t pair = halves(v, v), w;
+    int i;
+
+    if (!add) {
+        count_misses(v, GREY);
+        w = hold_bytes(add_bytes(pair, GREY));
+        w |= w << 8;
+        memcpy(dst, &w, 4);
+        memcpy(dst + 4, &w, 4);
+        return;
+    }
+    for (i = 0; i < 8; i += 4) {
+        memcpy(&w, dst + i, 4);
+        count_misses(v, w);
+        w = hold_bytes(add_bytes(pair, w))
+            | hold_bytes(add_bytes(pair, w >> 8 | w << 24)) << 8;
+        memcpy(dst + i, &w, 4);
+    }
+}
+
+// The rows of a block whose columns past the first `n` are 0.
+static inline void put_rows(const uint32_t* w, uint8_t* dst, int stride,
+                            int n, int add)
+{
+    int i;
+
+    for (i = 0; i < 8; i++, w += 8, dst += stride) {
+        uint32_t o0, o1, o2, o3, o4, o5, o6, o7;
+        uint32_t x2 = n > 2 ? w[2] : 0, x3 = n > 2 ? w[3] : 0;
+        uint32_t x4 = n > 4 ? w[4] : 0, x5 = n > 4 ? w[5] : 0;
+        uint32_t x6 = n > 4 ? w[6] : 0, x7 = n > 4 ? w[7] : 0;
+        if ((w[1] | x2 | x3 | x4 | x5 | x6 | x7) == 0) {
+            put_flat(dst, w[0], add);
+            continue;
+        }
+        AAN_PASS(w[0], w[1], x2, x3, x4, x5, x6, x7,
+                 o0, o1, o2, o3, o4, o5, o6, o7);
+        put4(dst, o0, o1, o2, o3, add);
+        put4(dst + 4, o4, o5, o6, o7, add);
+    }
+}
+
+// `live` has a bit for each coefficient that may not be 0, from bit `at` on.
+static inline void full_block(const int16_t* coef, const uint32_t* live,
+                              uint32_t at, const int16_t* q, uint8_t* dst,
+                              int stride, int add)
+{
+    uint32_t ws[64];
+    uint32_t mark = 0, sum = 0;
+    int i, r;
+
+    memset(ws, 0, sizeof(ws));
+    live += at >> 5;
+    at &= 31;
+    for (i = 0; i < 64; i += 32, live++) {
+        uint32_t bits = live[0] >> at;
+        if (at) bits |= live[1] << (32 - at);
+        // The DC comes from the block before it too.
+        if (i == 0) bits |= 1;
+        while (bits) {
+            int32_t v;
+            unsigned n;
+            r = i + __builtin_ctz(bits);
+            bits &= bits - 1;
+            n = kUnscan[r];
+            v = coef[r] * q[n];
+            if (v == 0) continue;
+            ws[n] = (uint32_t)v;
+            mark |= kMark[r];
+            sum += ((v < 0 ? 0u - (uint32_t)v : (uint32_t)v) >> 5) + 1;
+        }
+    }
+    if (sum >= BLOCK_SUM / 32) {
+        idct_columns(coef, kZig, q, ws);
+        if (add) idct_add_rows(ws, dst, stride);
+        else     idct_rows(ws, dst, stride);
+        return;
+    }
+    for (i = 0; i < 8; i++) {
+        uint32_t* w = ws + i;
+        uint32_t bits = mark >> i;
+        if (!(bits & 1)) continue;
+        if (!(bits & 0x100)) {
+            for (r = 8; r < 64; r += 8) w[r] = w[0];
+        } else if (!(bits & 0x10000)) {
+            uint32_t x0 = w[0], x1 = w[8], x2 = w[16], x3 = w[24];
+            AAN_PASS(x0, x1, x2, x3, 0u, 0u, 0u, 0u,
+                     w[0], w[8], w[16], w[24], w[32], w[40], w[48], w[56]);
+        } else {
+            uint32_t x0 = w[0],  x1 = w[8],  x2 = w[16], x3 = w[24];
+            uint32_t x4 = w[32], x5 = w[40], x6 = w[48], x7 = w[56];
+            AAN_PASS(x0, x1, x2, x3, x4, x5, x6, x7,
+                     w[0], w[8], w[16], w[24], w[32], w[40], w[48], w[56]);
+        }
+    }
+    if (mark & 0xf0)      put_rows(ws, dst, stride, 8, add);
+    else if (mark & 0x0c) put_rows(ws, dst, stride, 4, add);
+    else                  put_rows(ws, dst, stride, 2, add);
+}
+
+// A lone DC, held to where every pixel is already 0 or 255.
+static inline void dc_block(const int16_t* coef, const int16_t* q,
+                            uint8_t* dst, int stride, int add)
+{
+    int32_t v = coef[0] * q[0];
+    int r;
+
+    v = v < -(1 << 19) ? -(1 << 19) : v > (1 << 19) ? 1 << 19 : v;
+    for (r = 0; r < 8; r++, dst += stride) put_flat(dst, (uint32_t)v, add);
+}
+
+// The four coefficients of type 2, or false for a block past BLOCK_SUM.
+static inline int four_block(const int16_t* coef, const int16_t* q,
+                             uint8_t* dst, int stride, int add)
+{
+    uint32_t ws[64], sum = 0;
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        int32_t v = coef[i] * q[(i & 1) + (i >> 1) * 8];
+        if (v < 0) v = -v;
+        if (v < 0 || (uint32_t)v >= BLOCK_SUM) return 0;
+        sum += (uint32_t)v;
+    }
+    if (sum >= BLOCK_SUM) return 0;
+    idct4_columns(coef, q, ws);
+    put_rows(ws, dst, stride, 2, add);
+    return 1;
+}
+
+void mv3_block(const int16_t* coef, const int16_t* q, uint8_t* dst, int stride,
+               int type, int add)
+{
+    static const uint32_t all[3] = { 0xffffffffu, 0xffffffffu, 0 };
+
+    if (type == 1)
+        dc_block(coef, q, dst, stride, add);
+    else if (type == 3)
+        full_block(coef, all, 0, q, dst, stride, add);
+    else if (four_block(coef, q, dst, stride, add))
+        return;
+    else if (add)
+        mv3_idct4_add(coef, q, dst, stride);
+    else
+        mv3_idct4(coef, q, dst, stride);
+}
+
 // IDCTZero (0x00234a68): mid grey.
 void mv3_idct_zero(uint8_t* dst, int stride)
 {
@@ -566,7 +856,8 @@ int mv3_init(Mv3Codec* m, int width, int height)
     // can write 72 past the count, so the port adds that.
     m->coefCap = (uint32_t)m->mbw * 384u;
     m->coef = (int16_t*)calloc(m->coefCap + 72, sizeof(int16_t));
-    if (!m->planes || !m->prevPlanes || !m->transp || !m->coef) {
+    m->live = (uint32_t*)calloc(m->coefCap / 32 + 4, sizeof(uint32_t));
+    if (!m->planes || !m->prevPlanes || !m->transp || !m->coef || !m->live) {
         mv3_free(m);
         return MV3_ERR_ALLOC;
     }
@@ -583,8 +874,10 @@ void mv3_free(Mv3Codec* m)
     free(m->prevPlanes);
     free(m->transp);
     free(m->coef);
+    free(m->live);
     m->planes = m->prevPlanes = m->transp = NULL;
     m->coef = NULL;
+    m->live = NULL;
     m->y = m->u = m->v = NULL;
     m->prevY = m->prevU = m->prevV = NULL;
     m->vects = m->prevVects = NULL;
@@ -611,6 +904,15 @@ static void copy_rows(const Mv3Codec* m, ptrdiff_t off, int stride,
     ptrdiff_t size = (ptrdiff_t)m->allocSize;
     int r, i;
 
+    // Nearly every block is inside, and its rows go by words.
+    if (off >= 0 && off + (ptrdiff_t)stride * (n - 1) + n <= size) {
+        const uint8_t* src = m->prevPlanes + off;
+        for (r = 0; r < n; r++, src += stride, dst += stride) {
+            memcpy(dst, src, 8);
+            if (n == 16) memcpy(dst + 8, src + 8, 8);
+        }
+        return;
+    }
     for (r = 0; r < n; r++, off += stride, dst += stride) {
         if (off >= 0 && off + n <= size) {
             memcpy(dst, m->prevPlanes + off, (size_t)n);
@@ -643,29 +945,38 @@ void mv3_copy_prev(Mv3Codec* m, int x, int y, uint8_t* dy, uint8_t* du,
 
 // One block, by its type: ToImage's dispatch to IDCTZero, IDCTImageData1,
 // IDCTImageData4 and IDCTImageData.
-static inline const int16_t* block(const int16_t* c, unsigned type,
-                                   const int16_t* q, uint8_t* dst, int stride)
+static const int16_t* block(const Mv3Codec* m, const int16_t* c, unsigned type,
+                            const int16_t* q, uint8_t* dst, int stride)
 {
     switch (type) {
     case 0: mv3_idct_zero(dst, stride); break;
-    case 1: mv3_idct1(c, q, dst, stride); break;
-    case 2: mv3_idct4(c, q, dst, stride); break;
-    default: mv3_idct_zigzag(c, q, dst, stride); break;
+    case 1: dc_block(c, q, dst, stride, 0); break;
+    case 2:
+        if (!four_block(c, q, dst, stride, 0)) mv3_idct4(c, q, dst, stride);
+        break;
+    default:
+        full_block(c, m->live, (uint32_t)(c - m->coef), q, dst, stride, 0);
+        break;
     }
     return c + kAdvance[type];
 }
 
 // A copied macroblock's residual: nothing for type 0, then
 // IDCTAddImageData1, IDCTAddImageData4 and IDCTAddImageData.
-static inline const int16_t* block_add(const int16_t* c, unsigned type,
-                                       const int16_t* q, uint8_t* dst,
-                                       int stride)
+static const int16_t* block_add(const Mv3Codec* m, const int16_t* c,
+                                unsigned type, const int16_t* q, uint8_t* dst,
+                                int stride)
 {
     switch (type) {
     case 0: break;
-    case 1: mv3_idct1_add(c, q, dst, stride); break;
-    case 2: mv3_idct4_add(c, q, dst, stride); break;
-    default: mv3_idct_add_zigzag(c, q, dst, stride); break;
+    case 1: dc_block(c, q, dst, stride, 1); break;
+    case 2:
+        if (!four_block(c, q, dst, stride, 1))
+            mv3_idct4_add(c, q, dst, stride);
+        break;
+    default:
+        full_block(c, m->live, (uint32_t)(c - m->coef), q, dst, stride, 1);
+        break;
     }
     return c + kAdvance[type];
 }
@@ -733,7 +1044,7 @@ int mv3_decode(Mv3Codec* m, const uint8_t* frame, size_t len)
         uint32_t b;
 
         if (count > m->coefCap || coded > (uint32_t)m->mbw) return MV3_ERR_ROW;
-        mv3_decompress(&m->bits, m->coef, count);
+        decompress_row(m, count);
 
         // The DC predictors, one each for Y, U and V, start at 0 each row.
         c = m->coef;
@@ -760,22 +1071,22 @@ int mv3_decode(Mv3Codec* m, const uint8_t* frame, size_t len)
                     const int16_t* qc = m->quant[3];
                     mv3_copy_prev(m, mb * MV3_MB, row, py, pu, pv, (int)vec++);
                     if (!(bits & 16)) {
-                        k = block_add(k, type_of(types, tcap, blk++), ql, py, w);
-                        k = block_add(k, type_of(types, tcap, blk++), ql, py + 8, w);
-                        k = block_add(k, type_of(types, tcap, blk++), ql, py + 8 * w, w);
-                        k = block_add(k, type_of(types, tcap, blk++), ql, py + 8 * w + 8, w);
-                        k = block_add(k, type_of(types, tcap, blk++), qc, pu, cw);
-                        k = block_add(k, type_of(types, tcap, blk++), qc, pv, cw);
+                        k = block_add(m, k, type_of(types, tcap, blk++), ql, py, w);
+                        k = block_add(m, k, type_of(types, tcap, blk++), ql, py + 8, w);
+                        k = block_add(m, k, type_of(types, tcap, blk++), ql, py + 8 * w, w);
+                        k = block_add(m, k, type_of(types, tcap, blk++), ql, py + 8 * w + 8, w);
+                        k = block_add(m, k, type_of(types, tcap, blk++), qc, pu, cw);
+                        k = block_add(m, k, type_of(types, tcap, blk++), qc, pv, cw);
                     }
                 } else {
                     const int16_t* ql = m->quant[0];
                     const int16_t* qc = m->quant[2];
-                    k = block(k, type_of(types, tcap, blk++), ql, py, w);
-                    k = block(k, type_of(types, tcap, blk++), ql, py + 8, w);
-                    k = block(k, type_of(types, tcap, blk++), ql, py + 8 * w, w);
-                    k = block(k, type_of(types, tcap, blk++), ql, py + 8 * w + 8, w);
-                    k = block(k, type_of(types, tcap, blk++), qc, pu, cw);
-                    k = block(k, type_of(types, tcap, blk++), qc, pv, cw);
+                    k = block(m, k, type_of(types, tcap, blk++), ql, py, w);
+                    k = block(m, k, type_of(types, tcap, blk++), ql, py + 8, w);
+                    k = block(m, k, type_of(types, tcap, blk++), ql, py + 8 * w, w);
+                    k = block(m, k, type_of(types, tcap, blk++), ql, py + 8 * w + 8, w);
+                    k = block(m, k, type_of(types, tcap, blk++), qc, pu, cw);
+                    k = block(m, k, type_of(types, tcap, blk++), qc, pv, cw);
                 }
                 py += 16;
                 pu += 8;
@@ -841,7 +1152,6 @@ void mv3_to_rgba(const Mv3Codec* m, uint8_t* dst, int flip)
 // Clamp a byte at a time, as ARMv6's UQADD8 and UQSUB8 do: each byte of a
 // and b summed, or differenced, and held to 0..255.
 #if defined(__ARM_FEATURE_SIMD32)
-#include <arm_acle.h>
 static inline uint32_t sat_add8(uint32_t a, uint32_t b) { return __uqadd8(a, b); }
 static inline uint32_t sat_sub8(uint32_t a, uint32_t b) { return __uqsub8(a, b); }
 #else

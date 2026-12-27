@@ -312,6 +312,23 @@ and the PS2 indexes it without a bound. Retail's own data never reaches
 past it (the checker counts), and the port saturates if it ever does
 (`mv3_clamp_misses`).
 
+### The port's own way through a block
+
+`mv3_decode` does not run the functions above for most blocks. It gives the
+same pixels with less work:
+
+- `decompress` marks each coefficient that is not zero as it writes it
+  (`live`), so `full_block` skips the columns and rows that hold nothing. A
+  full block in the menus' movies has about 6 to 13 of its 64.
+- A block's pixels are added, clamped and written four at a time, with the
+  ARM11's packed instructions (plain C on the PC).
+- `refill` takes four bytes of the stream at once.
+
+The packed form needs every value to fit 16 bits. `BLOCK_SUM` bounds the sum
+of a block's coefficients so that it does, and a block over it goes through
+the retail shaped function instead. On the ARM build a frame of the menus'
+movies takes 25 to 34% fewer instructions, counted in an emulator.
+
 ## YUV -> RGBA
 
 `ToImage32` is BT.601 at full range in 8.8 fixed point, one chroma pair to
@@ -464,6 +481,9 @@ sound:
   lengths, and runs that write past the count.
 - Every IDCT on random blocks at real tables, with DCs that clamp at both
   ends, and `ToImage32` on random planes in both row orders.
+- The port's own way through a block (`mv3_block`) beside the retail shaped
+  one, on each of those blocks and on 300000 random ones, some past what the
+  clamp table covers.
 - Whole frames of retail's movies through `DecompressFrameShared`: each
   boot movie's first, a middle and its last, and one of each other kind.
   They are compared as CRCs of the RGBA and of the port's tiled texture

@@ -265,7 +265,7 @@ void physicssystem_integrate_runge_kutta(PhysicsSystem *sys, float dt)
 
 void physicssystem_compute_auxiliaries(PhysicsSystem *sys)
 {
-    uint32_t t0 = bGetTicker();
+    uint32_t t0 = bGetStatTicker();
     PhysicsComponent *c = first(sys);
 
     while (!is_head(sys, c)) {
@@ -276,7 +276,7 @@ void physicssystem_compute_auxiliaries(PhysicsSystem *sys)
         c = next(c);
     }
 
-    AuxTime = bGetTickerDifference(t0, bGetTicker());
+    AuxTime = bGetTickerDifference(t0, bGetStatTicker());
 }
 
 void physicssystem_resolve_forces(PhysicsSystem *sys)

@@ -17,7 +17,7 @@ body from tools/src:
   emptying. trackview_tex_test.inc holds find_texture to the scan from the
   front it replaced over 4 million lookups, with the list filled to its
   end and emptied again.
-- sort: sort_deferred, which sorts the held-back entries' indices and
+- sort: sort_deferred, which merge sorts the held-back entries' indices and
   then moves each entry once, where qsort moved the 88-byte entries.
   trackview_sort_test.inc holds it to qsort of the entries with
   compare_deferred over 40,000 lists, NaN depths among them.
@@ -219,6 +219,7 @@ def sort_program(src, hdr):
         func(src, "compare_deferred"),
         block(src, "static const TrackDeferred* s_sortBase;", ";"),
         func(src, "compare_deferred_at"),
+        func(src, "merge_deferred"),
         func(src, "sort_deferred"),
         read(TESTS / "trackview_sort_test.inc"),
     ])

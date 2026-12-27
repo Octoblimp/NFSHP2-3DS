@@ -459,10 +459,138 @@ static bool start_sound(AviPlayer* p)
     return true;
 }
 
+#if NFS_O3DS
+
+// The console's YUV converter, y2r:u, reads the planes and writes the texture
+// itself, in the GPU's tiles, while the CPU does something else. It cannot
+// turn the planes' bottom-up rows over, so the picture is drawn upside down
+// (`flipped`).
+//
+// Its sums are fixed point: a colour is ((256 Y + k C) / 8 + offset + 24) / 32,
+// rounded down. These are ToImage32's factors, with offsets that take C's 128
+// out and leave the sum half a level up. That is within one level of
+// ToImage32 for every Y, U and V, even on average, and exact for greys.
+static const Y2RU_ColorCoefficients kY2rColours = {
+    256, 359, 183, 88, 454,
+    (u16)(-359 * 16 - 8), (u16)((183 + 88) * 16 - 8), (u16)(-454 * 16 - 8)
+};
+
+#define Y2R_WAIT_NS   100000000LL    // a conversion's longest wait
+#define Y2R_UNIT_MAX  0x8000         // a DMA step with its gap is under this
+
+static void y2r_open(AviPlayer* p)
+{
+    u32 w = p->movie.info.width, h = p->movie.info.height;
+
+    if (w % 16 || h % 16 || (u32)p->tex.width * 32 >= Y2R_UNIT_MAX) return;
+    if (R_FAILED(y2rInit())) return;
+    p->y2rUp = true;
+    if (R_FAILED(Y2RU_SetTransferEndInterrupt(true))
+        || R_FAILED(Y2RU_GetTransferEndEvent(&p->y2rDone))) {
+        p->y2rDone = 0;
+        return;
+    }
+    p->flipped = true;
+}
+
+static void y2r_close(AviPlayer* p)
+{
+    if (p->y2rDone) svcCloseHandle(p->y2rDone);
+    p->y2rDone = 0;
+    if (p->y2rUp) y2rExit();
+    p->y2rUp = false;
+}
+
+// The decoder's planes into `dst`. False when the converter did not do it.
+static bool y2r_convert(AviPlayer* p, void* dst)
+{
+    const Mv3Codec* m = &p->movie.codec;
+    u32  w = (u32)m->width, h = (u32)m->height, luma = w * h;
+    u32  row = w * 32;                          // eight lines of texels
+    s16  gap = (s16)((p->tex.width - w) * 32);
+    bool busy = true;
+    int  i;
+    Y2RU_ConversionParams params;
+
+    memset(&params, 0, sizeof(params));
+    params.input_format         = INPUT_YUV420_INDIV_8;
+    params.output_format        = OUTPUT_RGB_32;
+    params.rotation             = ROTATION_NONE;
+    params.block_alignment      = BLOCK_8_BY_8;
+    params.input_line_width     = (s16)w;
+    params.input_lines          = (s16)h;
+    params.standard_coefficient = COEFFICIENT_ITU_R_BT_601;
+    params.alpha                = 0xff;
+
+    svcFlushProcessDataCache(CUR_PROCESS_HANDLE, (u32)m->y, luma);
+    svcFlushProcessDataCache(CUR_PROCESS_HANDLE, (u32)m->u, luma / 4);
+    svcFlushProcessDataCache(CUR_PROCESS_HANDLE, (u32)m->v, luma / 4);
+    svcFlushProcessDataCache(CUR_PROCESS_HANDLE, (u32)dst, p->tex.size);
+    svcClearEvent(p->y2rDone);
+    if (R_FAILED(Y2RU_SetConversionParams(&params))
+        || R_FAILED(Y2RU_SetCoefficients(&kY2rColours))
+        || R_FAILED(Y2RU_SetSendingY(m->y, luma, (s16)(w * 8), 0))
+        || R_FAILED(Y2RU_SetSendingU(m->u, luma / 4, (s16)(w * 2), 0))
+        || R_FAILED(Y2RU_SetSendingV(m->v, luma / 4, (s16)(w * 2), 0))
+        || R_FAILED(Y2RU_SetReceiving(dst, luma * 4, (s16)row, gap))
+        || R_FAILED(Y2RU_StartConversion()))
+        return false;
+    if (svcWaitSynchronization(p->y2rDone, Y2R_WAIT_NS) == 0) {
+        for (i = 0; i < 50; i++) {
+            if (R_FAILED(Y2RU_IsBusyConversion(&busy)) || !busy) break;
+            svcSleepThread(100000);
+        }
+    }
+    if (busy) {
+        Y2RU_StopConversion();
+        return false;
+    }
+    p->y2rFrames++;
+    return true;
+}
+
+// Turns a texture's picture over: whole rows of tiles trade places, and
+// inside a tile the row is the texel's bits 1, 3 and 5.
+static void flip_tiles(uint32_t* t, u32 texWidth, u32 height)
+{
+    u32 n = texWidth * 8, rows = height / 8, r, i;
+
+    for (r = 0; r < rows; r++) {
+        uint32_t *a = t + r * n, *b = t + (rows - 1 - r) * n;
+        if (a > b) break;
+        for (i = 0; i < n; i++) {
+            u32 j = i ^ 0x2a;
+            uint32_t v;
+            if (a == b && i > j) continue;
+            v = a[i];
+            a[i] = b[j];
+            b[j] = v;
+        }
+    }
+}
+
+#endif
+
+// The decoder's picture into a texture's texels, for the GPU to read.
+static void convert(AviPlayer* p, void* dst)
+{
+#if NFS_O3DS
+    if (p->flipped && !p->y2rFailed) {
+        if (y2r_convert(p, dst)) return;
+        p->y2rFailed = true;
+    }
+#endif
+    mv3_to_tiled_rgba8(&p->movie.codec, (uint32_t*)dst, p->tex.width);
+#if NFS_O3DS
+    if (p->flipped)
+        flip_tiles((uint32_t*)dst, p->tex.width, p->movie.info.height);
+#endif
+    GSPGPU_FlushDataCache(dst, p->tex.size);
+}
+
 static void show(AviPlayer* p)
 {
-    mv3_to_tiled_rgba8(&p->movie.codec, (uint32_t*)p->tex.data, p->tex.width);
-    C3D_TexFlush(&p->tex);
+    convert(p, p->tex.data);
 }
 
 static void free_waves(AviPlayer* p)
@@ -496,6 +624,9 @@ static bool open_player(AviPlayer* p, const char* path)
     C3D_TexSetFilter(&p->tex, GPU_LINEAR, GPU_LINEAR);
     C3D_TexSetWrap(&p->tex, GPU_CLAMP_TO_EDGE, GPU_CLAMP_TO_EDGE);
     memset(p->tex.data, 0, p->tex.size);
+#if NFS_O3DS
+    y2r_open(p);
+#endif
 
     p->movie.clock = svcGetSystemTick;
     // A movie with no sound, or no memory for it, still plays its picture.
@@ -546,8 +677,7 @@ static void worker_main(void* arg)
         ok = avimovie_decode_next(m);
         if (ok) {
             u64 t0 = svcGetSystemTick();
-            mv3_to_tiled_rgba8(&m->codec, (uint32_t*)p->slots[slot], p->tex.width);
-            GSPGPU_FlushDataCache(p->slots[slot], p->tex.size);
+            convert(p, p->slots[slot]);
             p->showTicks += svcGetSystemTick() - t0;
         }
 
@@ -687,6 +817,9 @@ void aviplayer_close(AviPlayer* p)
     aviplayer_halt(p);
     free_slots(p);
     p->threaded = false;
+#if NFS_O3DS
+    y2r_close(p);
+#endif
     stop_sound(p);
     free_waves(p);
     avisound_free(&p->snd);

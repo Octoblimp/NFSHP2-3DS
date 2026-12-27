@@ -1670,6 +1670,10 @@ static void hookMovieClose(void* user)
                 (double)m->decodeClocks * ms / n,
                 (double)b->movie.showTicks * ms / n);
     }
+    if (b->movie.flipped)
+        logLine("movie colours: %lu frames by the YUV converter%s",
+                (unsigned long)b->movie.y2rFrames,
+                b->movie.y2rFailed ? ", which then failed" : "");
     uirender_override_texture(b->ui, b->movieTexHash, NULL, 0, 0, false);
     aviplayer_close(&b->movie);
     b->moviePlaying = false;
@@ -1709,6 +1713,7 @@ static int hookMovieOpen(void* user, const char* path)
     b->movieTexHash = moviePlaneTexture(b);
     uirender_override_texture(b->ui, b->movieTexHash, &b->movie.tex,
                               in->width, in->height, true);
+    uirender_flip_override(b->ui, b->movieTexHash, b->movie.flipped);
     b->moviePlaying = true;
     b->movieAttached = true;
     // gameflow.c already traces the full path; the status line just says it
@@ -1780,6 +1785,7 @@ static int hookPanelMovieUpdate(void* user)
         uirender_override_texture(b->ui, b->movieTexHash, &b->movie.tex,
                                   (uint16_t)b->movie.movie.info.width,
                                   (uint16_t)b->movie.movie.info.height, false);
+        uirender_flip_override(b->ui, b->movieTexHash, b->movie.flipped);
         b->movieAttached = true;
     }
     return more ? 1 : 0;
@@ -5799,6 +5805,32 @@ static double ticksMs(uint64_t ticks)
 // service and its callback runs in the next, so the frames' wait is only for
 // a stream that takes longer.
 static bool raceAttachGaveUp;
+
+// Each screen's blank count when C3D_FrameBegin was done, so after the last
+// frame's pictures were handed over; the tick then, and how long the GPU
+// took over that frame, in ms. g_swapShown: they were handed over before a
+// blank the frame waited for, so they show already.
+static u32      g_swapSeen[2];
+static uint32_t g_swapTick;
+static float    g_swapGpuMs;
+static bool     g_swapShown;
+
+// For a frame that did not start on a blank. Handed-over pictures show from
+// the next blank, and until then the screens still show the buffers this
+// frame copies into: wait for that blank if it has not come. The copy is
+// made once the GPU has drawn the frame, so half the last one's GPU time
+// counts towards the 16.7 ms a blank is never longer in coming than.
+static void raceSwapWait(void)
+{
+    float ms = (float)(bGetTicker() - g_swapTick)
+             / (float)(BTICKER_RATE_HZ / 1000u);
+
+    if (g_swapShown || ms + 0.5f * g_swapGpuMs > 17.0f)
+        return;
+    if (C3D_FrameCounter(0) == g_swapSeen[0]
+        || C3D_FrameCounter(1) == g_swapSeen[1])
+        C3D_FrameSync();
+}
 
 // The GPU done with the frame C3D_FrameEnd sent, so what that frame reads
 // can be freed. citro3d's context starts with its GX queue (hangwatch.c
@@ -10124,12 +10156,23 @@ int main(int argc, char** argv)
             // The second is eWaitUntilRenderingDone's, which eDisplayFrame
             // times into WaitBufferSwapTime. VifTime is the GPU's last frame,
             // on the same scale (frame-profiler.md).
+            //
+            // A race's frame starts as soon as two blanks have passed since
+            // the last one's start, not on a blank: one that takes longer
+            // would waste up to 16.7 ms more waiting for the next.
+            // raceSwapWait keeps the picture from tearing.
             uint32_t syncTick = bGetTicker();
             CoreSampleStage = CS_STAGE_WAITS;
             frameMark("C3D_FrameSync: the vertical blank");
-            if (g_track.attached && C3D_FrameCounter(0) == lastSync)
+            g_swapShown = false;
+            if (g_track.attached) {
+                while ((uint32_t)C3D_FrameCounter(0) - (uint32_t)lastSync < 2u) {
+                    g_swapShown = texpack_gpu_done();
+                    C3D_FrameSync();
+                }
+            } else {
                 C3D_FrameSync();
-            C3D_FrameSync();
+            }
             uint32_t gpuTick = bGetTicker();
             hangwatch_gpu_race(g_track.attached);
             capture_race(g_track.attached);
@@ -10169,6 +10212,10 @@ int main(int argc, char** argv)
             hudSyncPictures(&ui);
             frameprof_begin_draw(syncTick, gpuTick, drawTick);
             lastSync = C3D_FrameCounter(0);
+            g_swapSeen[0] = C3D_FrameCounter(0);
+            g_swapSeen[1] = C3D_FrameCounter(1);
+            g_swapTick    = bGetTicker();
+            g_swapGpuMs   = C3D_GetDrawingTime();
             WaitBufferSwapTime = (int32_t)bGetFixTickerDifference(gpuTick,
                                                                   drawTick);
             VifTime = (int32_t)bGetFixTickerDifference(
@@ -10303,6 +10350,7 @@ int main(int argc, char** argv)
             hangwatch_gpu_stage("the bottom screen");
             FRAMEPROF_STAMP(FRAMEPROF_BOTTOM);
             hangwatch_gpu_sends_end();
+            if (g_track.attached) raceSwapWait();
             C3D_FrameEnd(0);
             hangwatch_gpu_frame_end();
             CoreSampleStage = CS_STAGE_OTHER;

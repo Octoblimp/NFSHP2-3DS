@@ -142,7 +142,8 @@ AccessControlInfo:
   # - ptm:sysm for osSetSpeedupEnable, and for APT to set the speed again each
   #   time the app wakes. The boot log's `clock:` line says what it gave;
   # - nwm::UDS for the local wireless (wireless.c). It takes ndm:u's exclusive
-  #   state too.
+  #   state too;
+  # - y2r:u, the YUV converter, for the movies (avimovie.c).
   ServiceAccessControl:
    - cfg:u
    - gsp::Gpu
@@ -154,6 +155,7 @@ AccessControlInfo:
    - ptm:sysm
    - dsp::DSP
    - nwm::UDS
+   - y2r:u
 
 SystemControlInfo:
   SaveDataSize: 0KB
@@ -173,3 +175,5 @@ SystemControlInfo:
     pdn: 0x0004013000002102
     ptm: 0x0004013000002202
     nwm: 0x0004013000002d02
+    # y2r:u is in the camera's module.
+    cam: 0x0004013000001602

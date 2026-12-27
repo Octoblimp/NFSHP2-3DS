@@ -759,6 +759,11 @@ void texpack_gpu_idle(void)
     gxCmdQueueWait(c3d_gx_queue(), -1);
 }
 
+bool texpack_gpu_done(void)
+{
+    return gxCmdQueueWait(c3d_gx_queue(), 0);
+}
+
 void* texpack_copy_to_vram(const C3D_Tex* tex)
 {
     u32   total = C3D_TexCalcTotalSize(tex->size, tex->maxLevel);

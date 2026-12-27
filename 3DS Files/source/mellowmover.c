@@ -965,7 +965,7 @@ float mellowmover_move(MellowMover *mm, float dt)
     float step;
     int32_t n, i;
 
-    (void)bGetTicker();
+    (void)bGetStatTicker();
     mellowmover_calibrate(mm);
 
     d  = mm->Mover.Driver;
@@ -994,10 +994,10 @@ float mellowmover_move(MellowMover *mm, float dt)
         uint32_t t;
 
         gUglyTimestepHack = step;
-        t = bGetTicker();
+        t = bGetStatTicker();
         physicssystem_integrate_euler(&mm->Vehicle, step);
         eOrthonormalizeMatrix(&mm->pBody->State.R, &mm->pBody->State.R);
-        (void)bGetTickerDifference(t, bGetTicker());
+        (void)bGetTickerDifference(t, bGetStatTicker());
         if (RigidBodyDebugInfo)
             rigidbody_print_current_state(mm->pBody);
     }

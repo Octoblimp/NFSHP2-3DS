@@ -519,6 +519,13 @@ void uirender_override_texture(UIRenderer* r, uint32_t hash, C3D_Tex* tex,
     r->textures[idx].overrideW    = w;
     r->textures[idx].overrideH    = h;
     r->textures[idx].overrideFill = tex && fill;
+    r->textures[idx].overrideFlip = false;
+}
+
+void uirender_flip_override(UIRenderer* r, uint32_t hash, bool flip)
+{
+    int idx = find_texture(r, hash);
+    if (idx >= 0) r->textures[idx].overrideFlip = flip;
 }
 
 void uirender_swap_textures(UIRenderer* r, uint32_t a, uint32_t b)
@@ -773,9 +780,13 @@ static void draw_bitmap_clipped(UIRenderer* r, const BUIObject* o,
     // The UV rect is in image pixels, but the allocation is padded up to a
     // power of two (texpack_upload), so it is the padded size that turns
     // pixels into UVs.
+    // Upside down in its texture, the part from v0 to v1 is as far from the
+    // bottom, and citro2d turns a quad of negative height over.
+    bool flip = t->override && t->overrideFlip;
+
     Tex3DS_SubTexture st;
     subtex_from_pixels(&st, (float)tex->width, (float)tex->height,
-                       u0 * (float)tw, v0 * (float)th,
+                       u0 * (float)tw, (flip ? 1.0f - v1 : v0) * (float)th,
                        (u1 - u0) * (float)tw, (v1 - v0) * (float)th);
 
     // UV scrolling. The original divides its four corners by the power-of-two
@@ -820,6 +831,7 @@ static void draw_bitmap_clipped(UIRenderer* r, const BUIObject* o,
         p.pos.y += p.center.y;
         p.angle = (float)o->rotation * 3.14159265f / 180.0f;
     }
+    if (flip) p.pos.h = -p.pos.h;
     draw_image(img, &p, &tint, true);
 }
 

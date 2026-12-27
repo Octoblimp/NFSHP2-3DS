@@ -34,6 +34,15 @@ void bInitTicker(void);
 // 0x00238d10. The current tick.
 uint32_t bGetTicker(void);
 
+// The ticker for a time that nothing in the game reads: the PS2's own timing
+// of its physics and its particles. The console is spared the clock; the
+// checkers on the PC still see each read.
+#ifdef __3DS__
+#define bGetStatTicker() 0u
+#else
+#define bGetStatTicker() bGetTicker()
+#endif
+
 // 0x00238d20. Milliseconds from `from` to `to`:
 //
 //   d = to - from, as an unsigned 32-bit difference, so it survives a wrap

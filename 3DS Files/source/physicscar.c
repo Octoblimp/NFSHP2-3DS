@@ -543,7 +543,7 @@ void physicscar_resolve_forces(PhysicsCar *pc)
     float downforce;
     int32_t i;
 
-    t0 = bGetTicker();
+    t0 = bGetStatTicker();
     PhysicsCarResolveCounter++;
     e = vt_slot(pc->pBody->_vtable, PHYSICSCOMPONENT_VT_RESOLVE_FORCES);
     ((PhysicsVoidFn)e->fn)(vt_this(pc->pBody, e));
@@ -556,14 +556,14 @@ void physicscar_resolve_forces(PhysicsCar *pc)
     for (i = 0; i < 4; i++)
         suspension_resolve_forces(pc->pSuspension[i], downforce);
 
-    (void)bGetTicker();
+    (void)bGetStatTicker();
     physicscar_iterate_forces(pc);
-    IterateTime = bGetTickerDifference(t0, bGetTicker());
+    IterateTime = bGetTickerDifference(t0, bGetStatTicker());
 
     for (i = 0; i < 4; i++)
         suspension_resolve_more_forces(pc->pSuspension[i]);
     physicscar_jump_stabilizer(pc);
-    ResolveTime = bGetTickerDifference(t0, bGetTicker());
+    ResolveTime = bGetTickerDifference(t0, bGetStatTicker());
 }
 
 void physicscar_iterate_forces(PhysicsCar *pc)
@@ -980,7 +980,7 @@ float physicscar_move(PhysicsCar *pc, float dt)
     float boost, mph, ym, k, step;
     int32_t i, n;
 
-    t0 = bGetTicker();
+    t0 = bGetStatTicker();
     physicscar_set_boost(pc, pc->pCar->State.BoostFactor);
     physicscar_calibrate(pc);
 
@@ -1158,10 +1158,10 @@ float physicscar_move(PhysicsCar *pc, float dt)
         }
 
         gUglyTimestepHack = step;
-        t = bGetTicker();
+        t = bGetStatTicker();
         physicssystem_integrate_euler(&pc->Vehicle, step);
         eOrthonormalizeMatrix(&pc->pBody->State.R, &pc->pBody->State.R);
-        (void)bGetTickerDifference(t, bGetTicker());
+        (void)bGetTickerDifference(t, bGetStatTicker());
         if (RigidBodyDebugInfo)
             rigidbody_print_current_state(pc->pBody);
         if (DriveTrainDebugInfo)
@@ -1190,7 +1190,7 @@ float physicscar_move(PhysicsCar *pc, float dt)
         for (i = 0; i < 4; i++)
             wheel_maybe_make_skids(pc->pWheel[i], pc->pCar, dt);
 
-    (void)bGetTickerDifference(t0, bGetTicker());
+    (void)bGetTickerDifference(t0, bGetStatTicker());
     return dt;
 }
 
