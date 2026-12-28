@@ -236,6 +236,20 @@ void afx_update_textures(void)
     }
 }
 
+void afx_forget_textures(const TextureInfo *table, int32_t num)
+{
+    uintptr_t lo = (uintptr_t)table;
+    uintptr_t hi = lo + (uintptr_t)(num > 0 ? num : 0) * sizeof *table;
+    bNode *n;
+
+    for (n = EmitterDataList.next; n != &EmitterDataList; n = n->next) {
+        AcidEmitterData *d = (AcidEmitterData *)n;
+
+        if ((uintptr_t)d->Texture >= lo && (uintptr_t)d->Texture < hi)
+            d->Texture = NULL;
+    }
+}
+
 void afx_add_emitter_data(AcidEmitterData *d)
 {
     add_tail(&EmitterDataList, &d->Node);

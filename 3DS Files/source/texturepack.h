@@ -235,6 +235,9 @@ extern int32_t texturepack_breaks;
 // The seams.
 extern TextureInfo *(*gERenderTargetTextureInfoFn)(uint32_t name_hash);
 extern void (*gServiceQueuedFilesFn)(void);
+// Called with a pack's records as the pack goes, for whoever keeps pointers
+// to them past the pack's life. The port's own.
+extern void (*gTexturePackGoneFn)(const TextureInfo *table, int32_t num);
 
 // LoaderTexturePack(bChunk *), 0x00100830 (retail 0x00100820), and
 // UnloaderTexturePack, 0x001009e0 (retail 0x001009d0). Each takes a

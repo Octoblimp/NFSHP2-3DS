@@ -8788,6 +8788,7 @@ int main(int argc, char** argv)
     // game's flow state for the frontend's.
     afx_init();
     gAfxUpdateTexturesFn        = afx_update_textures;
+    gTexturePackGoneFn          = afx_forget_textures;
     gAfxGetEmittersFn           = afx_get_emitters;
     gAcidEmitterDeleteFn        = acidEmitterDelete;
     gKillAllActiveEffectsFn     = killAllWorldEffects;

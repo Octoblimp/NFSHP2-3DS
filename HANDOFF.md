@@ -29622,5 +29622,12 @@ you see. Only fix anything you notice that's an actual problem."
   mirror's cut is retail's own Rear View Mirror setting. Not wanted: a
   slower mirror or map, simpler rival cars.
 - **Next**: a console test of both CIAs with `DebugLog 1`, watching for
-  tearing and at the menus' movies. Committed as
-  version 1.0.8, no GitHub release yet.
+  tearing and at the menus' movies.
+- **Crash fixed** (both editions, every release before): GLOBALB's effects
+  stay loaded and kept pointers to their textures in FRONTB or INGAMEB after
+  those were unloaded; `afxUpdateTextures` read the freed record's name and
+  could take it for good, and the first puff of smoke in a later race then
+  read whatever had the memory. `afx_forget_textures` clears them as a pack
+  goes (`tools/afxtextures_check.py`). Found from an Old 3DS XL's Luma dump,
+  whose code is 1.0.7's. v1.0.8 was taken down 2026-12-28 for this and
+  released again with it.

@@ -28,6 +28,7 @@ int32_t texturepack_breaks;
 
 TextureInfo *(*gERenderTargetTextureInfoFn)(uint32_t name_hash);
 void (*gServiceQueuedFilesFn)(void);
+void (*gTexturePackGoneFn)(const TextureInfo *table, int32_t num);
 
 static uint8_t *next_chunk(uint8_t *c)
 {
@@ -213,6 +214,8 @@ void texturepack_destruct(TexturePack *p, int32_t flags)
     while (p->CurrentLoadingTextureData != NULL
            && gServiceQueuedFilesFn != NULL)
         gServiceQueuedFilesFn();
+    if (gTexturePackGoneFn != NULL)
+        gTexturePackGoneFn(p->pTextureInfo, p->NumTextures);
     if (p->pTextureInfoNeedsToBeFreed) {
         bFree(p->pTextureInfo);
         p->pTextureInfo = NULL;

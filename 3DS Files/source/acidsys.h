@@ -45,6 +45,8 @@
 #include "bslotpool.h"
 #include "bvector.h"
 
+struct TextureInfo;
+
 // AcidCycleStateNames (the demo's 0x002e7710): "OFF", "ON", "DISABLED",
 // "LIBRARY".
 enum {
@@ -250,6 +252,13 @@ void afx_track_unloader(void);
 // Texture is NULL, or a texture of another name, looks its texture up
 // again, GetTextureInfo(TextureNameHash, 0, 0), which may be NULL.
 void afx_update_textures(void);
+
+// Clears each data's Texture that is one of `table`'s `num` records, as
+// their pack is unloaded. The global datas outlive the packs their textures
+// are in, and afxUpdateTextures reads a Texture to see whether it is still
+// the right one: freed memory can hold the right name until it is used
+// again. The port's own.
+void afx_forget_textures(const struct TextureInfo *table, int32_t num);
 
 // afxAddEmitterData (0x001270e8): onto EmitterDataList's tail.
 // afxRemoveEmitterData (0x00127108): off it. Its own links are left.

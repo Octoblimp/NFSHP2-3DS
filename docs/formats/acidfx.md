@@ -130,6 +130,12 @@ whose Texture is NULL, or whose texture's NameHash (+32) is not its
 TextureNameHash, looks it up again: `GetTextureInfo(TextureNameHash, 0,
 0)` (0x001abf48), which may give NULL.
 
+GLOBALB's datas outlive the packs their textures are in (FRONTB and
+INGAMEB), so that test reads freed memory, which can still hold the right
+name. The port clears each Texture as its pack is unloaded
+(`afx_forget_textures`), and `tools/afxtextures_check.py` counts what is
+left pointing at a pack that is gone.
+
 ## The lookups
 
 **afxGetEmitterData** (0x00127120) gives the first data after `after`
