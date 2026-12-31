@@ -56,6 +56,8 @@ static float min_s(float fs, float ft)
     return ft < fs ? ft : fs;
 }
 
+WorldSeats TheWorldSeats;
+
 // `vsub.xyzw ; vmul.xyz ; vaddy.x ; vaddz.x`, then `sqrt.s`.
 static float distance3(const bVector3 *p, const bVector3 *q)
 {
@@ -70,11 +72,15 @@ float world_get_distance_to_closest_player(const World *w, const bVector3 *p)
 {
     float d0 = distance3(p, &w->PlayerPositions[0]);
     float d1 = distance3(p, &w->PlayerPositions[1]);
+    int32_t i;
 
-    return min_s(d0, d1);
+    d0 = min_s(d0, d1);
+    for (i = 0; i < TheWorldSeats.Num; i++)
+        d0 = min_s(d0, distance3(p, &TheWorldSeats.Positions[i]));
+    return d0;
 }
 
-// The distance to the nearer of the two players, height left out.
+// The distance to the nearest player, height left out.
 float world_get_distance_to_closest_player_2d(const World *w,
                                               const bVector2 *p)
 {
@@ -86,6 +92,14 @@ float world_get_distance_to_closest_player_2d(const World *w,
     float dx1 = x - w->PlayerPositions[1].x;
     float dy1 = y - w->PlayerPositions[1].y;
     float d1 = sqrtf(dx1 * dx1 + dy1 * dy1);
+    int32_t i;
 
-    return min_s(d0, d1);
+    d0 = min_s(d0, d1);
+    for (i = 0; i < TheWorldSeats.Num; i++) {
+        float dx = x - TheWorldSeats.Positions[i].x;
+        float dy = y - TheWorldSeats.Positions[i].y;
+
+        d0 = min_s(d0, sqrtf(dx * dx + dy * dy));
+    }
+    return d0;
 }

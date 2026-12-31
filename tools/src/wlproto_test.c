@@ -96,7 +96,7 @@ static uint16_t crc16(const uint8_t *p, size_t n, uint16_t c)
 
 static void fix_crc(uint8_t *buf, size_t n)
 {
-    uint16_t c = crc16(buf + WL_HEADER, n - WL_HEADER,
+    uint16_t c = crc16(buf + 7, n - 7,
                        crc16(buf, 5, 0xffffu));
 
     buf[5] = (uint8_t)c;
@@ -613,6 +613,8 @@ static void run(int sc, const Scenario *s)
 
         g_now = t;
         g_clean = !traffic;
+        for (k = 0; k < 2; k++)
+            wl_link_clock(&g_side[k].link, g_now);
         if (traffic && s->garbage && chance(s->garbage / 4 + 1))
             noise();
         deliver_due();
@@ -663,6 +665,17 @@ static void run(int sc, const Scenario *s)
             && d->link.resends)
             fault("resends on a clean channel", sc, g_now,
                   (long)d->link.resends, 0);
+        // The trip there and back, known on every link: a clean channel's between a
+        // tick each way (the drain's) and its own two hops.
+        {
+            int32_t trip = wl_link_rtt(&d->link);
+
+            if (trip < 0 || (clean_channel(s)
+                             && (trip < 2 * (int32_t)s->tick
+                                 || trip > 2 * (int32_t)hop_ms(s))))
+                fault("the trip there and back off", sc, g_now, (long)trip,
+                      2 * (long)hop_ms(s));
+        }
         // A lossy channel's mean wait: a round trip and a resend for each
         // loss, with room for the losses' runs and the messages held
         // behind a lost one.
@@ -743,6 +756,69 @@ static void run(int sc, const Scenario *s)
 // One scenario a line: drop dup garbage delayMin delayMax cutFrom cutTo
 // tick length relPerTick unrelPerTick maxLen stallFrom stallTo seed
 // senders, the times from the start (1000 is added).
+// The trip there and back, packet by packet: a's clock back from b with what
+// b held it for, the shortest of the last few seconds.
+static uint8_t g_wire[WL_PACKET_MAX];
+static size_t  g_wireLen;
+
+static void keep(void *ctx, const uint8_t *buf, size_t n)
+{
+    (void)ctx;
+    memcpy(g_wire, buf, n);
+    g_wireLen = n;
+}
+
+// a sends at `now`, b answers after `there` and `held`, and a has it after
+// `back`; the trip a then says.
+static int32_t there_and_back(WlLink *a, WlLink *b, uint32_t now,
+                              uint32_t there, uint32_t held, uint32_t back)
+{
+    uint8_t x = 1;
+
+    wl_link_clock(a, now);
+    wl_link_send(a, 1, &x, 1, 0);
+    wl_link_tick(a, now);
+    // b's clock is its own.
+    wl_link_clock(b, 70000 + now + there);
+    wl_link_packet_in(b, g_wire, g_wireLen);
+    wl_link_send(b, 1, &x, 1, 0);
+    wl_link_tick(b, 70000 + now + there + held);
+    wl_link_clock(a, now + there + held + back);
+    wl_link_packet_in(a, g_wire, g_wireLen);
+    return wl_link_rtt(a);
+}
+
+static void trips(void)
+{
+    static WlLink a, b;
+    static const struct { uint32_t at, there, held, back; int32_t want; }
+    k[] = {
+        { 1000, 30, 254, 30, 60 },   // held as long as can be said
+        { 1500, 50, 0, 60, 60 },          // a longer one is not the shortest
+        { 2000, 20, 10, 25, 45 },
+        { 2500, 90, 0, 90, 45 },
+        { 5500, 70, 5, 70, 45 },          // the next window, the last's kept
+        { 9900, 80, 5, 80, 140 },         // the one after, only the last's
+        { 14500, 80, 5, 90, 160 },
+    };
+    size_t i;
+
+    wl_link_init(&a, keep, NULL, 0);
+    wl_link_init(&b, keep, NULL, 70000);
+    if (wl_link_rtt(&a) != -1) 
+        fault("a trip known before any", -1, 0, 0, 0);
+    // Held longer than can be said: no trip.
+    if (there_and_back(&a, &b, 100, 20, 300, 20) != -1)
+        fault("a trip from a clock held too long", -1, 0, 0, 0);
+    for (i = 0; i < sizeof k / sizeof k[0]; i++) {
+        int32_t got = there_and_back(&a, &b, k[i].at, k[i].there, k[i].held,
+                                     k[i].back);
+
+        if (got != k[i].want)
+            fault("not the shortest trip", -1, k[i].at, got, k[i].want);
+    }
+}
+
 int main(int argc, char **argv)
 {
     static char line[512];
@@ -758,6 +834,7 @@ int main(int argc, char **argv)
         perror(argv[1]);
         return 2;
     }
+    trips();
     while (fgets(line, sizeof line, fp) != NULL) {
         Scenario s;
         unsigned v[16];

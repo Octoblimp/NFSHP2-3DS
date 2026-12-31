@@ -63,12 +63,15 @@
 
 // What fredend.c reads that the linked files do not define.
 FrontendDatabase Fred;
+FrontendPlayerInfo FredSeats[RACE_MAX_PLAYERS - 2];
 RaceParameters TheRaceParameters;
+RaceSeats TheRaceSeats;
 Race *pCurrentRace;
 tCopManager *pCopManager;
 int32_t PlayerNumPlayers;
-struct Player *PlayerPlayersByNumber[2];
-struct Player *PlayerPlayersByIndex[2];
+int32_t PlayerNetLocal = -1;
+struct Player *PlayerPlayersByNumber[PLAYER_MAX];
+struct Player *PlayerPlayersByIndex[PLAYER_MAX];
 void (*gRaceEventKeepStateFn)(void);
 
 static FrontendDatabase fed2;

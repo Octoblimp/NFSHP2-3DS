@@ -43,6 +43,11 @@ void *bMalloc(int size, const char *name, int flags, int pool)
         p = gBMemTopAllocFn((size_t)size, align > 8 ? align : 8);
     if (p == NULL)
         p = align > 8 ? memalign(align, (size_t)size) : malloc((size_t)size);
+    // Any block goes there when malloc's has no room for it in one piece: a
+    // next race's track, with what the last race left lying between. bFree
+    // tells the two apart by where the block is.
+    if (p == NULL && (pool & 8) == 0 && gBMemTopAllocFn != NULL)
+        p = gBMemTopAllocFn((size_t)size, align > 8 ? align : 8);
     if (p == NULL) {
         fprintf(stderr, "bMalloc: %d bytes for %s\n", size, name);
         if (gBMemFailFn != NULL)

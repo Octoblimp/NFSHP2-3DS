@@ -123,7 +123,11 @@ void player_start_score_animation(struct Player *p, const bVector2 *pos,
         }
     }
     a = slot_animator(p, SLOT_SCORE);
-    if (a->bActive)
+    // A wireless race's points count at once: only its own player's text runs
+    // on a console, and a total that waited for it would differ on the others.
+    if (PlayerNetLocal >= 0)
+        player_add_to_total_score(p, p->strEventScore);
+    else if (a->bActive)
         player_add_to_total_score(p, p->strPrevScore);
     hudanim_start_scored(a, (struct FlailerTextChunk *)(void *)
                             p->pFlailerEventScore,

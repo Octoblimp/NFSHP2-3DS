@@ -2230,8 +2230,10 @@ MUTATIONS = [
       "    c->Base._vtable = BASECAMERACOORDINATOR_VTABLE;\n    if (RaceParametersBeACop)"),
     M("pri-cop", "    if (RaceParametersBeACop) {", "    if (!RaceParametersBeACop) {"),
     M("pri-cop-pos", "    if (RaceParametersBeACop) {", "    if (RaceParametersBeACop > 0) {"),
-    M("pri-cop-2p", "        if (PlayerNumPlayers == 2) {\n            cars[0]",
-      "        if (PlayerNumPlayers >= 2) {\n            cars[0]"),
+    M("pri-cop-2p", "        if (players_are_two()) {\n"
+      "            cars[0]",
+      "        if (PlayerNumPlayers >= 2) {\n"
+      "            cars[0]"),
     M("pri-cop-c0", "            cars[0] = PlayerPlayersByNumber[0]->MyCar;\n            cars[1]",
       "            cars[0] = PlayerPlayersByIndex[0]->MyCar;\n            cars[1]"),
     M("pri-cop-c1", "            cars[1] = PlayerPlayersByNumber[1]->MyCar;\n            n = 2;",
@@ -2243,7 +2245,8 @@ MUTATIONS = [
     M("pri-cop-mod", "                                     i % pCurrentRace->NumRacingCars)->pCar;",
       "                                     (i + 1) % pCurrentRace->NumRacingCars)->pCar;"),
     M("pri-cop-n4", "            n = 4;\n        }\n    } else if", "            n = 3;\n        }\n    } else if"),
-    M("pri-2p", "    } else if (PlayerNumPlayers == 2) {", "    } else if (PlayerNumPlayers >= 2) {"),
+    M("pri-2p", "    } else if (players_are_two()) {",
+      "    } else if (PlayerNumPlayers >= 2) {"),
     M("pri-2p-c0", "        cars[0] = racing_car(pCurrentRace, 0)->pCar;\n        cars[1] = PlayerPlayersByNumber[0]->MyCar;",
       "        cars[0] = PlayerPlayersByNumber[1]->MyCar;\n        cars[1] = PlayerPlayersByNumber[0]->MyCar;"),
     M("pri-2p-c1", "        cars[1] = PlayerPlayersByNumber[0]->MyCar;\n        cars[2]",
@@ -2253,15 +2256,24 @@ MUTATIONS = [
     M("pri-2p-c3", "        cars[3] = PlayerPlayersByNumber[0]->MyCar;", "        cars[3] = PlayerPlayersByNumber[1]->MyCar;"),
     M("pri-2p-n", "        cars[3] = PlayerPlayersByNumber[0]->MyCar;\n        n = 4;",
       "        cars[3] = PlayerPlayersByNumber[0]->MyCar;\n        n = 3;"),
-    M("pri-1p-c0", "        cars[0] = racing_car(pCurrentRace, 0)->pCar;\n        cars[1] = PlayerPlayersByIndex[0]->MyCar;",
-      "        cars[0] = PlayerPlayersByIndex[0]->MyCar;\n        cars[1] = PlayerPlayersByIndex[0]->MyCar;"),
-    M("pri-1p-c1", "        cars[1] = PlayerPlayersByIndex[0]->MyCar;\n        cars[2]",
-      "        cars[1] = PlayerPlayersByNumber[0]->MyCar;\n        cars[2]"),
-    M("pri-1p-c2", "        cars[2] = PlayerPlayersByIndex[0]->MyCar;\n        cars[3]",
-      "        cars[2] = PlayerPlayersByIndex[1]->MyCar;\n        cars[3]"),
-    M("pri-1p-c3", "        cars[3] = PlayerPlayersByIndex[0]->MyCar;", "        cars[3] = PlayerPlayersByIndex[1]->MyCar;"),
-    M("pri-1p-n", "        cars[3] = PlayerPlayersByIndex[0]->MyCar;\n        n = 4;",
-      "        cars[3] = PlayerPlayersByIndex[0]->MyCar;\n        n = 2;"),
+    M("pri-1p-c0", "        cars[0] = racing_car(pCurrentRace, 0)->pCar;\n"
+      "        cars[1] = player_shown(0)->MyCar;",
+      "        cars[0] = PlayerPlayersByIndex[0]->MyCar;\n"
+      "        cars[1] = player_shown(0)->MyCar;"),
+    M("pri-1p-c1", "        cars[1] = player_shown(0)->MyCar;\n"
+      "        cars[2]",
+      "        cars[1] = PlayerPlayersByNumber[0]->MyCar;\n"
+      "        cars[2]"),
+    M("pri-1p-c2", "        cars[2] = player_shown(0)->MyCar;\n"
+      "        cars[3]",
+      "        cars[2] = PlayerPlayersByIndex[1]->MyCar;\n"
+      "        cars[3]"),
+    M("pri-1p-c3", "        cars[3] = player_shown(0)->MyCar;",
+      "        cars[3] = PlayerPlayersByIndex[1]->MyCar;"),
+    M("pri-1p-n", "        cars[3] = player_shown(0)->MyCar;\n"
+      "        n = 4;",
+      "        cars[3] = player_shown(0)->MyCar;\n"
+      "        n = 2;"),
     M("pri-ncars", "    c->PreRaceNumCarsToCycle = n;", "    c->PreRaceNumCarsToCycle = 4;"),
     M("pri-ncams", "    c->PreRaceNumCamerasToCycle = n;", "    c->PreRaceNumCamerasToCycle = 0;"),
 

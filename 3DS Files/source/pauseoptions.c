@@ -116,22 +116,24 @@ static void set_on_off(uint32_t screen, uint32_t object, int on)
 }
 
 // The player on `port` and the title over the page: PLAYER 1 for player
-// 0, PLAYER 2 for player 1. Retail leaves the player NULL for a port
+// 0, PLAYER 2 for player 1, any other's name. Retail leaves the player NULL for a port
 // neither is on, which no pause comes from; the port takes the player it
 // shows.
 static struct Player* player_on_port(uint32_t screen, int32_t port)
 {
-    struct Player* p0 = PlayerPlayersByNumber[0];
-    struct Player* p1 = PlayerPlayersByNumber[1];
-    struct Player* p;
+    struct Player* p = NULL;
+    int32_t        i;
 
-    if (p0 != NULL && p0->JoyPort == port)
-        p = p0;
-    else if (p1 != NULL && p1->JoyPort == port)
-        p = p1;
-    else
+    for (i = 0; i < PLAYER_MAX && p == NULL; i++)
+        if (PlayerPlayersByNumber[i] != NULL
+            && PlayerPlayersByNumber[i]->JoyPort == port)
+            p = PlayerPlayersByNumber[i];
+    if (p == NULL)
         p = player_shown(0);
-    if (p != NULL)
+    if (p != NULL && p->PlayerNumber > 1)
+        flailer_printf(screen, OBJ_PLAYER_TITLE, "%s",
+                       p->PlayerSettings.PlayerName);
+    else if (p != NULL)
         flailer_set_language_id(screen, OBJ_PLAYER_TITLE,
                                 p->PlayerNumber == 1 ? LANG_PLAYER_2
                                                      : LANG_PLAYER_1);

@@ -59,7 +59,7 @@
 RaceParameters TheRaceParameters;
 TrackInfo *CurrentTrackInfo;
 int32_t PlayerNumPlayers;
-struct Player *PlayerPlayersByIndex[2];
+struct Player *PlayerPlayersByIndex[PLAYER_MAX];
 int32_t SoundEnabled;
 int32_t WorldTimer;
 int32_t WorldLoopCounter;   // realtime.c's too; ReplaySnapshot_Init reads it

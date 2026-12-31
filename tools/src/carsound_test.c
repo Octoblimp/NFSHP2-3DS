@@ -35,6 +35,7 @@
 int32_t           SoundEnabled = 1;
 RaceParameters    TheRaceParameters;
 World            *pCurrentWorld;
+int32_t PlayerNetLocal = -1;
 float             WorldTimeElapsed;
 uint16_t          CarSoundMultiPlayerAzimuth;
 CollisionBodyNode CollisionBodyList;

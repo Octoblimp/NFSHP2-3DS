@@ -5,10 +5,12 @@
 #include <stddef.h>
 
 #include "cammover.h"
+#include "car.h"
+#include "race.h"
 
 int32_t        PlayerNumPlayers;          // gp-20920
-struct Player *PlayerPlayersByNumber[2];  // gp-20936
-struct Player *PlayerPlayersByIndex[2];   // gp-20928
+struct Player *PlayerPlayersByNumber[PLAYER_MAX];  // gp-20936
+struct Player *PlayerPlayersByIndex[PLAYER_MAX];   // gp-20928
 int32_t        PlayerNetLocal = -1;
 
 // The mover is read again after GetCameraInfo, as the image does.

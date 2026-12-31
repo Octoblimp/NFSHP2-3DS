@@ -7,6 +7,7 @@
 
 #include "eefpu.h"
 #include "esolid.h"
+#include "player.h"
 #include "race.h"
 #include "racecoord.h"
 #include "replayscreen.h"
@@ -30,6 +31,9 @@ eView *radialblur_player_view(int32_t player)
             return NULL;
         return eGetView(EVIEW_ID_PLAYER1);
     }
+    // A wireless race's console shows its own player alone, in view 1.
+    if (PlayerNetLocal >= 0)
+        return player == PlayerNetLocal ? eGetView(EVIEW_ID_PLAYER1) : NULL;
     return eGetView(player + 1);
 }
 
@@ -91,6 +95,8 @@ int32_t radialblur_on_off(int32_t on, int32_t player)
 // cvt.w.s of each times 255, stored as a byte.
 void radialblur_alpha(int32_t player, float from, float to)
 {
+    if (PlayerNetLocal >= 0)
+        player = player == PlayerNetLocal ? 0 : -1;
     if ((uint32_t)player >= 2u)
         return;
     RadialBlurFromAlpha[player] = (uint8_t)ee_trunc_w(ee_mul(from, 255.0f));

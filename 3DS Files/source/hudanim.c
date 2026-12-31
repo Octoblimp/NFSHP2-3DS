@@ -348,7 +348,8 @@ void player_clear_hud_animations(struct Player *p)
         if (p->pHudAnimations[i] == NULL)
             continue;
         if (i == 10 && p->pHudAnimations[10]->bActive) {
-            player_add_to_total_score(p, p->strPrevScore);
+            if (PlayerNetLocal < 0)
+                player_add_to_total_score(p, p->strPrevScore);
             p->pHudAnimations[10]->bActive = 0;
         }
         hudanim_finish(p->pHudAnimations[i]);
@@ -544,7 +545,8 @@ void player_hud_do_animations(struct Player *p)
             hudanim_do(p->pHudAnimations[i]);
     now.PackedTime = (uint32_t)WorldTimer;
     if (running(p->pHudAnimations[10])
-        && hudanim_do_scored(p->pHudAnimations[10], &now, p->strEventScore))
+        && hudanim_do_scored(p->pHudAnimations[10], &now, p->strEventScore)
+        && PlayerNetLocal < 0)
         player_add_to_total_score(p, p->strEventScore);
     if (running(p->pHudAnimations[11]))
         hudanim_do_scored(p->pHudAnimations[11], &now, p->strEventTitle);

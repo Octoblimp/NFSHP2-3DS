@@ -61,7 +61,7 @@ HARNESS = "tools/src/racecoord_test.c"
 RCC = "3DS Files/source/racecoord.c"
 RCH = "3DS Files/source/racecoord.h"
 RCE = "3DS Files/source/race.c"
-SOURCES = [HARNESS, RCC, RCE]
+SOURCES = [HARNESS, RCC, RCE, "3DS Files/source/playersplit.c"]
 
 HARNESS_TIMEOUT = 120
 
@@ -1586,7 +1586,8 @@ MUTATIONS = [
       "    if (pCurrentWorld == NULL || pCurrentRace == NULL)\n",
       "    if (pCurrentWorld == NULL)\n"),
     M("modes: two cars from three", RCC,
-      "    if (RaceParametersNumPlayerCars == 2) {",
+      "    if (RaceParametersNumPlayerCars == 2 && "
+      "players_are_two()) {",
       "    if (RaceParametersNumPlayerCars >= 2) {"),
     M("modes: swapped on a tie", RCC,
       "        if (posB < posA) {", "        if (posB <= posA) {"),
@@ -1612,11 +1613,23 @@ MUTATIONS = [
       "                c->State.DriverMode = leader;\n            else\n"
       "                c->State.DriverMode = trailer;"),
     M("modes: two-car loop from the table's start", RCC,
-      "            Car *c = w->CarTable[w->AICarPos + i];",
-      "            Car *c = w->CarTable[i];"),
+      "            Car *c = w->CarTable[w->AICarPos + i];\n"
+      "\n"
+      "            if (half",
+      "            Car *c = w->CarTable[i];\n"
+      "\n"
+      "            if (half"),
     M("modes: two-car loop one short", RCC,
-      "        for (i = 0; i < w->CopCarPos - w->AICarPos; i++) {",
-      "        for (i = 0; i < w->CopCarPos - w->AICarPos - 1; i++) {"),
+      "        for (i = 0; i < w->CopCarPos - w->AICarPos; i++) "
+      "{\n"
+      "            Car *c = w->CarTable[w->AICarPos + i];\n"
+      "\n"
+      "            if (half",
+      "        for (i = 0; i < w->CopCarPos - w->AICarPos - 1; "
+      "i++) {\n"
+      "            Car *c = w->CarTable[w->AICarPos + i];\n"
+      "\n"
+      "            if (half"),
     M("modes: one-car loop to the traffic", RCC,
       "        for (i = 0; i < w->CopCarPos - w->AICarPos; i++)\n            w->CarTable",
       "        for (i = 0; i < w->TrafficCarPos - w->AICarPos; i++)\n            w->CarTable"),

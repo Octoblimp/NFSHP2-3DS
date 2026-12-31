@@ -470,7 +470,16 @@ float world_get_dat_to_closest_player(const World *w, float dat)
     float d1 = trackpath_compare_distances(&TheTrackPathManager,
                                            w->PlayerDATs[1], dat);
 
-    return fabsf(d0) < fabsf(d1) ? d0 : d1;
+    int32_t i;
+
+    d0 = fabsf(d0) < fabsf(d1) ? d0 : d1;
+    for (i = 0; i < TheWorldSeats.Num; i++) {
+        d1 = trackpath_compare_distances(&TheTrackPathManager,
+                                         TheWorldSeats.DATs[i], dat);
+        if (fabsf(d1) < fabsf(d0))
+            d0 = d1;
+    }
+    return d0;
 }
 
 // ------------------------------------------------------------ the car table
@@ -834,6 +843,19 @@ void world_do_timestep(World *w, float dt)
             w->PlayerPositions[i].y = NO_PLAYER;
             w->PlayerPositions[i].z = NO_PLAYER;
             w->PlayerDATs[i] = NO_PLAYER;
+        }
+    }
+    TheWorldSeats.Num = 0;
+    for (i = WORLD_MAX_PLAYERS; i < PLAYER_MAX; i++) {
+        Player *p = PlayerPlayersByNumber[i];
+
+        if (p != NULL) {
+            Car *car = p->MyCar;
+
+            TheWorldSeats.Positions[TheWorldSeats.Num] = car->State.Position;
+            TheWorldSeats.DATs[TheWorldSeats.Num] =
+                car->TheTrackPathCoordinate.DistanceAroundTrack;
+            TheWorldSeats.Num++;
         }
     }
 

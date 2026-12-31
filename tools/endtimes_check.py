@@ -910,7 +910,8 @@ MUTATIONS = [
       "return t.PackedTime != 1 && t.PackedTime"),
     M("is-time-no", "t.PackedTime != HIGH_SCORE_NO_TIME;",
       "t.PackedTime != 0x7ffffffe;"),
-    M("which-n", "int32_t n = PlayerNumPlayers < 2 ? PlayerNumPlayers : 2;",
+    M("which-n", "int32_t n = PlayerNumPlayers < PLAYER_MAX ? "
+      "PlayerNumPlayers : PLAYER_MAX;",
       "int32_t n = 2;"),
     M("which-lap", "if ((lap ? p->BestLapRecordData : p->BestTotalRecordData)",
       "if ((lap ? p->BestTotalRecordData : p->BestLapRecordData)"),
@@ -935,7 +936,8 @@ MUTATIONS = [
       "flailer_set_text_format_option(hash, pos, TEXT_RIGHT_ALIGN);"),
     M("row-default", "const bVector4 *color = &DefaultTextColor;",
       "const bVector4 *color = &PlayerTextColors[1];"),
-    M("color-pl", "if (pl == 0 || pl == 1)", "if (pl == 0)"),
+    M("color-pl", "if ((uint32_t)pl < PLAYER_MAX)",
+      "if (pl == 0)"),
     M("speech-first", "        if (rs->Player == -1) {", "        if (1) {"),
     M("speech-place", "rs->Place = k - 1;", "rs->Place = k;"),
     M("speech-row", "rs->Row = transient_stats_get_driver(ts, pl == 1);",
@@ -1028,10 +1030,16 @@ MUTATIONS = [
       "                             best ? &kLapRecordColor : &DefaultTextColor);\n"),
     M("lt-n", "    n = na > nb ? na : nb;", "    n = na;"),
     M("lt-swap", "        a = b;\n        b = NULL;", "        a = b;"),
-    M("lt-np", "    if (np == 2) {", "    if (np >= 2) {"),
-    M("lt-p1", "        p = PlayerPlayersByIndex[1];\n        if (p == NULL)\n"
-      "            return d;\n    }\n    show_player_name",
-      "        return d;\n    }\n    show_player_name"),
+    M("lt-np", "    if (np == 2 && !many) {",
+      "    if (np >= 2) {"),
+    M("lt-p1", "        p = PlayerPlayersByIndex[1];\n"
+      "        if (p == NULL)\n"
+      "            return d;\n"
+      "    }\n"
+      "    // Other",
+      "        return d;\n"
+      "    }\n"
+      "    // Other"),
     M("lt-p2-null", "        p = PlayerPlayersByIndex[1];\n        if (p == NULL)\n"
       "            return d;\n        show_player_name",
       "        p = PlayerPlayersByIndex[1];\n        if (p == NULL)\n"
@@ -1045,7 +1053,7 @@ MUTATIONS = [
       "        }\n    }", "        }\n    }"),
     M("lt-k", 'flailer_printf(hash, lap, "%d", (int)k);',
       'flailer_printf(hash, lap, "%d", (int)i);'),
-    M("lt-drivers", "    b = transient_stats_get_driver(ts, 1);",
+    M("lt-drivers", "    b = many ? NULL : transient_stats_get_driver(ts, 1);",
       "    b = transient_stats_get_driver(ts, 2);"),
     M("ltd-noise", "if (msg != BMSG_SCREEN_BACK_BUTTON)",
       "if (msg == BMSG_SCREEN_BACK_BUTTON)"),

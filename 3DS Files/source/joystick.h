@@ -15,7 +15,12 @@
 // 12JoystickPort, a plain index. RealDriver's constructor stores -1.
 typedef int32_t JoystickPort;
 
-#define JOYSTICK_PORTS 2
+// Retail's two pad ports, and the port's six more: a wireless race puts
+// each console's pad on the port of its place. Outside one, the ports past
+// the first have no pad. tools/joystick_check.py builds retail's two.
+#ifndef JOYSTICK_PORTS
+#define JOYSTICK_PORTS 8
+#endif
 
 // gp-22440, 0x00323448: one byte per pad port, two in all -- the symbol is
 // 2 bytes, and the 6 after it up to bShakeTest are alignment. The input

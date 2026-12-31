@@ -5,22 +5,29 @@
 // they stay the same race by running the same frames on the same input. From
 // GO on (netrace.h), frame by frame:
 //
-//   - Each console reads its own pad and sends it for the frame
-//     NETSTEP_DELAY ahead: a DualShock's buttons and sticks as joyhid
-//     builds them (bytes 2 to 7; the pressures follow from the buttons)
-//     and the presses the flow's screens take (the pause menu, the
+//   - Each console reads its own pad and sends it for the frame the race's
+//     delay ahead (netstep_delay): a DualShock's buttons and sticks as
+//     joyhid builds them (bytes 2 to 7; the pressures follow from the
+//     buttons) and the presses the flow's screens take (the pause menu, the
 //     results).
 //   - The host puts its own pad and the step it measured, its frame's
 //     time, into the record of that frame once every place racing has
 //     sent its pad for it, and sends the records on to the clients.
 //   - Every console runs frame n on record n alone: its step for the
-//     world's, place 0's pad on port 0 and place 1's on port 1, and every
-//     place's presses for the flow, each on its port. A console waits for
-//     the record it needs, the host for the pads it needs.
+//     world's, and each place's pad and its presses for the flow on that
+//     place's port. A console waits for the record it needs, the host for
+//     the pads it needs.
 //
-// Frames 0 to NETSTEP_DELAY - 1 need no wait: no pad is in for them, and
-// each console makes them as the host would, every pad at rest, each
-// step NETSTEP_Q_FIRST.
+// The delay is the host's choice for the whole race, from the longest trip
+// to a client and back (netstep_delay_for): NETSTEP_DELAY over local
+// wireless, more over the internet. Frames before it need no wait: no pad is
+// in for them, and each console makes them as the host would, every pad at
+// rest, each step NETSTEP_Q_FIRST.
+//
+// With two places left racing, a client has all of a record but the host's
+// half. The host sends its pad and its step at once, before the client's pad
+// is in, and the client makes the record itself, the same as the host's: its
+// own pad never has to go there and back, so the trip that counts is one way.
 //
 // All of it goes unreliably (wlproto.h): each message says what its
 // sender still needs, and repeats everything the other side has not said
@@ -89,7 +96,8 @@
 #include "wireless.h"
 
 #define NETSTEP_MAX        WIRELESS_MAX_CONSOLES
-#define NETSTEP_DELAY      3      // frames from a pad's read to its use
+#define NETSTEP_DELAY      3      // frames from a pad's read to its use, the
+#define NETSTEP_DELAY_MAX  8      // least and the most
 #define NETSTEP_RING       64     // frames kept, a power of two
 #define NETSTEP_PAD_BYTES  6      // a DualShock buffer's bytes 2 to 7
 #define NETSTEP_Q_FIRST    120    // the first frames' step: 1/30 s
@@ -106,7 +114,8 @@
 #endif
 #define NETSTEP_HIST_KEY   64     // records between two whole ones
 #define NETSTEP_BURST      4      // messages a send to one catching up
-#define NETSTEP_BEHIND     6      // records ahead that a client runs undrawn
+#define NETSTEP_BEHIND     3      // records past the delay that a client
+                                  // behind runs undrawn
 #define NETSTEP_NONE       0xffffffffu
 
 // The race's unreliable messages, after netrace's.
@@ -149,6 +158,7 @@ typedef struct NetStep {
     int          on;
     int          host;
     int          place;
+    int          delay;                      // the race's
     int          peer[NETSTEP_MAX];          // by place, as the lobby's
     uint8_t      live;                       // the host's; a client's own
     int          alone;                      // a client without its host
@@ -162,9 +172,12 @@ typedef struct NetStep {
     NetStepPad   pads[NETSTEP_MAX][NETSTEP_RING];
     uint32_t     padFor[NETSTEP_MAX][NETSTEP_RING];
     uint8_t      q[NETSTEP_RING];
+    uint8_t      hostQ[NETSTEP_RING];        // a client's: the host's, with
+                                             // its pad sent ahead
     NetStepFrame recs[NETSTEP_RING];         // recs[i].n: NETSTEP_NONE
     // The host's, by place: the next record the client has yet to get,
-    // and whether one was built since the last send to it.
+    // and whether one was built since the last send to it. A client's own
+    // place: whether a pad was put since its last send.
     uint32_t     need[NETSTEP_MAX];
     int          fresh[NETSTEP_MAX];
     // A client's: the first of its pads the host still needs.
@@ -245,9 +258,19 @@ void netstep_on_differ(NetStepDifferFn fn);
 void netstep_set_hold(uint32_t ms);
 
 // GO: this console's place, the link's peer of each place (-1 for none;
-// past `consoles` not read), and the places racing, this one among them.
+// past `consoles` not read), the places racing, this one among them, and the
+// delay, the same on every console.
 void netstep_start(int place, int consoles, const int peer[NETSTEP_MAX],
-                   uint8_t racing);
+                   uint8_t racing, int delay);
+
+// The delay for a race whose longest trip to a client and back is `tripMs`
+// (negative: not known), `places` racing: the frames the trip takes, one way
+// with two places, and one for the loops at each end; one more past the least,
+// for the internet's trips, which vary.
+int  netstep_delay_for(int32_t tripMs, int places);
+
+// The race's delay.
+int  netstep_delay(void);
 int  netstep_on(void);
 
 // After the last frame this console runs in lockstep, at `now` in ms:
@@ -258,7 +281,7 @@ void netstep_stop(uint32_t now);
 void netstep_drain(uint32_t now);
 int  netstep_ending(void);
 
-// This console's pad for the frame NETSTEP_DELAY past the one to run,
+// This console's pad for the frame the delay past the one to run,
 // and the step it measured (the host's goes into that frame's record).
 // Once a frame, before netstep_poll.
 void netstep_put(const NetStepPad* pad, uint8_t q);
@@ -294,7 +317,11 @@ int netstep_rejoin(int p, uint32_t now);
 uint8_t netstep_rejoining(uint8_t* pct);
 
 // A client's: the records it has yet to run to reach the host's last, as
-// the host last said it. Past NETSTEP_BEHIND, main.c runs them undrawn.
+// the host last said it.
 uint32_t netstep_behind(void);
+
+// Whether it is far enough behind to run them undrawn: more than
+// NETSTEP_BEHIND past what the delay alone puts there.
+int netstep_far_behind(void);
 
 #endif

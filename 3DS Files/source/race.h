@@ -181,6 +181,39 @@ typedef char raceparameters_layout_check[
 // race.c and never run the constructor.
 extern RaceParameters TheRaceParameters;
 
+// The port's. The most players a race seats: a wireless race has one from
+// each of up to eight consoles.
+#define RACE_MAX_PLAYERS 8
+
+// What TheRaceParameters, laid out as retail's, holds for two players, for
+// the third on. race_player_settings, race_player_start and race_player_boost
+// find any player's, by PlayerNumber.
+typedef struct RaceSeats {
+    cPlayerSettings PlayerSettings[RACE_MAX_PLAYERS - 2];
+    float           BoostScale[RACE_MAX_PLAYERS - 2];
+    int8_t          PlayerStartPosition[RACE_MAX_PLAYERS - 2];
+} RaceSeats;
+
+extern RaceSeats TheRaceSeats;
+
+static inline cPlayerSettings *race_player_settings(int32_t n)
+{
+    return n < 2 ? &TheRaceParameters.PlayerSettings[n]
+                 : &TheRaceSeats.PlayerSettings[n - 2];
+}
+
+static inline float *race_player_boost(int32_t n)
+{
+    return n < 2 ? &TheRaceParameters.BoostScale[n]
+                 : &TheRaceSeats.BoostScale[n - 2];
+}
+
+static inline int8_t *race_player_start(int32_t n)
+{
+    return n < 2 ? &TheRaceParameters.PlayerStartPosition[n]
+                 : &TheRaceSeats.PlayerStartPosition[n - 2];
+}
+
 // The names the port's readers have used since each field was first
 // needed, each the field itself.
 #define RaceParametersTrackNumber      (TheRaceParameters.TrackNumber)

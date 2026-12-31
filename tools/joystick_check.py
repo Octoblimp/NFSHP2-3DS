@@ -1485,7 +1485,9 @@ def model(sc=None):
 
 
 def build_harness(tmp, name="joystick_test"):
-    return hostbuild.build(tmp, SOURCES, name=name)
+    # Retail's two ports; the port's others are a wireless race's.
+    return hostbuild.build(tmp, SOURCES, name=name,
+                           flags=hostbuild.FLAGS + ["-DJOYSTICK_PORTS=2"])
 
 
 def run_harness(exe, ops_path, out_path):
@@ -1741,8 +1743,9 @@ MUTATIONS = [
      "0xff;" + NL),
     ("init-portnumber", JEC, "JoystickArray[p].PortNumber = p;",
      "JoystickArray[p].PortNumber = 0;"),
-    ("init-pool-n", JEC, "bNewSlotPool(sizeof(EventNode), 96,",
-     "bNewSlotPool(sizeof(EventNode), 95,"),
+    ("init-pool-n", JEC,
+      "#define EVENT_NODES_PER_PORT 48",
+      "#define EVENT_NODES_PER_PORT 47"),
     ("init-pool-mp", JEC, "\"EventNodeSlotPool\", 16);", "\"EventNodeSlotPool\", 15);"),
     ("init-platform", JEC, "    PlatformInitJoystick();" + NL, ""),
     ("init-monitor", JEC, "    InitJoystickTypeMonitoring();" + NL, ""),

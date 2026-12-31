@@ -140,6 +140,7 @@ World *world_init(World *w)
     w->PreviousTimeToWaste = 0.0f;
     memset(w->PlayerPositions, 0, sizeof w->PlayerPositions);
     memset(w->PlayerDATs, 0, sizeof w->PlayerDATs);
+    memset(&TheWorldSeats, 0, sizeof TheWorldSeats);
     w->Helicopter = NULL;
 
     if (gTrafficTeleporterCtorFn == NULL)

@@ -4,15 +4,14 @@
 // (gameflow.c, bpopup.c) and runs up to eight consoles of it in one
 // process, each with its own flow, its own NetRace (netrace_bind) and its
 // own copy of the game's globals netrace.c reaches -- TheRaceParameters,
-// DriverInfoTable, TheRaceEvent, Fred, bDefaultSeed and the two selected
-// rides -- swapped in for its turn each frame. Console 0 hosts; console p
+// DriverInfoTable, TheRaceEvent, Fred, the seats past the second (TheRaceSeats,
+// FredSeats), bDefaultSeed and the selected rides -- swapped in for its turn each frame. Console 0 hosts; console p
 // is place p. Between them is a fake of the link: reliable and in order,
 // each message a few frames on the way, the host's peers numbered the
 // other way round from the places.
 //
-// The game is a fake too: StartRace builds a driver table of the two
-// players, then the AI racers, each asking gFredNetRideFn first and else
-// drawing a ride from bDefaultSeed; Fred's settings go into the race's
+// The game is a fake too: StartRace builds a driver table of the players,
+// then the AI racers, each drawing a ride from bDefaultSeed; Fred's settings go into the race's
 // parameters, and a knockout points the event's state at its aOldState.
 // A load takes the scenario's frames, the loop stalled for most of them,
 // and draws a different count of randoms on each console; at its end it
@@ -90,11 +89,11 @@
 //     driver table (each character its own console's), the event (its own
 //     tree, and its own state unless the event's is in it), Fred's game
 //     type and players, the driver of each place, and the seed;
-//   - the host's table: its car, the first client's as the second
-//     player's with that client's settings, the rest of the clients' in
-//     AI racers' places, not damageable and instance 0; the drivers as
-//     the scenario says; at least as many AI racers as players in their
-//     places;
+//   - the host's table: a player for each console racing, in the order of
+//     their places, in its car with its settings; of three or more, only
+//     the console's own car dents; the drivers as the scenario says;
+//   - the input delay: asked for once with the longest trip to a client
+//     still on and the places racing, and the same on every console;
 //   - the host's second player's ride and settings as they were.
 //
 //     scenario <name>
@@ -137,9 +136,10 @@ RaceParameters   TheRaceParameters;
 DriverInfo       DriverInfoTable[RACE_PARAMETERS_MAX_DRIVERS];
 RaceEvent        TheRaceEvent;
 FrontendDatabase Fred;
-int32_t (*gFredNetRideFn)(int32_t ai, RideInfo* ride, int32_t* startPos);
+RaceSeats        TheRaceSeats;
+FrontendPlayerInfo FredSeats[RACE_MAX_PLAYERS - 2];
 
-static RideInfo g_rides[2];   // Fred's players' selected rides
+static RideInfo g_rides[RACE_MAX_PLAYERS];   // Fred's players' selected rides
 
 // ------------------------------------------------------------ scenarios
 
@@ -168,7 +168,7 @@ typedef struct {
                                    // 2: only one sent racing
     const char* endScreen[MAXC];   // NULL: a console gone, not checked
     int         racing[MAXC];
-    const char* drivers;           // each place's, "0 1 100"; NULL none
+    const char* drivers;           // each place's, "0 1 2"; NULL none
     const char* expect[MAX_EXPECT];   // "<console>|<line's start>"
     int         busy[MAXC];        // frames netstep_ending after an end
     int         noRejoin;          // netstep will not have one restarted
@@ -194,7 +194,7 @@ static const Scenario kScenarios[] = {
        "1|netrace: car sent, type 8 skin 1, transmission 1",
        "0|netrace: place 1's car, type 8 skin 1, transmission 1",
        "0|netrace: the host's start, type 3 skin 0, transmission 0",
-       "0|netrace: built, track 7, 2 drivers, 0 players in AI places",
+       "0|netrace: built, track 7, 2 drivers, 2 players",
        "1|netrace: setup taken, track 7, 2 drivers, driver 1",
        "0|netrace: loaded, holding for the rest",
        "1|netrace: loaded, holding for the host",
@@ -206,13 +206,13 @@ static const Scenario kScenarios[] = {
     { "host_waits", 900, 3, LANG_EN, 1, 1, 0, 4, {100, 150, 90}, THREE,
       {{20, 0, "car"}, {40, 0, "start"}, {60, 0, "A"}, {100, 1, "car"},
        {300, 2, "car"}}, 0,
-      {"Racing", "Racing", "Racing"}, {1, 1, 1}, "0 1 100",
+      {"Racing", "Racing", "Racing"}, {1, 1, 1}, "0 1 2",
       {"0|netrace: wait Waiting for a car from:@hp2join1@hp2join2",
        "0|netrace: place 1's car",
        "0|netrace: wait Waiting for a car from:@hp2join2",
        "0|netrace: place 2's car",
-       "0|netrace: built, track 7, 3 drivers, 1 players in AI places",
-       "2|netrace: setup taken, track 7, 3 drivers, driver 100",
+       "0|netrace: built, track 7, 3 drivers, 3 players",
+       "2|netrace: setup taken, track 7, 3 drivers, driver 2",
        "0|netrace: go, seed"}, {0}, 0, 0 },
 
     // A client's car taken back with B, and sent again after the host's
@@ -238,9 +238,7 @@ static const Scenario kScenarios[] = {
        "0|netrace: back to track select", "0|netrace: place 1's car",
        "0|netrace: the host's start", "0|netrace: built"}, {0}, 0, 0 },
 
-    // Eight: six clients in AI racers' places, the AI count set at the
-    // start to the six (track select's options had none); cars and
-    // loads all over the place. A "$N" in a name stays in the lines made
+    // Eight players, no AI racers; cars and loads all over the place. A "$N" in a name stays in the lines made
     // of it.
     { "eight", 1500, 8, LANG_EN, 1, 2, 0, 6,
       {200, 90, 400, 60, 300, 250, 120, 350},
@@ -252,12 +250,12 @@ static const Scenario kScenarios[] = {
        {400, 4, "car"}}, 0,
       {"Racing", "Racing", "Racing", "Racing", "Racing", "Racing",
        "Racing", "Racing"}, {1, 1, 1, 1, 1, 1, 1, 1},
-      "0 1 100 101 102 103 104 105",
+      "0 1 2 3 4 5 6 7",
       {"0|netrace: 6 AI racers",
        "0|netrace: wait Waiting for a car from:@hp2join1@hp2join2@hp2join4"
        "@hp2join5@hp2join7",
-       "0|netrace: built, track 7, 8 drivers, 6 players in AI places",
-       "5|netrace: setup taken, track 7, 8 drivers, driver 103",
+       "0|netrace: built, track 7, 8 drivers, 8 players",
+       "5|netrace: setup taken, track 7, 8 drivers, driver 5",
        "0|netrace: go, seed", "4|netrace: go, seed"}, {0}, 0, 0 },
 
     // A client gone before its car: the race goes on without it, the next
@@ -266,7 +264,7 @@ static const Scenario kScenarios[] = {
       {{50, 1, "gone"}, {60, 2, "car"}, {70, 0, "car"}, {100, 0, "start"}},
       0, {"Racing", NULL, "Racing"}, {1, 0, 1}, "0 -1 1",
       {"0|netrace: place 1 (hp2join1) is gone",
-       "0|netrace: built, track 7, 2 drivers, 0 players in AI places",
+       "0|netrace: built, track 7, 2 drivers, 2 players",
        "2|netrace: setup taken, track 7, 2 drivers, driver 1"}, {0}, 0, 0 },
 
     // One gone after its car, before the start: not in the race.
@@ -276,7 +274,7 @@ static const Scenario kScenarios[] = {
       {"Racing", NULL, "Racing"}, {1, 0, 1}, "0 -1 1",
       {"0|netrace: place 1's car", "0|netrace: place 2's car",
        "0|netrace: place 1 (hp2join1) is gone",
-       "0|netrace: built, track 7, 2 drivers, 0 players in AI places"}, {0}, 0, 0 },
+       "0|netrace: built, track 7, 2 drivers, 2 players"}, {0}, 0, 0 },
 
     // One of two the host waits for gone: the line loses it, and the
     // other's car builds the race.
@@ -284,11 +282,11 @@ static const Scenario kScenarios[] = {
       { "hp2host", "hp2join1", "hp2join2", "hp2join3" },
       {{30, 1, "car"}, {35, 0, "car"}, {40, 0, "start"}, {100, 2, "gone"},
        {300, 3, "car"}}, 0,
-      {"Racing", "Racing", NULL, "Racing"}, {1, 1, 0, 1}, "0 1 -1 100",
+      {"Racing", "Racing", NULL, "Racing"}, {1, 1, 0, 1}, "0 1 -1 2",
       {"0|netrace: wait Waiting for a car from:@hp2join2@hp2join3",
        "0|netrace: place 2 (hp2join2) is gone",
        "0|netrace: wait Waiting for a car from:@hp2join3",
-       "0|netrace: built, track 7, 3 drivers, 1 players in AI places"}, {0}, 0, 0 },
+       "0|netrace: built, track 7, 3 drivers, 3 players"}, {0}, 0, 0 },
 
     // The last client gone on the frame of the host's start.
     { "all_gone_at_start", 300, 2, LANG_EN, 1, 3, 0, 3, {80, 80}, TWO,
@@ -305,7 +303,7 @@ static const Scenario kScenarios[] = {
       0, {"Racing", "Racing", NULL}, {1, 1, 0}, "0 1 -1",
       {"0|netrace: wait Waiting for a car from:@hp2join2",
        "0|netrace: place 2 (hp2join2) is gone",
-       "0|netrace: built, track 7, 2 drivers, 0 players"}, {0}, 0, 0 },
+       "0|netrace: built, track 7, 2 drivers, 2 players"}, {0}, 0, 0 },
 
     // The only client gone while the host waits: back to the lobby, which
     // says so.
@@ -355,19 +353,19 @@ static const Scenario kScenarios[] = {
       THREE,
       {{30, 1, "car"}, {35, 2, "car"}, {40, 0, "car"}, {80, 0, "start"},
        {200, 2, "gone"}}, 0,
-      {"Racing", "Racing", NULL}, {1, 1, 0}, "0 1 100",
-      {"0|netrace: built, track 7, 3 drivers, 1 players in AI places",
+      {"Racing", "Racing", NULL}, {1, 1, 0}, "0 1 2",
+      {"0|netrace: built, track 7, 3 drivers, 3 players",
        "0|netrace: place 2 (hp2join2) is gone", "0|netrace: place 1 loaded",
        "0|netrace: go, seed", "1|netrace: go, seed"}, {0}, 0, 0 },
 
     // Lap Knockout: the fake event's state is its own aOldState.
     { "knockout", 700, 3, LANG_EN, 4, 0, 0, 3, {120, 260, 200}, THREE,
       {{30, 1, "car"}, {32, 2, "car"}, {40, 0, "car"}, {80, 0, "start"}},
-      0, {"Racing", "Racing", "Racing"}, {1, 1, 1}, "0 1 100",
+      0, {"Racing", "Racing", "Racing"}, {1, 1, 1}, "0 1 2",
       {"0|netrace: 1 AI racers",
-       "0|netrace: built, track 7, 3 drivers, 1 players in AI places",
+       "0|netrace: built, track 7, 3 drivers, 3 players",
        "1|netrace: setup taken, track 7, 3 drivers, driver 1",
-       "2|netrace: setup taken, track 7, 3 drivers, driver 100"}, {0}, 0, 0 },
+       "2|netrace: setup taken, track 7, 3 drivers, driver 2"}, {0}, 0, 0 },
 
     // A setup that is not this build's: the client back to the lobby; the
     // host, its client gone, races alone.
@@ -404,15 +402,15 @@ static const Scenario kScenarios[] = {
       {{30, 1, "car"}, {40, 0, "car"}, {80, 0, "start"}}, 0,
       {"Racing", "Racing"}, {1, 1}, "0 1",
       {"0|netrace: 3 AI racers, 3 CPU",
-       "0|netrace: built, track 7, 5 drivers, 0 players in AI places",
+       "0|netrace: built, track 7, 5 drivers, 2 players",
        "1|netrace: setup taken, track 7, 5 drivers, driver 1",
        "0|netrace: go, seed", "1|netrace: go, seed"}, {0}, 0, 0 },
     { "cpu_three", 800, 3, LANG_EN, 3, 0, 2, 3, {120, 200, 160}, THREE,
       {{30, 1, "car"}, {32, 2, "car"}, {40, 0, "car"}, {80, 0, "start"}},
-      0, {"Racing", "Racing", "Racing"}, {1, 1, 1}, "0 1 100",
+      0, {"Racing", "Racing", "Racing"}, {1, 1, 1}, "0 1 2",
       {"0|netrace: 3 AI racers, 2 CPU",
-       "0|netrace: built, track 7, 5 drivers, 1 players in AI places",
-       "2|netrace: setup taken, track 7, 5 drivers, driver 100",
+       "0|netrace: built, track 7, 5 drivers, 3 players",
+       "2|netrace: setup taken, track 7, 5 drivers, driver 2",
        "0|netrace: go, seed", "2|netrace: go, seed"}, {0}, 0, 0 },
 
     // A console gone before its car: the CPU racers stay, the grid one
@@ -421,19 +419,19 @@ static const Scenario kScenarios[] = {
       { "hp2host", "hp2join1", "hp2join2", "hp2join3" },
       {{30, 1, "gone"}, {40, 2, "car"}, {50, 3, "car"}, {60, 0, "car"},
        {100, 0, "start"}}, 0,
-      {"Racing", NULL, "Racing", "Racing"}, {1, 0, 1, 1}, "0 -1 1 100",
+      {"Racing", NULL, "Racing", "Racing"}, {1, 0, 1, 1}, "0 -1 1 2",
       {"0|netrace: 6 AI racers, 4 CPU",
        "0|netrace: place 1 (hp2join1) is gone",
-       "0|netrace: built, track 7, 7 drivers, 1 players in AI places",
-       "3|netrace: setup taken, track 7, 7 drivers, driver 100"}, {0}, 0, 0 },
+       "0|netrace: built, track 7, 7 drivers, 3 players",
+       "3|netrace: setup taken, track 7, 7 drivers, driver 2"}, {0}, 0, 0 },
 
     // Lap Knockout: a lap fewer than the cars, the CPU racers counted.
     { "cpu_lap_knockout", 800, 3, LANG_EN, 5, 0, 2, 3, {120, 200, 160},
       THREE,
       {{30, 1, "car"}, {32, 2, "car"}, {40, 0, "car"}, {80, 0, "start"}},
-      0, {"Racing", "Racing", "Racing"}, {1, 1, 1}, "0 1 100",
+      0, {"Racing", "Racing", "Racing"}, {1, 1, 1}, "0 1 2",
       {"0|netrace: 3 AI racers, 2 CPU",
-       "0|netrace: built, track 7, 5 drivers, 1 players in AI places",
+       "0|netrace: built, track 7, 5 drivers, 3 players",
        "1|netrace: setup taken, track 7, 5 drivers, driver 1"}, {0}, 0, 0 },
 
     // No wireless race: car select and track select as ever, the load not
@@ -515,7 +513,7 @@ static const Scenario kScenarios[] = {
       {{30, 1, "car"}, {32, 2, "car"}, {40, 0, "car"}, {80, 0, "start"},
        {600, 0, "end"}, {600, 1, "end"}, {601, 2, "end"},
        {650, 0, "next"}, {660, 1, "next"}, {760, 2, "next"}}, 0,
-      {"Racing", "Racing", "Racing"}, {1, 1, 1}, "0 1 100",
+      {"Racing", "Racing", "Racing"}, {1, 1, 1}, "0 1 2",
       {"0|netrace: race 2 loaded", "0|netrace: place 1 loaded",
        "0|netrace: place 2 loaded", "0|netrace: go, seed",
        "2|netrace: go, seed"},
@@ -528,7 +526,7 @@ static const Scenario kScenarios[] = {
        {600, 0, "end"}, {600, 1, "end"}, {600, 2, "end"},
        {650, 0, "next"}, {650, 1, "next"}, {650, 2, "next"},
        {700, 2, "gone"}}, 0,
-      {"Racing", "Racing", NULL}, {1, 1, 0}, "0 1 100",
+      {"Racing", "Racing", NULL}, {1, 1, 0}, "0 1 2",
       {"0|netrace: race 2 loaded", "0|netrace: place 2 (hp2join2) is gone",
        "0|netrace: place 1 loaded", "0|netrace: go, seed",
        "1|netrace: go, seed"},
@@ -564,11 +562,11 @@ static const Scenario kScenarios[] = {
     { "restart", 1400, 3, LANG_EN, 1, 3, 0, 3, {120, 260, 200}, THREE,
       {{30, 1, "car"}, {32, 2, "car"}, {40, 0, "car"}, {80, 0, "start"},
        {500, 2, "gone"}, {600, 2, "boot"}}, 0,
-      {"Racing", "Racing", "Racing"}, {1, 1, 1}, "0 1 100",
+      {"Racing", "Racing", "Racing"}, {1, 1, 1}, "0 1 2",
       {"0|netrace: go, seed", "2|netrace: go, seed",
        "2|netrace: back in the race, place 2 of 3; the setup next",
        "0|netrace: place 2 back after a restart; the setup again",
-       "2|netrace: setup taken, track 7, 3 drivers, driver 100",
+       "2|netrace: setup taken, track 7, 3 drivers, driver 2",
        "2|netrace: loaded, holding for the host",
        "0|netrace: place 2 loaded again; go, seed",
        "2|netrace: go, seed",
@@ -727,11 +725,13 @@ typedef struct {
 typedef struct {
     // Its turn's globals.
     RaceParameters   rp;
+    RaceSeats        seats;
+    FrontendPlayerInfo fredSeats[RACE_MAX_PLAYERS - 2];
     DriverInfo       table[RACE_PARAMETERS_MAX_DRIVERS];
     RaceEvent        ev;
     FrontendDatabase fred;
     uint32_t         seed;
-    RideInfo         rides[2];
+    RideInfo         rides[RACE_MAX_PLAYERS];
     // Its own.
     NetRace          nr;
     BGameFlow        gf;
@@ -773,6 +773,8 @@ typedef struct {
     RaceEvent        goEv;
     uint32_t         goSeed;
     int8_t           goDriver[MAXC];
+    RaceSeats        goSeats;
+    int              goDelay;
     int32_t          goGameType, goPlayers, goAborted;
     char             log[LOG_MAX][300];
     int              numLog;
@@ -835,6 +837,8 @@ static void enter(int c)
     Console* k = &C[c];
 
     TheRaceParameters = k->rp;
+    TheRaceSeats      = k->seats;
+    memcpy(FredSeats, k->fredSeats, sizeof FredSeats);
     memcpy(DriverInfoTable, k->table, sizeof DriverInfoTable);
     TheRaceEvent = k->ev;
     Fred         = k->fred;
@@ -848,7 +852,9 @@ static void leave(void)
 {
     Console* k = &C[g_cur];
 
-    k->rp = TheRaceParameters;
+    k->rp    = TheRaceParameters;
+    k->seats = TheRaceSeats;
+    memcpy(k->fredSeats, FredSeats, sizeof FredSeats);
     memcpy(k->table, DriverInfoTable, sizeof DriverInfoTable);
     k->ev   = TheRaceEvent;
     k->fred = Fred;
@@ -1231,9 +1237,33 @@ static void fDrop(int i)
     }
 }
 
+// The trip to a client and back: longer the later its place.
+static int fPeerRtt(int i)
+{
+    return 10 + 7 * target(i);
+}
+
+// netstep's delay for the longest trip: a number of its own for each trip and
+// count of places, so that each shows in GO.
+int netstep_delay_for(int32_t tripMs, int places)
+{
+    int p, n = 1, longest = -1;
+
+    if (g_cur != 0) fault("a client asks for the delay");
+    for (p = 1; p < S->consoles; p++) {
+        if (C[0].nr.driver[p] < 0 || !alive(p)) continue;
+        n++;
+        longest = 10 + 7 * p;
+    }
+    if (tripMs != longest || places != n)
+        fault("the delay for %ld ms and %d places, not %d and %d",
+              (long)tripMs, places, longest, n);
+    return 3 + (longest + n) % 6;
+}
+
 static const NetRaceNet kNet = {
     fState, fPeerAlive, fPeerName, fSend, fRecv, fSetPatience, fBusy,
-    fPeek, fRejoin, fRejoining, fDrop, fSetPeerPatience,
+    fPeek, fRejoin, fRejoining, fDrop, fSetPeerPatience, fPeerRtt,
 };
 
 // The race's own messages: 37d's first (0x20, 0x21) and the end's (the
@@ -1313,7 +1343,7 @@ static void gStartRace(void)
     printf("[%d] start race\n", g_cur);
     C[g_cur].starts++;
     draw();
-    for (i = 0; i < 2; i++, n++) {
+    for (i = 0; i < Fred.NumPlayerCars; i++, n++) {
         DriverInfo* d = &DriverInfoTable[n];
         memset(d, 0, sizeof *d);
         d->UniqueDriverNumber = (int8_t)i;
@@ -1321,30 +1351,27 @@ static void gStartRace(void)
         d->TheDriverType      = 1;
         d->CurrentRideInfo    = g_rides[i];
         d->CurrentRideInfo.CanBeVertexDamaged = 1;
-        d->StartingPosition   = rp->PlayerStartPosition[i];
+        d->StartingPosition   = *race_player_start(i);
         d->pCharacterInfo     = &g_chars[g_cur][i];
-        rp->PlayerSettings[i] = Fred.FrontendPlayers[i].mPlayerSettings;
+        *race_player_settings(i) = fred_player(&Fred, i)->mPlayerSettings;
     }
     for (i = 0; i < rp->NumAICars && n < RACE_PARAMETERS_MAX_DRIVERS;
          i++, n++) {
         DriverInfo* d = &DriverInfoTable[n];
         RideInfo    ride;
-        int32_t     start = 0;   // 0: placed by performance
 
         memset(d, 0, sizeof *d);
-        if (!gFredNetRideFn || !gFredNetRideFn(i, &ride, &start)) {
-            memset(&ride, 0, sizeof ride);
-            ride.Type          = (int32_t)(draw() % 40);
-            ride.SkinNumber    = (int8_t)(draw() % 4);
-            ride.InstanceIndex = 2;   // drawn: StartRace's own
-        }
+        memset(&ride, 0, sizeof ride);
+        ride.Type          = (int32_t)(draw() % 40);
+        ride.SkinNumber    = (int8_t)(draw() % 4);
+        ride.InstanceIndex = 2;   // drawn: StartRace's own
         d->UniqueDriverNumber = (int8_t)(100 + i);
-        d->CharacterNumber    = (int8_t)(2 + i);
+        d->CharacterNumber    = (int8_t)(8 + i);
         d->SkillLevel         = (int8_t)(draw() % 3);
-        d->StartingPosition   = (int8_t)start;
+        d->StartingPosition   = 0;   // placed by performance
         d->TheDriverType      = 2;
         d->CurrentRideInfo    = ride;
-        d->pCharacterInfo     = &g_chars[g_cur][2 + i];
+        d->pCharacterInfo     = &g_chars[g_cur][8 + i];
     }
     rp->NumDriverInfo         = n;
     rp->pDriverInfoTable      = DriverInfoTable;
@@ -1363,8 +1390,8 @@ static void gStartRace(void)
 
 static RideInfo* gSelectedRide(int p)
 {
-    if (p < 0 || p > 1) fault("selectedRide(%d)", p);
-    return &g_rides[p & 1];
+    if (p < 0 || p >= RACE_MAX_PLAYERS) fault("selectedRide(%d)", p);
+    return &g_rides[p & (RACE_MAX_PLAYERS - 1)];
 }
 
 static CharacterInfo* gCharacterInfo(int32_t c)
@@ -1499,6 +1526,8 @@ static void gGoRacing(void)
     memcpy(k->goTable, DriverInfoTable, sizeof DriverInfoTable);
     k->goEv        = TheRaceEvent;
     k->goSeed      = bDefaultSeed;
+    k->goSeats     = TheRaceSeats;
+    k->goDelay     = netrace_delay();
     for (p = 0; p < MAXC; p++) k->goDriver[p] = (int8_t)netrace_driver(p);
     k->goGameType  = Fred.GameType;
     k->goPlayers   = Fred.NumPlayerCars;
@@ -1690,7 +1719,6 @@ static void checkFrame(void)
     if (st != NR_OFF && k->patience != NETRACE_PATIENCE_MS)
         fault("stage %d with patience %lu", (int)st,
               (unsigned long)k->patience);
-    if (gFredNetRideFn) fault("gFredNetRideFn left set");
     if (k->sounds && !k->pressed) fault("sound %d with no press", k->sound0);
 }
 
@@ -1769,6 +1797,8 @@ static void initConsole(int c)
     k->rp.NumDriverInfo    = 0;
     k->rp.pDriverInfoTable = DriverInfoTable;
     memset(k->table, 0x40 + c, sizeof k->table);
+    memset(&k->seats, 0x50 + c, sizeof k->seats);
+    memset(k->fredSeats, 0x58 + c, sizeof k->fredSeats);
     memset(&k->ev, 0x60 + c, sizeof k->ev);
     k->ev.pTree  = &g_trees[c];
     k->ev.pState = g_states[c];
@@ -2024,7 +2054,7 @@ static void consoleFrame(int c)
         else if (!strcmp(v->what, "A") || !strcmp(v->what, "B"))
             press(v->what);
         else if (!strcmp(v->what, "ai0"))
-            TheRaceParameters.NumAICars = 0;   // track select's options
+            TheRaceParameters.NumAICars = 3;   // track select's, not the lobby's
         else if (!strcmp(v->what, "end"))
             endRace();
         else if (!strcmp(v->what, "front"))
@@ -2111,10 +2141,16 @@ static void checkSettings(const Console* k)
     }
 }
 
+// Player d's settings in console k's race.
+static const cPlayerSettings* settingsOf(const Console* k, int d)
+{
+    return d < 2 ? &k->goRp.PlayerSettings[d] : &k->goSeats.PlayerSettings[d - 2];
+}
+
 static void checkHost(void)
 {
     const Console* h = &C[0];
-    int            want[MAXC], n, p, ai = 0;
+    int            want[MAXC], n, p, players = 0;
 
     g_cur = 0;
     if (memcmp(&h->rides[1], &h->ride1, sizeof h->ride1)
@@ -2130,49 +2166,37 @@ static void checkHost(void)
 
         if (h->goDriver[p] != d)
             fault("place %d drives %d, not %d", p, h->goDriver[p], d);
-        if (d == 0 && !sameRide(&h->goTable[0].CurrentRideInfo, &car))
-            fault("the host's car is type %d", (int)h->goTable[0].CurrentRideInfo.Type);
-        if (d == 1) {
-            if (!sameRide(&h->goTable[1].CurrentRideInfo, &car))
-                fault("the second player's car is type %d",
-                      (int)h->goTable[1].CurrentRideInfo.Type);
-            if (h->goRp.PlayerSettings[1].DriveCameraPOVIndex != p
-                || strcmp(h->goRp.PlayerSettings[1].PlayerName, "P0") == 0)
-                fault("the second player's settings are not place %d's", p);
-        }
-        if (d >= 100) {
-            const DriverInfo* t = &h->goTable[2 + d - 100];
-            car.InstanceIndex      = 0;
-            car.CanBeVertexDamaged = 0;
-            if (t->UniqueDriverNumber != d || !sameRide(&t->CurrentRideInfo, &car))
-                fault("AI racer %d: driver %d, type %d instance %d damage %d",
-                      d - 100, t->UniqueDriverNumber,
-                      (int)t->CurrentRideInfo.Type,
-                      t->CurrentRideInfo.InstanceIndex,
-                      t->CurrentRideInfo.CanBeVertexDamaged);
-            ai++;
-        }
+        if (d < 0) continue;
+        players++;
+        car.CanBeVertexDamaged = h->goPlayers <= 2 || d == 0;
+        if (h->goTable[d].UniqueDriverNumber != d
+            || !sameRide(&h->goTable[d].CurrentRideInfo, &car))
+            fault("player %d: driver %d, type %d damage %d", d,
+                  h->goTable[d].UniqueDriverNumber,
+                  (int)h->goTable[d].CurrentRideInfo.Type,
+                  h->goTable[d].CurrentRideInfo.CanBeVertexDamaged);
+        if (memcmp(settingsOf(h, d), &C[p].fred.FrontendPlayers[0].mPlayerSettings,
+                   sizeof(cPlayerSettings)))
+            fault("player %d's settings are not place %d's", d, p);
     }
-    // The rest of the AI racers are StartRace's own, drawn.
-    for (p = 2 + ai; p < h->goRp.NumDriverInfo; p++)
-        if (h->goTable[p].CurrentRideInfo.HasDash
-            || h->goTable[p].CurrentRideInfo.InstanceIndex != 2)
-            fault("driver %d not in a car StartRace drew", p);
-    // The CPU racers in front, placed by performance, then the two
-    // players, then the players in AI racers' places in place order.
-    if (h->goRp.NumAICars != S->cpu + ai)
-        fault("%ld AI racers for %d CPU racers and %d players",
-              (long)h->goRp.NumAICars, S->cpu, ai);
+    // The AI racers are StartRace's own, drawn, as many as the lobby says,
+    // in front; the players behind them in place order.
+    if (h->goRp.NumAICars != S->cpu || h->goPlayers != players
+        || h->goRp.NumPlayerCars != players
+        || h->goRp.NumDriverInfo != players + S->cpu)
+        fault("%ld AI racers, %ld players, %ld drivers for %d and %d",
+              (long)h->goRp.NumAICars, (long)h->goPlayers,
+              (long)h->goRp.NumDriverInfo, S->cpu, players);
     for (p = 0; p < h->goRp.NumDriverInfo; p++) {
         const DriverInfo* t = &h->goTable[p];
-        int at = p < 2 + ai ? S->cpu + 1 + p : 0;
+        int at = p < players ? S->cpu + 1 + p : 0;
+        if (p >= players && (t->CurrentRideInfo.HasDash
+                             || t->CurrentRideInfo.InstanceIndex != 2))
+            fault("driver %d not in a car StartRace drew", p);
         if (t->StartingPosition != at)
             fault("driver %d starts at %d, not %d", p,
                   t->StartingPosition, at);
     }
-    for (p = 0; p < 2; p++)
-        if (h->goRp.PlayerStartPosition[p] != S->cpu + 1 + p)
-            fault("player %d's start %d", p, h->goRp.PlayerStartPosition[p]);
     if (h->goRp.NumLapsInRace != (S->gameType == 5
             ? h->goRp.NumAICars + h->goRp.NumPlayerCars - 1 : h->laps))
         fault("%ld laps", (long)h->goRp.NumLapsInRace);
@@ -2227,6 +2251,13 @@ static void checkClient(int c)
         if (a.pCharacterInfo != &g_chars[c][a.CharacterNumber])
             fault("driver %d's character not this console's", i);
         a.pCharacterInfo = b.pCharacterInfo = NULL;
+        if (h->goPlayers > 2 && i < h->goPlayers) {
+            if (a.CurrentRideInfo.CanBeVertexDamaged != (i == k->goDriver[c]))
+                fault("player %d's car dents: %d", i,
+                      a.CurrentRideInfo.CanBeVertexDamaged);
+            a.CurrentRideInfo.CanBeVertexDamaged =
+                b.CurrentRideInfo.CanBeVertexDamaged;
+        }
         if (memcmp(&a, &b, sizeof a)) fault("driver %d differs", i);
     }
     ev = k->goEv;
@@ -2242,6 +2273,10 @@ static void checkClient(int c)
     if (memcmp(&ev, &h->goEv, sizeof ev)) fault("the event differs");
     if (memcmp(k->goDriver, h->goDriver, sizeof k->goDriver))
         fault("the drivers differ");
+    if (memcmp(&k->goSeats, &h->goSeats, sizeof k->goSeats))
+        fault("the seats past the second differ");
+    if (k->goRecv && k->goDelay != h->goDelay)
+        fault("%d frames of delay, the host's %d", k->goDelay, h->goDelay);
     if (k->goGameType != h->goGameType || k->goPlayers != h->goPlayers)
         fault("game type %ld players %ld, the host's %ld %ld",
               (long)k->goGameType, (long)k->goPlayers, (long)h->goGameType,

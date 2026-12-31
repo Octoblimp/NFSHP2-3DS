@@ -17,6 +17,10 @@
 //     are of this kind, and each repeats the last few frames, so a frame
 //     lost on the air comes in the next packet.
 //
+// Each packet also carries its sender's clock, the last clock it had from the
+// other side and how long it has held it, so each side knows the trip there
+// and back (wl_link_rtt) with no message of its own for it.
+//
 // Each packet carries a CRC-16 of itself. UDS's own checks make a
 // damaged frame rare, but a packet the CRC or the framing rejects is
 // counted and dropped whole, so nothing in it is believed.
@@ -34,10 +38,12 @@
 #include <stdint.h>
 
 #define WL_MAGIC        0x48u    // 'H'
-// 2: a restart rejoins; 3: port 1 known from GO, a load waited for 90 s.
-#define WL_VERSION      3u
+// 2: a restart rejoins; 3: port 1 known from GO, a load waited for 90 s;
+// 4: the clocks, a pad's delay from the trip, every place a player's.
+#define WL_VERSION      4u
 #define WL_PACKET_MAX   1024     // under UDS's 1478
-#define WL_HEADER       7        // magic, version, ack (2), count, crc (2)
+#define WL_HEADER       12       // magic, version, ack (2), count, crc (2),
+                                 // clock (2), the other's (2), held for
 #define WL_MSG_HEADER   4        // seq (2), type, len
 #define WL_MSG_MAX      240      // a message's payload
 #define WL_WINDOW       32       // reliable messages in flight
@@ -46,6 +52,9 @@
 #define WL_RESEND_MS    100
 #define WL_KEEPALIVE_MS 100
 #define WL_TIMEOUT_MS   3000
+#define WL_NO_ECHO      255      // held for: no clock of the other's to say
+#define WL_RTT_MAX      5000     // ms; a trip over it is not believed
+#define WL_RTT_WINDOW   4000     // the shortest trip is of one to two of these
 
 #define WL_SEQ_MASK     0x7fffu
 #define WL_UNRELIABLE   0x8000u  // in a message's seq
@@ -89,6 +98,14 @@ typedef struct WlLink {
     int      inHead, inCount;
     int      ackDue;             // a reliable message came: ack it
 
+    // The trip there and back: the other's last clock and when it came; the
+    // shortest trip of this window and of the last one, -1 for none.
+    int      echoIn;
+    uint16_t echo;
+    uint32_t echoAt;
+    int32_t  rtt, rttLast;
+    uint32_t rttFrom;
+
     // What happened, for the log; `dropped` counts the unreliable
     // messages that found the inbox full.
     uint32_t packetsIn, packetsOut, malformed, repeats, resends, dropped;
@@ -100,6 +117,14 @@ void wl_link_init(WlLink *l, WlSendFn send, void *ctx, uint32_t now);
 // unreliable queue is full, or it is too long).
 int wl_link_send(WlLink *l, uint8_t type, const void *data, size_t n,
                  int reliable);
+
+// The time is `now` (ms), before the packets that came are handed in.
+void wl_link_clock(WlLink *l, uint32_t now);
+
+// The shortest trip there and back of the last few seconds, in ms, or -1
+// with none known. It counts what each console's loop adds between a packet's
+// coming and its reading; the shortest has the least of it.
+int32_t wl_link_rtt(const WlLink *l);
 
 // A packet off the air. One that is not well formed is counted and
 // dropped whole.

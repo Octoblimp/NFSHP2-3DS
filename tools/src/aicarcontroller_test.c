@@ -92,7 +92,8 @@ static int skipfe;
 static float gds[NCARS];
 
 // player.c's and playercam.c's.
-struct Player *PlayerPlayersByNumber[2];
+struct Player *PlayerPlayersByNumber[PLAYER_MAX];
+int32_t        PlayerNetLocal = -1;
 const int *gPlayerCamSkipFE;
 
 // What each driver's IsHonking answers, and carcollisionbody.c's switch.

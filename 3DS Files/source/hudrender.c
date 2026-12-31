@@ -358,12 +358,70 @@ static float needle_angle(float n, float a0, float a1)
     return ang;
 }
 
+// The speedo's top speed test: `s1` fallen back from a speed past TopSpeed,
+// `ratio` of the gauge's end.
+static void test_top_speed(struct Player *p, int32_t s1, float ratio)
+{
+    p->bNewTopSpeed = 0;
+    if (ratio < SpeedMinFactor)
+        p->bCheckTopSpeed = 1;
+    if (p->bCheckTopSpeed != 0 && TheRaceParameters.BeACop == 0
+        && s1 < p->LastSpeed && p->TopSpeed < p->LastSpeed
+        && p->SpeedFactor < ratio) {
+        p->SpeedFactor = p->SpeedFactor + 0.1f;
+        if (1.0f < p->SpeedFactor)
+            p->SpeedFactor = 1.0f;
+        p->bCheckTopSpeed = 0;
+        p->bNewTopSpeed = 1;
+    }
+}
+
+static void test_race_position(struct Player *p, int32_t pos)
+{
+    if (p->LastRacePosition != pos) {
+        p->PosChangeTime = (float)WorldTimer * 0.00025f;
+        p->PositionFlag = pos < p->LastRacePosition ? 1 : -1;
+    }
+    p->LastRacePosition = pos;
+}
+
+// A wireless race's points must come out the same on every console, and each
+// draws only its own player's HUD, in its own units. So there the two tests
+// that earn points run here for every player still racing, in miles an hour,
+// and RenderHud's are left out.
+static void test_wireless_points(struct Player *p, Race *race)
+{
+    struct Car *car = p->MyCar;
+    struct RacingCar *rc = race != NULL && car != NULL
+        ? race_get_racing_car(race, car) : NULL;
+    float spd, max;
+    int32_t s1;
+
+    if (rc == NULL || rc->FinishReason != 0) {
+        p->bNewTopSpeed = 0;
+        p->PositionFlag = 0;
+        return;
+    }
+    spd = car->State.ForwardSpeed * 2.237f;
+    max = hud_info_f(car->pCarTypeInfo, HUDINFO_MPH_MAX);
+    s1 = ee_trunc_w(spd);
+    if (p->TopSpeed == 0)
+        p->TopSpeed = ee_trunc_w(p->SpeedFactor * max);
+    test_top_speed(p, s1, spd / max);
+    p->LastSpeed = s1;
+    test_race_position(p, rc->RacePosition);
+}
+
+// The speed on a wireless race's speedo last frame, in the console's units:
+// LastSpeed is test_wireless_points' there.
+static int32_t gWirelessShownSpeed;
+
 // The speedo, 0x0017f0d8 to 0x0017f45c.
 static void render_speed(struct Player *p, struct Car *car,
                          const CarTypeInfo *ti)
 {
     float spd, min, max, a0, a1, ratio;
-    int32_t s1, t;
+    int32_t s1, t, last;
 
     if (TheRaceParameters.GlobalDisplaySettings.Units == 1) {
         spd = car->State.ForwardSpeed * 3.6f;
@@ -378,21 +436,15 @@ static void render_speed(struct Player *p, struct Car *car,
         a0 = hud_info_f(ti, HUDINFO_MPH_ANGLE0);
         a1 = hud_info_f(ti, HUDINFO_MPH_ANGLE1);
     }
-    if (p->TopSpeed == 0)
-        p->TopSpeed = ee_trunc_w(p->SpeedFactor * max);
     ratio = spd / max;
     s1 = ee_trunc_w(spd);
-    p->bNewTopSpeed = 0;
-    if (ratio < SpeedMinFactor)
-        p->bCheckTopSpeed = 1;
-    if (p->bCheckTopSpeed != 0 && TheRaceParameters.BeACop == 0
-        && s1 < p->LastSpeed && p->TopSpeed < p->LastSpeed
-        && p->SpeedFactor < ratio) {
-        p->SpeedFactor = p->SpeedFactor + 0.1f;
-        if (1.0f < p->SpeedFactor)
-            p->SpeedFactor = 1.0f;
-        p->bCheckTopSpeed = 0;
-        p->bNewTopSpeed = 1;
+    last = p->LastSpeed;
+    if (PlayerNetLocal >= 0) {
+        last = gWirelessShownSpeed;
+    } else {
+        if (p->TopSpeed == 0)
+            p->TopSpeed = ee_trunc_w(p->SpeedFactor * max);
+        test_top_speed(p, s1, ratio);
     }
 
     if (p->pFlailerSpeedNeedle != NULL) {
@@ -411,7 +463,7 @@ static void render_speed(struct Player *p, struct Car *car,
         // the car.
         if ((p->CurrentHudFeatures & HUD_GAUGES_IN_CAR) == 0) {
             for (t = 100; t <= 400; t += 50) {
-                if (p->LastSpeed < t && (float)t <= spd) {
+                if (last < t && (float)t <= spd) {
                     if (p->pFlailerSpeedString2 != NULL) {
                         flailer_printf_chunk(TXT(p->pFlailerSpeedString2),
                                              "%3d", ee_trunc_w(fabsf(spd)));
@@ -428,7 +480,10 @@ static void render_speed(struct Player *p, struct Car *car,
         flailer_printf_chunk(TXT(p->pFlailerSpeedString), "%3d",
                              ee_trunc_w(fabsf(spd)));
     }
-    p->LastSpeed = s1;
+    if (PlayerNetLocal >= 0)
+        gWirelessShownSpeed = s1;
+    else
+        p->LastSpeed = s1;
 }
 
 // The tach, the shift light and the gear, 0x0017f470 to 0x0017f708.
@@ -790,7 +845,8 @@ static void render_race_position(struct Player *p, Race *race,
                                      (uint32_t)WorldTimer,
                                      pos < p->LastRacePosition);
     }
-    p->LastRacePosition = pos;
+    if (PlayerNetLocal < 0)
+        p->LastRacePosition = pos;
     set_vis(p->pFlailerBigRacePosition, 1);
     set_vis(p->pFlailerBigRaceExtension, 1);
     set_vis(p->pFlailerBigRaceTotal, 1);
@@ -1024,6 +1080,8 @@ void player_render_hud(struct Player *p)
     if (p->CurrentHudFeatures & HUD_ANY_GAUGE) {
         render_speed(p, car, ti);
         render_tach(p, car, ti);
+    } else if (PlayerNetLocal >= 0) {
+        gWirelessShownSpeed = 999;
     } else {
         p->LastSpeed = 999;
     }
@@ -1063,11 +1121,8 @@ void player_render_hud(struct Player *p)
         if ((p->CurrentHudFeatures & HUD_LAP_COUNTER)
             && p->pFlailerLapCounter != NULL)
             render_lap_counter(p, race, rc);
-        if (p->LastRacePosition != pos) {
-            p->PosChangeTime = (float)WorldTimer * 0.00025f;
-            p->PositionFlag = pos < p->LastRacePosition ? 1 : -1;
-        }
-        p->LastRacePosition = pos;
+        if (PlayerNetLocal < 0)
+            test_race_position(p, pos);
         if ((p->CurrentHudFeatures & HUD_RACE_POSITION)
             && p->pFlailerBigRacePosition != NULL)
             render_race_position(p, race, rc);
@@ -1124,7 +1179,7 @@ static void start_bonus(struct Player *p, Race *race)
 
     if (rc == NULL)
         return;
-    if (PlayerNumPlayers == 2
+    if (PlayerNumPlayers >= 2
         && race_parameters_num_eliminated(&TheRaceParameters) == 0) {
         int32_t n = race->NumRacingCars - 1;
         int32_t v = rc->RacePosition - 1;
@@ -1175,6 +1230,8 @@ void player_update_hud(struct Player *p)
                 gUpdateScoringFn(p);
         }
     }
+    if (PlayerNetLocal >= 0)
+        test_wireless_points(p, race);
     if (p->CurrentHudFeatures != 0)
         player_render_hud(p);
 }

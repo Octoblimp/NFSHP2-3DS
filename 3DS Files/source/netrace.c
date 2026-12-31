@@ -11,12 +11,13 @@
 #include "fred.h"
 #include "fredrace.h"
 #include "gameflow.h"
+#include "netstep.h"
 #include "portlang.h"
 #include "race.h"
 #include "raceevent.h"
 #include "raceparams.h"
 
-#define SETUP_VERSION 2
+#define SETUP_VERSION 3
 
 // The popup's answers: BACK's, and what SELECT gives a popup with no
 // buttons, which only puts it back.
@@ -32,7 +33,7 @@ typedef struct SetupHeader {
     int32_t         numPlayerCars;      // Fred's
     uint32_t        seed;               // bDefaultSeed, the race built
     int8_t          driver[WIRELESS_MAX_CONSOLES];
-    uint16_t        rpSize, driverSize, eventSize;
+    uint16_t        rpSize, seatsSize, driverSize, eventSize;
     uint8_t         numDrivers;
     uint8_t         stateInEvent;       // the event's state its own
     cPlayerSettings settings[WIRELESS_MAX_CONSOLES];   // each place's
@@ -42,7 +43,7 @@ typedef struct SetupHeader {
 
 // The setup's whole, the most drivers there can be.
 typedef char setup_fits[
-    sizeof(SetupHeader) + sizeof(RaceParameters)
+    sizeof(SetupHeader) + sizeof(RaceParameters) + sizeof(RaceSeats)
     + RACE_PARAMETERS_MAX_DRIVERS * sizeof(DriverInfo) + sizeof(RaceEvent)
     <= NETRACE_SETUP_MAX ? 1 : -1];
 
@@ -255,25 +256,37 @@ static void start(uint32_t seed)
     if (R->game.goRacing) R->game.goRacing();
 }
 
-// GO to place `p`: the race's seed.
+// GO to place `p`: the race's seed and delay.
 static void sendGo(int p)
 {
-    uint8_t m[4];
+    uint8_t m[5];
 
     m[0] = (uint8_t)R->seed;
     m[1] = (uint8_t)(R->seed >> 8);
     m[2] = (uint8_t)(R->seed >> 16);
     m[3] = (uint8_t)(R->seed >> 24);
+    m[4] = (uint8_t)R->delay;
     R->net.send(R->race.peer[p], NETRACE_MSG_GO, m, sizeof m);
 }
 
 // The host's: every console racing and still on has loaded.
 static void maybeGo(void)
 {
-    int p;
+    int p, n = 1, trip = -1;
 
     for (p = 1; p < R->race.consoles; p++)
         if (R->driver[p] >= 0 && placeAlive(p) && !R->loaded[p]) return;
+    for (p = 1; p < R->race.consoles; p++) {
+        int ms;
+
+        if (R->driver[p] < 0 || !placeAlive(p)) continue;
+        n++;
+        ms = R->net.peerRtt ? R->net.peerRtt(R->race.peer[p]) : -1;
+        if (ms > trip) trip = ms;
+    }
+    R->delay = netstep_delay_for(trip, n);
+    say("netrace: the longest trip %d ms, %d frames of delay", trip,
+        R->delay);
     R->seed = bDefaultSeed;
     for (p = 1; p < R->race.consoles; p++)
         if (R->driver[p] >= 0 && placeAlive(p)) sendGo(p);
@@ -282,17 +295,21 @@ static void maybeGo(void)
 
 // ------------------------------------------------------------ the build
 
-// gFredNetRideFn: AI racer `ai`'s place, a player's. The players start
-// behind the CPU racers and the two players, in the order of their places;
-// the CPU racers, past them, take the front by performance as retail's do.
-static int32_t aiRide(int32_t ai, RideInfo* ride, int32_t* startPos)
+// The car of three or more players' that dents: this console's own, as two
+// player's do. The setup goes without it, since each console's differs; the
+// race's cars do not (it is what is drawn alone).
+static void ownDents(void)
 {
-    if (ai < 0 || ai >= R->humanAI) return 0;
-    *ride = R->cars[R->aiPlace[ai]].ride;
-    ride->InstanceIndex      = 0;
-    ride->CanBeVertexDamaged = 0;   // as retail's AI racers
-    *startPos = R->race.cpu + 3 + ai;
-    return 1;
+    int i;
+
+    if (TheRaceParameters.NumPlayerCars <= 2) return;
+    for (i = 0; i < TheRaceParameters.NumDriverInfo; i++) {
+        DriverInfo* d = &DriverInfoTable[i];
+
+        if (d->TheDriverType == DRIVER_TYPE_PLAYER)
+            d->CurrentRideInfo.CanBeVertexDamaged =
+                d->UniqueDriverNumber == R->driver[R->race.place];
+    }
 }
 
 // Packs the host's race setup to send.
@@ -314,6 +331,7 @@ static void pack(void)
     h.seed          = bDefaultSeed;
     memcpy(h.driver, R->driver, sizeof h.driver);
     h.rpSize        = (uint16_t)sizeof(RaceParameters);
+    h.seatsSize     = (uint16_t)sizeof(RaceSeats);
     h.driverSize    = (uint16_t)sizeof(DriverInfo);
     h.eventSize     = (uint16_t)sizeof(RaceEvent);
     h.numDrivers    = (uint8_t)n;
@@ -328,6 +346,8 @@ static void pack(void)
     s += sizeof h;
     memcpy(s, &TheRaceParameters, sizeof(RaceParameters));
     s += sizeof(RaceParameters);
+    memcpy(s, &TheRaceSeats, sizeof(RaceSeats));
+    s += sizeof(RaceSeats);
     memcpy(s, DriverInfoTable, (size_t)n * sizeof(DriverInfo));
     s += (size_t)n * sizeof(DriverInfo);
     memcpy(s, &TheRaceEvent, sizeof(RaceEvent));
@@ -357,62 +377,68 @@ static void sendSetup(int p)
     }
 }
 
-// The host's: retail's StartRace with the first client as the second
-// player and the rest in AI racers' places, the frontend's second player
-// put back after, and what it made to every client racing.
+// The race over or never run, the frontend's players are two again: its
+// screens know no more.
+static void frontendPlayers(void)
+{
+    if (Fred.NumPlayerCars > 2) Fred.NumPlayerCars = 2;
+    if (TheRaceParameters.NumPlayerCars > 2)
+        TheRaceParameters.NumPlayerCars = 2;
+}
+
+// The host's: retail's StartRace with a player for each console still on, in
+// the order of their places, the frontend's second player put back after, and
+// what it made to every client racing.
 static void build(BGameFlow* gf)
 {
     RaceParameters* rp = &TheRaceParameters;
     RideInfo*       r1;
     RideInfo        keepRide;
     cPlayerSettings keepSettings;
-    int             p, second = -1;
+    int             p, n = 1;
 
     for (p = 0; p < WIRELESS_MAX_CONSOLES; p++) R->driver[p] = -1;
-    R->humanAI = 0;
-    for (p = 1; p < R->race.consoles; p++) {
-        if (!placeAlive(p) || !R->cars[p].in) continue;
-        if (second < 0) {
-            second       = p;
-            R->driver[p] = 1;
-        } else if (R->humanAI < NETRACE_MAX_HUMAN_AI) {
-            R->aiPlace[R->humanAI] = p;
-            R->driver[p]           = (int8_t)(100 + R->humanAI);
-            R->humanAI++;
-        }
-    }
-    if (second < 0) {
+    for (p = 1; p < R->race.consoles; p++)
+        if (placeAlive(p) && R->cars[p].in) R->driver[p] = (int8_t)n++;
+    if (n < 2) {
         lostAll(gf);
         return;
     }
     R->driver[0]        = 0;
     R->cars[0].settings = Fred.FrontendPlayers[0].mPlayerSettings;
-    // The host's CPU racers and the players still on in AI racers' places,
-    // the two players behind the CPU racers; a Lap Knockout's laps are one
-    // fewer than the cars, as track select counts them.
-    rp->NumAICars              = R->race.cpu + R->humanAI;
-    rp->PlayerStartPosition[0] = (int8_t)(R->race.cpu + 1);
-    rp->PlayerStartPosition[1] = (int8_t)(R->race.cpu + 2);
+    // The players start behind the host's CPU racers; a Lap Knockout's laps
+    // are one fewer than the cars, as track select counts them.
+    Fred.NumPlayerCars = n;
+    rp->NumPlayerCars  = n;
+    rp->NumAICars      = R->race.cpu;
     if (Fred.GameType == 5)
         rp->NumLapsInRace = rp->NumAICars + rp->NumPlayerCars - 1;
 
     r1           = R->game.selectedRide(1);
     keepRide     = *r1;
     keepSettings = Fred.FrontendPlayers[1].mPlayerSettings;
-    *r1          = R->cars[second].ride;
-    Fred.FrontendPlayers[1].mPlayerSettings = R->cars[second].settings;
-    gFredNetRideFn = aiRide;
+    memset(FredSeats, 0, sizeof FredSeats);
+    memset(&TheRaceSeats, 0, sizeof TheRaceSeats);
+    *race_player_start(0) = (int8_t)(R->race.cpu + 1);
+    for (p = 1; p < R->race.consoles; p++) {
+        int d = R->driver[p];
+
+        if (d < 0) continue;
+        *R->game.selectedRide(d) = R->cars[p].ride;
+        fred_player(&Fred, d)->mPlayerSettings = R->cars[p].settings;
+        *race_player_start(d) = (int8_t)(R->race.cpu + 1 + d);
+    }
     R->game.startRace();
-    gFredNetRideFn = NULL;
     *r1 = keepRide;
     Fred.FrontendPlayers[1].mPlayerSettings = keepSettings;
 
     // The load's flow leaves the screen, its popup with it, this frame.
     R->stage = NR_LOADING;
     pack();
-    say("netrace: built, track %d, %d drivers, %d players in AI places, "
-        "seed %08lx, %u bytes", (int)rp->TrackNumber, (int)rp->NumDriverInfo,
-        R->humanAI, (unsigned long)bDefaultSeed, (unsigned)R->setupLen);
+    ownDents();
+    say("netrace: built, track %d, %d drivers, %d players, seed %08lx, "
+        "%u bytes", (int)rp->TrackNumber, (int)rp->NumDriverInfo, n,
+        (unsigned long)bDefaultSeed, (unsigned)R->setupLen);
     for (p = 1; p < R->race.consoles; p++)
         if (R->driver[p] >= 0) sendSetup(p);
 }
@@ -433,14 +459,14 @@ static void take(BGameFlow* gf)
 
     if (R->setupLen >= sizeof h) {
         memcpy(&h, s, sizeof h);
-        need = sizeof h + h.rpSize + (size_t)h.numDrivers * h.driverSize
-             + h.eventSize;
+        need = sizeof h + h.rpSize + h.seatsSize + (size_t)h.numDrivers * h.driverSize + h.eventSize;
         memcpy(&rp, s + sizeof h, sizeof rp < R->setupLen - sizeof h
                                   ? sizeof rp : R->setupLen - sizeof h);
     }
     if (R->setupLen < sizeof h || h.magic[0] != 'N' || h.magic[1] != 'R'
         || h.version != SETUP_VERSION || h.consoles != R->race.consoles
         || h.rpSize != sizeof(RaceParameters)
+        || h.seatsSize != sizeof(RaceSeats)
         || h.driverSize != sizeof(DriverInfo)
         || h.eventSize != sizeof(RaceEvent)
         || h.numDrivers > RACE_PARAMETERS_MAX_DRIVERS
@@ -462,6 +488,9 @@ static void take(BGameFlow* gf)
     own.JumpCams = rp.GlobalDisplaySettings.JumpCams;
     own.ZoneCams = rp.GlobalDisplaySettings.ZoneCams;
     TheRaceParameters.GlobalDisplaySettings = own;
+    memcpy(&TheRaceSeats, s, sizeof(RaceSeats));
+    s += sizeof(RaceSeats);
+    memset(FredSeats, 0, sizeof FredSeats);
     memcpy(DriverInfoTable, s, (size_t)h.numDrivers * sizeof(DriverInfo));
     s += (size_t)h.numDrivers * sizeof(DriverInfo);
     for (i = 0; i < h.numDrivers; i++)
@@ -480,7 +509,10 @@ static void take(BGameFlow* gf)
         R->cars[p].settings = h.settings[p];
         memcpy(R->names[p], h.name[p], sizeof R->names[p]);
         R->names[p][sizeof R->names[p] - 1] = 0;
+        if (h.driver[p] >= 2 && h.driver[p] < RACE_MAX_PLAYERS)
+            fred_player(&Fred, h.driver[p])->mPlayerSettings = h.settings[p];
     }
+    ownDents();
 
     R->stage = NR_LOADING;
     say("netrace: setup taken, track %d, %d drivers, driver %d, seed %08lx",
@@ -657,11 +689,12 @@ static void clientRead(BGameFlow* gf)
            && R->net.recv(0, &m)) {
         if (m.type == NETRACE_MSG_SETUP && R->stage <= NR_WAIT) {
             setupPiece(gf, &m);
-        } else if (m.type == NETRACE_MSG_GO && m.len >= 4
+        } else if (m.type == NETRACE_MSG_GO && m.len >= 5
                    && R->stage == NR_HOLD) {
             // Sent only once this console has said it held.
             R->seed = (uint32_t)m.data[0] | (uint32_t)m.data[1] << 8
                     | (uint32_t)m.data[2] << 16 | (uint32_t)m.data[3] << 24;
+            R->delay = m.data[4];
             start(R->seed);
         }
     }
@@ -673,6 +706,7 @@ void netrace_frame(BGameFlow* gf)
     // Only the lobby takes it down, its screen up.
     if (R->net.state && R->net.state() == WIRELESS_OFF) {
         say("netrace: the link is down");
+        frontendPlayers();
         R->stage = NR_OFF;
         return;
     }
@@ -688,6 +722,7 @@ void netrace_frame(BGameFlow* gf)
         if (gf->current == BGF_LOADING_FRONTEND
             || gf->current == BGF_IN_FRONTEND) {
             R->stage = NR_OFF;
+            frontendPlayers();
             say("netrace: off, the frontend next");
         }
         return;
@@ -737,6 +772,7 @@ void netrace_frame(BGameFlow* gf)
                 maybeGo();
             } else if (!placeAlive(0)) {
                 say("netrace: the host is gone; racing alone");
+                R->delay = NETSTEP_DELAY;
                 start(bDefaultSeed);
             } else if (!R->saidLoaded) {
                 uint8_t place = (uint8_t)R->race.place;
@@ -799,9 +835,9 @@ void netrace_begin(const LobbyRace* race)
         return;
     }
     say("netrace: begin, place %d of %d", race->place, race->consoles);
-    // The host's CPU racers, and the third to eighth consoles in AI racers'
-    // places, so there are as many by track select (Lap Knockout counts
-    // its laps there).
+    // The frontend knows two players: the third to eighth consoles count as
+    // AI racers until the race is built, so there are as many cars by track
+    // select (Lap Knockout counts its laps there).
     if (R->host) {
         TheRaceParameters.NumAICars = race->cpu + race->consoles - 2;
         say("netrace: %d AI racers, %d CPU", (int)TheRaceParameters.NumAICars,
@@ -827,6 +863,11 @@ int netrace_place(void)
 const LobbyRace* netrace_race(void)
 {
     return &R->race;
+}
+
+int netrace_delay(void)
+{
+    return R->delay;
 }
 
 int netrace_back_in(void)

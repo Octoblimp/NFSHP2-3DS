@@ -166,7 +166,7 @@ void tshaker_do_snapshot(tShaker *sh, ReplaySnapshot *s)
 
 // ------------------------------------------------------------ the globals
 
-tShaker  CameraShakers[2];                  // 0x002fa820
+tShaker  CameraShakers[PLAYER_MAX];         // 0x002fa820, retail's two
 int32_t  bShakeTest;                        // gp-21912
 bVector3 vShakeTest;                        // 0x002fa6e0
 
@@ -206,7 +206,7 @@ void shake_static_init(void)
     vShakeAccelBias.z = 2.0f;
     ShakeAmplitudeEnvelope.pPoints = ShakeAmplitudePoints;
     ShakeAmplitudeEnvelope.nPoints = 5;
-    for (i = 0; i < 2; i++)
+    for (i = 0; i < PLAYER_MAX; i++)
         tshaker_init(&CameraShakers[i]);
 }
 
@@ -214,7 +214,7 @@ void reset_camera_shakers(void)
 {
     int32_t i;
 
-    for (i = 0; i < 2; i++)
+    for (i = 0; i < PLAYER_MAX; i++)
         tshaker_init(&CameraShakers[i]);
 }
 
@@ -235,7 +235,7 @@ void update_camera_shakers(void)
         tshaker_start_shaking(&CameraShakers[0], &vShakeTest,
                               SHAKE_TEST_DURATION, SHAKE_FREQUENCY);
     }
-    for (i = 0; i < 2; i++)
+    for (i = 0; i < PLAYER_MAX; i++)
         tshaker_update(&CameraShakers[i], WorldTimeElapsed);
 }
 
@@ -253,7 +253,8 @@ int32_t is_shake_active(int32_t i)
 // translation row, as the image does (its frame has the matrix at sp+16
 // and eMulVector's output at sp+64). So the tip moves the camera too, and
 // the y and z angles read that row after the rotations before them have
-// turned it.
+// turned it. View 1 and its mirror are this console's own player's in a
+// wireless race (player.h, PlayerNetLocal).
 void apply_camera_shake(int32_t view, bMatrix4 *m)
 {
     bVector3 shake;
@@ -264,7 +265,7 @@ void apply_camera_shake(int32_t view, bMatrix4 *m)
     if (pCurrentWorld->fTimeScale < 1.0f)
         return;
     if (view == EVIEW_ID_PLAYER1 || view == EVIEW_ID_PLAYER1_RVM)
-        i = 0;
+        i = PlayerNetLocal > 0 ? PlayerNetLocal : 0;
     else if (view == EVIEW_ID_PLAYER2)
         i = 1;
     else

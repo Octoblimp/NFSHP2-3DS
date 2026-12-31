@@ -106,10 +106,10 @@ static int32_t is_time(Timer t)
 // ------------------------------------------------------------- who set it
 
 // Retail reads PlayerPlayersByIndex unchecked up to NumPlayers; the port
-// stops at its two and skips an empty one.
+// stops at its table's end and skips an empty one.
 static int32_t which_player(const FredHighScore *e, int lap)
 {
-    int32_t n = PlayerNumPlayers < 2 ? PlayerNumPlayers : 2;
+    int32_t n = PlayerNumPlayers < PLAYER_MAX ? PlayerNumPlayers : PLAYER_MAX;
     int32_t i;
 
     for (i = 0; i < n; i++) {
@@ -188,8 +188,8 @@ static void hide_row(uint32_t hash, uint32_t pos, uint32_t name,
 // Retail's GetDriver for the speech's row takes whether the player is 1,
 // and the one for the place takes the player; the port keeps both.
 // Retail indexes PlayerTextColors by the player unchecked (2 lands on
-// DefaultTextColor); the port is DefaultTextColor for anything but 0
-// and 1. A name the table does not have, which retail prints from NULL,
+// DefaultTextColor); the port is DefaultTextColor for anything but
+// a player's number. A name the table does not have, which retail prints from NULL,
 // is "".
 static void show_record(uint32_t hash, const FredHighScore *e, int32_t k,
                         int32_t (*which)(const FredHighScore *),
@@ -224,7 +224,7 @@ static void show_record(uint32_t hash, const FredHighScore *e, int32_t k,
     flailer_printf(hash, time, "%s", buf);
     pl = which(e);
     if (pl != -1) {
-        if (pl == 0 || pl == 1)
+        if ((uint32_t)pl < PLAYER_MAX)
             color = &PlayerTextColors[pl];
         if (rs->Player == -1) {
             const TransientStatsElement *d;
@@ -414,6 +414,8 @@ LapTimesDisplay *lap_times_display_construct(LapTimesDisplay *d,
     const struct Player *p;
     const TransientStatsElement *a, *b;
     int32_t np = TheRaceParameters.NumPlayerCars;
+    int32_t many = np > 2 || (np == 2 && PlayerNetLocal >= 0
+                              && !players_are_two());
     int32_t na, nb, n, bestA, bestB, i;
 
     d->ScreenHash = hash;
@@ -424,15 +426,21 @@ LapTimesDisplay *lap_times_display_construct(LapTimesDisplay *d,
         if (p == NULL)
             return d;
     }
+    // Other than retail's two players, a wireless race's: this console's own,
+    // alone.
+    if (many)
+        p = player_shown(0);
+    if (p == NULL)
+        return d;
     show_player_name(hash, LAP_TIMES_OBJ_P1_NAME, p);
-    if (np == 2) {
+    if (np == 2 && !many) {
         p = PlayerPlayersByIndex[1];
         if (p == NULL)
             return d;
         show_player_name(hash, LAP_TIMES_OBJ_P2_NAME, p);
     }
-    a = transient_stats_get_driver(ts, 0);
-    b = transient_stats_get_driver(ts, 1);
+    a = transient_stats_get_driver(ts, many ? p->PlayerNumber : 0);
+    b = many ? NULL : transient_stats_get_driver(ts, 1);
     if (a == NULL) {
         a = b;
         b = NULL;

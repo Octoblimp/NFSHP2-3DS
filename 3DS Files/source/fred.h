@@ -165,6 +165,16 @@ typedef char frontenddatabase_layout_check[
 // Fred, retail's 0x002fc050.
 extern FrontendDatabase Fred;
 
+// The port's: the third player of a wireless race on, whom Fred, laid out as
+// retail's, has no room for. Filled for the race alone; nothing saves them.
+extern FrontendPlayerInfo FredSeats[RACE_MAX_PLAYERS - 2];
+
+// Player `n`'s, by PlayerNumber, in `f` or past it in FredSeats.
+static inline FrontendPlayerInfo *fred_player(FrontendDatabase *f, int32_t n)
+{
+    return n < 2 ? &f->FrontendPlayers[n] : &FredSeats[n - 2];
+}
+
 // Fred as the byte image the card saves and bsetup.c's FRED_* offsets
 // index.
 uint8_t *fred_bytes(void);

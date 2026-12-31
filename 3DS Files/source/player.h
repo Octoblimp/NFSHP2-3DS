@@ -314,14 +314,16 @@ int32_t player_is_camera_pov_in_car(const struct Player *p);
 // adds to them and the destructor takes away. Car's catchup reads the
 // count and pPlayersByNumber and tests neither entry for NULL; RenderCars
 // tests each pPlayersByIndex entry.
+// Retail's tables hold two; the port's hold a wireless race's eight.
+#define PLAYER_MAX 8
 extern int32_t        PlayerNumPlayers;
-extern struct Player *PlayerPlayersByNumber[2];
-extern struct Player *PlayerPlayersByIndex[2];
+extern struct Player *PlayerPlayersByNumber[PLAYER_MAX];
+extern struct Player *PlayerPlayersByIndex[PLAYER_MAX];
 
-// The port's. A wireless race runs both players on every console, the same
+// The port's. A wireless race runs every player on every console, the same
 // race, and each console shows only its own, as a race of one shows its
 // player: the view, the mirror, the HUD and the sound. PlayerNetLocal is that
-// player's number, 0 or 1, or -1 to show every player, as retail does. Where
+// player's number, or -1 to show every player, as retail does. Where
 // only what is shown reads a count of players, PLAYER_SHOWN_COUNT stands in
 // for it, and player_shown(i) for PlayerPlayersByIndex[i].
 extern int32_t PlayerNetLocal;
@@ -332,6 +334,27 @@ static inline struct Player *player_shown(int32_t i)
     return PlayerNetLocal >= 0 ? PlayerPlayersByNumber[PlayerNetLocal]
                                : PlayerPlayersByIndex[i];
 }
+
+// Whether the race has retail's two players, numbers 0 and 1. A wireless
+// knockout can come down to any two of its eight.
+static inline int players_are_two(void)
+{
+    return PlayerNumPlayers == 2 && PlayerPlayersByNumber[0] != NULL
+        && PlayerPlayersByNumber[1] != NULL;
+}
+
+// Whether a wireless race has two players or more left, any of its eight.
+static inline int players_are_net(void)
+{
+    return PlayerNetLocal >= 0 && PlayerNumPlayers >= 2;
+}
+
+// The port's, for a wireless race: the first and the last of its players by
+// race place, and the place that parts the AI cars minding the first from
+// those minding the last: the middle of the AI field, moved one back for
+// each player at or ahead of it, as retail does for its two.
+int32_t players_split_ai(int32_t numAICars, struct Player **first,
+                         struct Player **last);
 
 // Player::GetSpeedRatio, 0x001811e8: the mean of pAverageSpeedRatio.
 static inline float player_get_speed_ratio(const struct Player *p)

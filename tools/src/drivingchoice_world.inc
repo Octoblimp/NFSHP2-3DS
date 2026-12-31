@@ -194,7 +194,7 @@ static tCopManagerHead copm;
 static tCop cops[7];
 static struct Player plobj[2];
 int32_t PlayerNumPlayers;
-struct Player *PlayerPlayersByIndex[2];
+struct Player *PlayerPlayersByIndex[PLAYER_MAX];
 
 // Step 11d-3b's: each car's point to steer to, and the cop manager's
 // pursuits and their roadblocks.

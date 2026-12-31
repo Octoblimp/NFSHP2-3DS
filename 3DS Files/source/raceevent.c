@@ -485,6 +485,8 @@ int32_t raceevent_calc_starting_positions(RaceEvent *ev)
             return 0;
         rp->PlayerStartPosition[0] = (int8_t)ev->aResults[0].nPosition;
         rp->PlayerStartPosition[1] = (int8_t)ev->aResults[1].nPosition;
+        for (i = 2; i < ev->nInitialPlayers && i < RACE_MAX_PLAYERS; i++)
+            *race_player_start(i) = (int8_t)ev->aResults[i].nPosition;
         for (i = 0; i < 8; i++) {
             d = race_parameters_find_driver(
                 rp, raceevent_driver_number_from_racer_index(ev, i));
@@ -521,7 +523,8 @@ int32_t raceevent_is_there_another_race(const RaceEvent *ev)
                 n++;
         }
         if ((uint32_t)raceevent_driver_number_from_racer_index(
-                ev, raceevent_get_last_place(ev)) <= 1u)
+                ev, raceevent_get_last_place(ev))
+            <= (Fred.NumPlayerCars > 2 ? (uint32_t)Fred.NumPlayerCars - 1u : 1u))
             n--;
         if (n <= 0)
             return 0;

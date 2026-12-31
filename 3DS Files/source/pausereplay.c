@@ -17,7 +17,7 @@
 // PlayersByNumber[n] (gp-20936), which retail indexes with no test.
 static struct Player *player_by_number(int32_t n)
 {
-    return n >= 0 && n < 2 ? PlayerPlayersByNumber[n] : NULL;
+    return n >= 0 && n < PLAYER_MAX ? PlayerPlayersByNumber[n] : NULL;
 }
 
 int32_t pause_menu_replay_special_event(const ReplaySpecialEventInfo *e)

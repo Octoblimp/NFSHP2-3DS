@@ -53,11 +53,12 @@
 Race *pCurrentRace;
 RaceCoordinator *pRaceCoordinator;
 RaceParameters TheRaceParameters;
+RaceSeats TheRaceSeats;
 struct PauseMenu *ThePauseMenu;
 ReplayManager *pReplayManager;
 int32_t PlayerNumPlayers;
-struct Player *PlayerPlayersByNumber[2];
-struct Player *PlayerPlayersByIndex[2];
+struct Player *PlayerPlayersByNumber[PLAYER_MAX];
+struct Player *PlayerPlayersByIndex[PLAYER_MAX];
 void (*gChangeToScreenFn)(const char *name, int32_t push);
 int32_t (*gReplayMuteHighlightsFn)(const struct ReplayManager *rm);
 void (*gRestoreTypeChangedHandlersFn)(void);

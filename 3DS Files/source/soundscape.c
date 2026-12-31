@@ -492,7 +492,7 @@ int32_t soundscape_find_good_reverb_area(struct Car *car)
 
 void soundscape_set_reverb_volume(float v, struct Car *car)
 {
-    if (TheRaceParameters.NumPlayerCars < 2) {
+    if (PLAYER_SHOWN_COUNT(TheRaceParameters.NumPlayerCars) < 2) {
         SoundScapeTargetReverbVolume = v;
         return;
     }
@@ -571,7 +571,7 @@ void soundscape_update_reverb_areas(void)
     }
 
     for (i = 0; i < 2; i++) {
-        struct Player *p = PlayerPlayersByIndex[i];
+        struct Player *p = i < PLAYER_SHOWN_COUNT(2) ? player_shown(i) : NULL;
 
         cars[i] = p != NULL ? p->MyCar : NULL;
         if (p != NULL)

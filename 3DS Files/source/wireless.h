@@ -114,6 +114,10 @@ void wireless_leave(void);
 // at `nowMs`, and the network's status.
 void wireless_pump(uint32_t nowMs);
 
+// What is queued for the next packet, sent now, with nothing read: the race's
+// pads and records go out in the frame they are made in, not in the next.
+void wireless_flush(uint32_t nowMs);
+
 WirelessState wireless_state(void);
 int           wireless_is_host(void);
 
@@ -123,6 +127,9 @@ int           wireless_peer_count(void);
 int           wireless_peer_alive(int i);
 uint16_t      wireless_peer_node(int i);
 const char   *wireless_peer_name(int i);
+
+// The trip to peer i and back, in ms (wl_link_rtt), or -1.
+int           wireless_peer_rtt(int i);
 
 // The link to peer i, for wl_link_send and wl_link_recv; NULL once it
 // has gone, or with no such peer.

@@ -12,7 +12,7 @@ each shows, sends and ends with (the harness's header has the list):
 
   - two consoles; the host's start before the cars, A on its wait; a
     client's car taken back and sent again; the host back to track
-    select; eight, six of them in AI racers' places;
+    select; eight, each a player;
   - a client gone before its car, while the host waits, while it loads;
     the only client gone, on the wait and on car select; the host gone
     while a client waits, picks its car, loads; a client leaving for the
@@ -34,8 +34,8 @@ each shows, sends and ends with (the harness's header has the list):
     and a next race's end then the frontend. Nothing of netrace's is read
     or sent while the last race's end is on the link, and a client says
     LOADED once a race;
-  - a console back after a restart: in an AI racer's place
-    and the second player's (Lap Knockout's state), let back in with the
+  - a console back after a restart: the third player's
+    and the second's (Lap Knockout's state), let back in with the
     setup again and GO on the race's seed once it has loaded, the same
     race as the host's; refused by netstep, in the event's next race, and
     as the host loads that race; given up on as it loads (sent off the
@@ -193,19 +193,6 @@ MUTATIONS = [
       "sendGo(p);", "        if (R->driver[p] >= 0) sendGo(p);"),
     M("nr-go-start", "    start(R->seed);\n}", "}"),
     # -- the build
-    M("nr-airide-range", "if (ai < 0 || ai >= R->humanAI) return 0;",
-      "if (ai < 0) return 0;"),
-    M("nr-airide-place", "*ride = R->cars[R->aiPlace[ai]].ride;",
-      "*ride = R->cars[1 + ai].ride;"),
-    M("nr-airide-instance", "    ride->InstanceIndex      = 0;\n", ""),
-    M("nr-airide-damage", "    ride->CanBeVertexDamaged = 0;", ""),
-    M("nr-airide-ret", "    *startPos = R->race.cpu + 3 + ai;\n    return 1;",
-      "    *startPos = R->race.cpu + 3 + ai;\n    return 0;"),
-    M("nr-airide-start", "    *startPos = R->race.cpu + 3 + ai;\n", ""),
-    M("nr-airide-start-cpu", "*startPos = R->race.cpu + 3 + ai;",
-      "*startPos = 3 + ai;"),
-    M("nr-airide-start-ai", "*startPos = R->race.cpu + 3 + ai;",
-      "*startPos = R->race.cpu + 3;"),
     M("nr-pack-magic", "h.magic[0]      = 'N';", "h.magic[0]      = 'X';"),
     M("nr-pack-version", "h.version       = SETUP_VERSION;",
       "h.version       = 0;"),
@@ -232,37 +219,59 @@ MUTATIONS = [
     M("nr-piece-total", "m[3] = (uint8_t)(R->setupLen >> 8);", "m[3] = 0;"),
     M("nr-piece-size", "if (n > NETRACE_PIECE) n = NETRACE_PIECE;",
       "if (n > NETRACE_PIECE - 1) n = NETRACE_PIECE - 1;"),
-    M("nr-build-second", "        if (second < 0) {\n            second       = p;",
-      "        if (0) {\n            second       = p;"),
-    M("nr-build-alive", "if (!placeAlive(p) || !R->cars[p].in) continue;",
-      "if (!R->cars[p].in) continue;"),
-    M("nr-build-lost", "    if (second < 0) {\n        lostAll(gf);\n",
-      "    if (second < 0) {\n"),
+    M("nr-build-alive", "if (placeAlive(p) && R->cars[p].in) R->driver[p]",
+      "if (R->cars[p].in) R->driver[p]"),
+    M("nr-build-car", "if (placeAlive(p) && R->cars[p].in) R->driver[p]",
+      "if (placeAlive(p)) R->driver[p]"),
+    M("nr-build-order", "R->driver[p] = (int8_t)n++;",
+      "R->driver[p] = (int8_t)(n++, p);"),
+    M("nr-build-lost", "    if (n < 2) {\n        lostAll(gf);\n",
+      "    if (n < 2) {\n"),
+    M("nr-build-players", "    Fred.NumPlayerCars = n;\n", ""),
+    M("nr-build-rp-players", "    rp->NumPlayerCars  = n;\n", ""),
+    M("nr-build-numai", "    rp->NumAICars      = R->race.cpu;\n", ""),
+    M("nr-build-start0", "*race_player_start(0) = (int8_t)(R->race.cpu + 1);",
+      "*race_player_start(0) = 1;"),
+    M("nr-build-start", "(int8_t)(R->race.cpu + 1 + d);",
+      "(int8_t)(1 + d);"),
+    M("nr-build-start-place", "(int8_t)(R->race.cpu + 1 + d);",
+      "(int8_t)(R->race.cpu + 1 + p);"),
+    M("nr-build-ride", "        *R->game.selectedRide(d) = R->cars[p].ride;\n",
+      ""),
+    M("nr-build-ride-place", "*R->game.selectedRide(d) = R->cars[p].ride;",
+      "*R->game.selectedRide(p) = R->cars[p].ride;"),
+    M("nr-build-settings", "        fred_player(&Fred, d)->mPlayerSettings = "
+      "R->cars[p].settings;\n", ""),
+    # -- the dents
+    M("nr-dents-two", "    if (TheRaceParameters.NumPlayerCars <= 2) return;\n",
+      ""),
+    M("nr-dents-three", "if (TheRaceParameters.NumPlayerCars <= 2) return;",
+      "if (TheRaceParameters.NumPlayerCars <= 3) return;"),
+    M("nr-dents-own", "d->UniqueDriverNumber == R->driver[R->race.place];",
+      "d->UniqueDriverNumber == R->race.place;"),
+    M("nr-dents-host", "    pack();\n    ownDents();\n", "    pack();\n"),
+    M("nr-dents-client", "    ownDents();\n\n    R->stage", "\n    R->stage"),
+    # -- the delay
+    M("nr-delay-alive", "        if (R->driver[p] < 0 || !placeAlive(p)) "
+      "continue;\n        n++;", "        if (R->driver[p] < 0) continue;\n"
+      "        n++;"),
+    M("nr-delay-longest", "if (ms > trip) trip = ms;", "trip = R->net.peerRtt(R->race.peer[1]);"),
+    M("nr-delay-peer", "R->net.peerRtt(R->race.peer[p]) : -1;",
+      "R->net.peerRtt(R->race.peer[1]) : -1;"),
+    M("nr-delay-go", "    m[4] = (uint8_t)R->delay;\n", "    m[4] = 3;\n"),
+    M("nr-pack-seats", "memcpy(s, &TheRaceSeats, sizeof(RaceSeats));",
+      "memset(s, 0, sizeof(RaceSeats));"),
+    M("nr-take-seats", "    memcpy(&TheRaceSeats, s, sizeof(RaceSeats));\n", ""),
     M("nr-build-host-settings", "R->cars[0].settings = "
       "Fred.FrontendPlayers[0].mPlayerSettings;",
       "R->cars[0].settings = Fred.FrontendPlayers[1].mPlayerSettings;"),
-    M("nr-build-numai", "    rp->NumAICars              = R->race.cpu + "
-      "R->humanAI;\n", ""),
-    M("nr-build-numai-cpu", "rp->NumAICars              = R->race.cpu + "
-      "R->humanAI;", "rp->NumAICars              = R->humanAI;"),
-    M("nr-build-numai-human", "rp->NumAICars              = R->race.cpu + "
-      "R->humanAI;", "rp->NumAICars              = R->race.cpu;"),
-    M("nr-build-start0", "rp->PlayerStartPosition[0] = (int8_t)(R->race.cpu "
-      "+ 1);", "rp->PlayerStartPosition[0] = 1;"),
-    M("nr-build-start1", "rp->PlayerStartPosition[1] = (int8_t)(R->race.cpu "
-      "+ 2);", "rp->PlayerStartPosition[1] = 2;"),
     M("nr-build-laps-type", "    if (Fred.GameType == 5)\n        rp->"
       "NumLapsInRace", "    if (Fred.GameType == 4)\n        rp->NumLapsInRace"),
     M("nr-build-laps", "rp->NumLapsInRace = rp->NumAICars + rp->NumPlayerCars "
       "- 1;", "rp->NumLapsInRace = rp->NumAICars + rp->NumPlayerCars;"),
-    M("nr-build-swap-ride", "    *r1          = R->cars[second].ride;\n", ""),
-    M("nr-build-swap-set", "    Fred.FrontendPlayers[1].mPlayerSettings = "
-      "R->cars[second].settings;\n", ""),
     M("nr-build-restore-ride", "    *r1 = keepRide;\n", ""),
     M("nr-build-restore-set", "    Fred.FrontendPlayers[1].mPlayerSettings = "
       "keepSettings;\n", ""),
-    M("nr-build-hook", "    gFredNetRideFn = aiRide;\n", ""),
-    M("nr-build-unhook", "    gFredNetRideFn = NULL;\n", ""),
     M("nr-build-stage", "    R->stage = NR_LOADING;\n    pack();", "    pack();"),
     M("nr-build-driver0", "    R->driver[0]        = 0;\n", ""),
     M("nr-build-send", "if (R->driver[p] >= 0) sendSetup(p);",
@@ -325,8 +334,8 @@ MUTATIONS = [
     # -- the frame
     M("nr-frame-down", "if (R->net.state && R->net.state() == WIRELESS_OFF) {",
       "if (0) {"),
-    M("nr-frame-off", "is down\");\n        R->stage = NR_OFF;\n",
-      "is down\");\n"),
+    M("nr-frame-off", "        frontendPlayers();\n        R->stage = NR_OFF;\n        return;",
+      "        frontendPlayers();\n        return;"),
     M("nr-frame-racing", "        if (R->host) racingRead();\n        "
       "return;\n", "        if (R->host) racingRead();\n"),
     M("nr-frame-ended", "    if (R->stage == NR_ENDED) {\n        if (gf->",
@@ -337,9 +346,8 @@ MUTATIONS = [
     M("nr-frame-ended-in", "        if (gf->current == BGF_LOADING_FRONTEND"
       "\n            || gf->current == BGF_IN_FRONTEND) {",
       "        if (gf->current == BGF_LOADING_FRONTEND) {"),
-    M("nr-frame-ended-off", "            R->stage = NR_OFF;\n            say("
-      "\"netrace: off, the frontend next\");", "            say(\"netrace: "
-      "off, the frontend next\");"),
+    M("nr-frame-ended-off", "            R->stage = NR_OFF;\n            "
+      "frontendPlayers();", "            frontendPlayers();"),
     M("nr-frame-ended-say", "            say(\"netrace: off, the frontend "
       "next\");\n", ""),
     M("nr-frame-ended-return", "        }\n        return;\n    }\n    // The "
@@ -605,8 +613,10 @@ EQUIVALENT = {
     # A's dismiss is on it, and the frame calls it only there.
     "nr-wait-stage",
     # Once built every place still on drives: the build waits for every
-    # car, and eight consoles fill at most the six AI racers' places.
+    # car, and each of eight consoles has a player.
     "nr-go-wait-driver",
+    # Both callers build only once every place still on has its car in.
+    "nr-build-car",
     # A message to a place gone goes nowhere: wireless_pump ticks no link
     # of a peer it has lost, and the fake drops it.
     "nr-go-alive",

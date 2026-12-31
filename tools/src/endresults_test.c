@@ -80,6 +80,9 @@ FrontendDatabase Fred;
 RaceParameters TheRaceParameters;
 RaceEvent TheRaceEvent;
 World *pCurrentWorld;
+struct Player *PlayerPlayersByNumber[PLAYER_MAX];
+struct Player *PlayerPlayersByIndex[PLAYER_MAX];
+int32_t PlayerNetLocal = -1;
 int32_t RealTimer;
 const CarTypeInfo *CarTypeInfoArray;
 EndGameScreens *pEndGameScreens;
@@ -87,7 +90,7 @@ int32_t (*gIsCarUnlockedFn)(int32_t carType, int32_t gameType);
 int32_t (*gCurrLanguageFn)(void);
 const char *(*gStartRaceTranslateFn)(int32_t id);
 const char *(*gStartRaceTranslateStringFn)(const char *s);
-const bVector4 PlayerTextColors[2] = {
+const bVector4 PlayerTextColors[PLAYER_MAX] = {
     { 134.0f, 96.0f, 48.0f, 128.0f },
     { 0.0f, 128.0f, 0.0f, 128.0f },
 };

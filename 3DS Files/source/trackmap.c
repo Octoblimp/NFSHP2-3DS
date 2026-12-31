@@ -17,6 +17,7 @@
 #include "emath.h"
 #include "esolid.h"
 #include "eview.h"
+#include "player.h"
 #include "race.h"
 #include "realtime.h"
 #include "world.h"
@@ -719,6 +720,31 @@ static void draw_player(TrackMap *m, Car *c, int32_t marker, int32_t layer,
                          info->CarDotSize, info->CarDotSize);
 }
 
+// A wireless race's players: this console's own over the rest, in player 1's
+// colour, the others in player 2's.
+static void draw_many_players(TrackMap *m, const bVector2 *centre,
+                              uint16_t angle, const bVector2 outer[4],
+                              TextureInfo *dots)
+{
+    const Player *own = player_shown(0);
+    int32_t       i;
+
+    for (i = 0; i < PlayerNumPlayers; i++) {
+        const Player *p = PlayerPlayersByIndex[i];
+        Car          *c = p != NULL ? p->MyCar : NULL;
+
+        if (c == NULL || c->RenderingEnabled == 0
+            || c->bVisibleOnTrackMap == 0)
+            continue;
+        if (p == own)
+            draw_player(m, c, TRACKMAP_MARKER_PLAYER_1, 2, centre, angle,
+                        outer, dots);
+        else
+            draw_player(m, c, TRACKMAP_MARKER_PLAYER_2, 1, centre, angle,
+                        outer, dots);
+    }
+}
+
 // A car from the World's table on `layer` in `marker`'s colour, if it is
 // drawn; the pursued car takes its own colour on layer 3 when `pursued`.
 static void draw_car(TrackMap *m, Car *c, int32_t marker, int32_t layer,
@@ -861,6 +887,8 @@ void trackmap_render(TrackMap *m)
             && c->bVisibleOnTrackMap != 0)
             draw_player(m, c, TRACKMAP_MARKER_PLAYER_1, 1, &centre, angle,
                         outer, dots);
+    } else if (players_are_net() && !players_are_two()) {
+        draw_many_players(m, &centre, angle, outer, dots);
     } else if (PlayerNumPlayers == 2) {
         Car *c1 = PlayerPlayersByNumber[0]->MyCar;
         Car *c2 = PlayerPlayersByNumber[1]->MyCar;

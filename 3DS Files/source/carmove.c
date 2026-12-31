@@ -114,6 +114,28 @@ void car_change_gear(Car *c, Gear gear)
     c->DispGear = gear;
 }
 
+// For more than retail's two players, a wireless race's: the car furthest
+// round but for this player's, so the leader is measured from the second and
+// every one else from the leader.
+static struct RacingCar *leading_other(const struct Player *me)
+{
+    struct RacingCar *best = NULL;
+    int32_t i;
+
+    for (i = 0; i < PlayerNumPlayers; i++) {
+        struct Player *p = PlayerPlayersByIndex[i];
+        struct RacingCar *rc;
+
+        if (p == me)
+            continue;
+        rc = race_get_racing_car(pCurrentRace, p->MyCar);
+        if (best == NULL
+            || best->CurrentLapNumberExact < rc->CurrentLapNumberExact)
+            best = rc;
+    }
+    return best;
+}
+
 // 0x001334f0. Two players racing with Boost on: the car's BoostFactor is
 // the catchup graph at how far it leads the other player, in metres --
 // laps times the track's length, each car's own product, then the
@@ -131,11 +153,15 @@ void car_calculate_new_catchup_multipliers(Car *c)
     Graph g;
 
     if (c->pPlayer == NULL || RaceParametersBoost == 0
-        || PlayerNumPlayers != 2)
+        || (PlayerNumPlayers != 2 && !players_are_net()))
         return;
     me = race_get_racing_car(pCurrentRace, c);
-    op = PlayerPlayersByNumber[c->pPlayer->PlayerNumber == 0 ? 1 : 0];
-    other = race_get_racing_car(pCurrentRace, op->MyCar);
+    if (players_are_two()) {
+        op = PlayerPlayersByNumber[c->pPlayer->PlayerNumber == 0 ? 1 : 0];
+        other = race_get_racing_car(pCurrentRace, op->MyCar);
+    } else {
+        other = leading_other(c->pPlayer);
+    }
     len = TheTrackPathManager.TrackLength;
     lead = me->CurrentLapNumberExact * len
            - other->CurrentLapNumberExact * len;

@@ -210,6 +210,7 @@ void racecoordinator_init_for_race(RaceCoordinator *rc)
 {
     struct DriverInfo *d;
     void *mem;
+    int32_t i;
     RCState state;
     eRaceStage stage;
 
@@ -222,6 +223,15 @@ void racecoordinator_init_for_race(RaceCoordinator *rc)
     if (d != NULL && d->EliminatedRank <= 0) {
         mem = bMalloc((int)sizeof(struct Player), "Player2", 0, RC_POOL);
         player_init((struct Player *)mem, 1, 1);
+    }
+    // A wireless race's others.
+    for (i = 2; i < PLAYER_MAX; i++) {
+        d = race_parameters_get_driver_info_by_driver_number(i);
+        if (d == NULL || d->TheDriverType != DRIVER_TYPE_PLAYER
+            || d->EliminatedRank > 0)
+            continue;
+        mem = bMalloc((int)sizeof(struct Player), "PlayerN", 0, RC_POOL);
+        player_init((struct Player *)mem, i, i);
     }
     (void)track_get_info(RaceParametersTrackNumber);
 
@@ -369,7 +379,7 @@ void set_ai_driver_modes_from_players(void)
 
     if (pCurrentWorld == NULL || pCurrentRace == NULL)
         return;
-    if (RaceParametersNumPlayerCars == 2) {
+    if (RaceParametersNumPlayerCars == 2 && players_are_two()) {
         struct Player *a = PlayerPlayersByNumber[0];
         struct Player *b = PlayerPlayersByNumber[1];
         int32_t posA = race_get_racing_car(pCurrentRace, a->MyCar)->RacePosition;
@@ -400,6 +410,20 @@ void set_ai_driver_modes_from_players(void)
             else
                 c->State.DriverMode = leader;
             w = pCurrentWorld;
+        }
+    } else if (players_are_net()) {
+        struct Player *first, *last;
+        int32_t half = players_split_ai(RaceParametersNumAICars, &first,
+                                        &last);
+
+        w = pCurrentWorld;
+        for (i = 0; i < w->CopCarPos - w->AICarPos; i++) {
+            Car *c = w->CarTable[w->AICarPos + i];
+
+            c->State.DriverMode =
+                half < race_get_racing_car(pCurrentRace, c)->RacePosition
+                    ? last->PlayerSettings.DrivingStyle
+                    : first->PlayerSettings.DrivingStyle;
         }
     } else {
         int32_t style = PlayerPlayersByIndex[0]->PlayerSettings.DrivingStyle;

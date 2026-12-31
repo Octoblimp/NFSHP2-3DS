@@ -26,14 +26,16 @@ NisInfo *NisInfoTable;
 const int32_t NumScannerConfigs;
 const int32_t NumValidJoystickConfigurations;
 int32_t        PlayerNumPlayers;
-struct Player *PlayerPlayersByIndex[2];
-struct Player *PlayerPlayersByNumber[2];
+struct Player *PlayerPlayersByIndex[PLAYER_MAX];
+struct Player *PlayerPlayersByNumber[PLAYER_MAX];
 const ScannerConfig ScannerConfigTable[];
 int32_t SkipFEEnableJumpCam;
 int32_t SkipFEEnableZoneCam;
 int32_t SkipFERearView;
 int32_t SkipFESpeedoMode;
 RaceParameters TheRaceParameters;
+RaceSeats TheRaceSeats;
+int32_t PlayerNetLocal = -1;
 TrackPathManager TheTrackPathManager;
 TrackRouteManager TheTrackRouteManager;
 const ValidJoystickConfiguration

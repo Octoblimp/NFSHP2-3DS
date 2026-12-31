@@ -1172,13 +1172,21 @@ MUTATIONS = [
     M("ctor_score_anim", PIN, "    p->tScoreAnimation.PackedTime = 0x7fffffffu;",
       "    p->tScoreAnimation.PackedTime = 0x7ffffffeu;"),
     # the tables
-    M("ctor_index_one", PIN, "    if (PlayerNumPlayers < 2)\n        PlayerPlayersByIndex",
-      "    if (PlayerNumPlayers < 1)\n        PlayerPlayersByIndex"),
+    M("ctor_index_one", PIN,
+      "    if (PlayerNumPlayers < PLAYER_MAX)\n"
+      "        PlayerPlayersByIndex",
+      "    if (PlayerNumPlayers < 1)\n"
+      "        PlayerPlayersByIndex"),
     M("ctor_no_count", PIN, "    PlayerNumPlayers++;\n", ""),
     M("ctor_no_by_number", PIN, "        PlayerPlayersByNumber[number] = p;\n", ""),
-    M("ctor_settings_zero", PIN, "        p->PlayerSettings = RaceParametersPlayerSettings[number];",
-      "        p->PlayerSettings = RaceParametersPlayerSettings[0];"),
-    M("ctor_no_settings", PIN, "        p->PlayerSettings = RaceParametersPlayerSettings[number];\n", ""),
+    M("ctor_settings_zero", PIN,
+      "        p->PlayerSettings = *race_player_settings(number);",
+      "        p->PlayerSettings = "
+      "RaceParametersPlayerSettings[0];"),
+    M("ctor_no_settings", PIN,
+      "        p->PlayerSettings = "
+      "*race_player_settings(number);\n",
+      ""),
     M("ctor_other_kept", PIN, "    p->pOtherPlayer = NULL;\n", ""),
     M("ctor_no_link", PIN, "    if (PlayerNumPlayers == 2) {", "    if (0) {"),
     M("ctor_link_one", PIN,

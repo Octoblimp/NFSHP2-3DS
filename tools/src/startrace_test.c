@@ -78,12 +78,13 @@
 Race *pCurrentRace;
 RaceCoordinator *pRaceCoordinator;
 RaceParameters TheRaceParameters;
+RaceSeats TheRaceSeats;
 FrontendDatabase Fred;
 TrackInfo *CurrentTrackInfo;
 RaceEvent TheRaceEvent;
 int32_t (*gRaceEventGetRaceIndexFn)(void);
 void (*gChangeToScreenFn)(const char *name, int32_t push);
-struct Player *PlayerPlayersByNumber[2];
+struct Player *PlayerPlayersByNumber[PLAYER_MAX];
 
 static Race race;
 static RacingCar rcars[RACE_MAX_RACING_CARS];

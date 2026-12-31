@@ -77,7 +77,7 @@ APP_AUTHOR		:= Octoblimp
 # Menu read the icon and titles again instead of its cached ones.
 APP_VERSION_MAJOR	:= 1
 APP_VERSION_MINOR	:= 0
-APP_VERSION_MICRO	:= 8
+APP_VERSION_MICRO	:= 9
 
 # The HOME Menu banner (the logo as a spinning 3D badge), its sound (the
 # game's siren) and the icon are made from the retail files by
@@ -274,6 +274,14 @@ $(OUTPUT).3dsx	:	$(ELFFILE) $(_3DSXDEPS)
 	$(SILENTMSG) built ... $(notdir $@)
 
 $(OFILES_SOURCES) : $(HFILES)
+
+# The race's own code: every automatic variable starts at zero. The consoles of
+# a wireless race run it in step, and what an earlier call left on the stack is
+# not the same on each of them.
+SIM_OFILES	:=	$(filter ai% bel% car% cc% chopper% col% cop% driv% mell% nearby% phys% play% \
+			psycho% pull% pursuit% race% rc% smoke% spike% susp% tire% topo% track% traffic% \
+			tr% world%,$(filter-out cardamage% carrender% carsound% trackview% tiresound%,$(OFILES_SOURCES)))
+$(SIM_OFILES)	:	CFLAGS += -ftrivial-auto-var-init=zero
 
 $(ELFFILE)	:	$(OFILES)
 

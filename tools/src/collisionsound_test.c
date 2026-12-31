@@ -33,6 +33,7 @@ int32_t        SoundEnabled = 1;
 int32_t        WorldTimer;
 World         *pCurrentWorld;
 RaceParameters TheRaceParameters;
+int32_t PlayerNetLocal = -1;
 
 static uint32_t bits(float f)
 {

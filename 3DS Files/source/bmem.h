@@ -53,7 +53,8 @@ void bSetMemoryHooks(BMemMallocHook m, BMemFreeHook f);
 // race found 21 MB free and no 5 MB of it whole. The 3DS gives the top a heap
 // of its own (main.c's bMallocTop): a top block comes from TopAlloc, or from
 // malloc when that answers NULL, and bFree hands every block to TopFree
-// first, which frees it and answers 1 when it was the top's. NULL in a
+// first, which frees it and answers 1 when it was the top's. A block of any
+// pool goes there too when malloc has no room for it in one piece. NULL in a
 // harness: all from malloc.
 extern void *(*gBMemTopAllocFn)(size_t size, size_t align);
 extern int   (*gBMemTopFreeFn)(void *p);

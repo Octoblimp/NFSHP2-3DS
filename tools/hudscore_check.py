@@ -775,9 +775,13 @@ MUTATIONS = [
       "        else {"),
     M("anim-y0", "#define TWO_PLAYER_Y0     40.0f", "#define TWO_PLAYER_Y0     41.0f"),
     M("anim-y1", "#define TWO_PLAYER_Y1    280.0f", "#define TWO_PLAYER_Y1    240.0f"),
-    M("anim-no-add", "    if (a->bActive)\n        player_add_to_total_score(p, p->strPrevScore);\n", ""),
-    M("anim-add-always", "    if (a->bActive)\n        player_add_to_total_score",
-      "    if (1)\n        player_add_to_total_score"),
+    M("anim-no-add", "    else if (a->bActive)\n"
+      "        player_add_to_total_score(p, p->strPrevScore);\n",
+      ""),
+    M("anim-add-always", "    else if (a->bActive)\n"
+      "        player_add_to_total_score",
+      "    if (1)\n"
+      "        player_add_to_total_score"),
     M("anim-add-event", "player_add_to_total_score(p, p->strPrevScore);",
       "player_add_to_total_score(p, p->strEventScore);"),
     M("anim-score-slot", "#define SLOT_SCORE 10", "#define SLOT_SCORE 9"),
@@ -832,9 +836,13 @@ MUTATIONS = [
       "                         &at, &d, &d,"),
     M("anim-no-prev-copy", "    b_snprintf(p->strPrevScore, sizeof p->strPrevScore, \"%s\",\n"
       "               p->strEventScore);\n", ""),
-    M("anim-prev-before-add", "    a = slot_animator(p, SLOT_SCORE);\n    if (a->bActive)",
-      "    b_snprintf(p->strPrevScore, sizeof p->strPrevScore, \"%s\",\n"
-      "               p->strEventScore);\n    a = slot_animator(p, SLOT_SCORE);\n    if (a->bActive)"),
+    M("anim-prev-before-add", "    a = slot_animator(p, SLOT_SCORE);\n"
+      "    // A wireless",
+      "    b_snprintf(p->strPrevScore, sizeof p->strPrevScore, "
+      "\"%s\",\n"
+      "               p->strEventScore);\n"
+      "    a = slot_animator(p, SLOT_SCORE);\n"
+      "    // A wireless"),
     M("anim-title-up", "#define SCORE_TITLE_UP    20.0f", "#define SCORE_TITLE_UP    21.0f"),
     M("anim-title-down", "    at.y = at.y - SCORE_TITLE_UP;", "    at.y = at.y + SCORE_TITLE_UP;"),
     M("anim-no-stamp", "    p->tScoreAnimation.PackedTime = (uint32_t)WorldTimer;\n", ""),

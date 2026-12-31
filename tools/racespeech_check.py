@@ -842,14 +842,14 @@ def _switch_mutations():
 
 SP = ("static uint32_t single_p1_or_p2(const struct Car *car, uint32_t "
       "single,\n                                uint32_t one, uint32_t "
-      "two)\n{\n    if (TheRaceParameters.NumPlayerCars != 2)\n"
+      "two)\n{\n    if (!two_players())\n"
       "        return single;\n    return car == PlayerPlayersByNumber[0]"
       "->MyCar ? one : two;")
 SPT = ("                                             const uint32_t *two)"
-       "\n{\n    if (TheRaceParameters.NumPlayerCars != 2)\n        return "
+       "\n{\n    if (!two_players())\n        return "
        "single;\n    return car == PlayerPlayersByNumber[0]->MyCar ? one : "
        "two;")
-PSP = ("    if (TheRaceParameters.NumPlayerCars != 2)\n        return single;"
+PSP = ("    if (!two_players())\n        return single;"
        "\n    return player == 0 ? one : two;")
 LR = ("    int32_t t = (int32_t)racingcar_get_last_lap_time(car->pRacingCar)"
       "\n                    ->PackedTime;\n    const FredHighScore *best = "
@@ -871,13 +871,13 @@ HAND = [
     # ---- FlipCoinNoReplay and the player pickers
     _m("fc-ne", "bRandomI(2, bViewSeed) == 0", "bRandomI(2, bViewSeed) != 0"),
     _m("fc-3", "bRandomI(2, bViewSeed)", "bRandomI(3, bViewSeed)"),
-    _m("sp-n1", SP, SP.replace("!= 2", "!= 1")),
+    _m("sp-n1", SP, SP.replace("!two_players()", "two_players()")),
     _m("sp-swap", SP, SP.replace("? one : two", "? two : one")),
     _m("sp-ppn1", SP, SP.replace("ByNumber[0]", "ByNumber[1]")),
-    _m("spt-n1", SPT, SPT.replace("!= 2", "!= 1")),
+    _m("spt-n1", SPT, SPT.replace("!two_players()", "two_players()")),
     _m("spt-swap", SPT, SPT.replace("? one : two", "? two : one")),
     _m("spt-ppn1", SPT, SPT.replace("ByNumber[0]", "ByNumber[1]")),
-    _m("psp-n1", PSP, PSP.replace("!= 2", "!= 1")),
+    _m("psp-n1", PSP, PSP.replace("!two_players()", "two_players()")),
     _m("psp-swap", PSP, PSP.replace("? one : two", "? two : one")),
     _m("psp-1", PSP, PSP.replace("player == 0", "player == 1")),
     # ---- the replays
@@ -1054,8 +1054,10 @@ HAND = [
        "(car))", "if (lap_record_speech(car))"),
     _m("lf-rec", "if (we_dont_want_to_say_anything(car) || lap_record_speech"
        "(car))", "if (we_dont_want_to_say_anything(car))"),
-    _m("lf-2", "if (TheRaceParameters.NumPlayerCars == 2)\n        two_player",
-       "if (TheRaceParameters.NumPlayerCars == 1)\n        two_player"),
+    _m("lf-2", "if (two_players())\n"
+      "        two_player",
+      "if (TheRaceParameters.NumPlayerCars == 1)\n"
+      "        two_player"),
     _m("lf-typ", "spch_add_event_v(160, 1, d.TypeA);",
        "spch_add_event_v(160, 1, d.TypeD);"),
     # ---- the records

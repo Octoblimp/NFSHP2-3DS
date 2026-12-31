@@ -408,7 +408,7 @@ void spawn_smokeables(void)
         if (h == NULL)
             continue;
         inst = &h->pSceneryInstance[sp->SceneryInstanceNumber];
-        if (TheRaceParameters.NumPlayerCars == 2
+        if (TheRaceParameters.NumPlayerCars >= 2
             && (inst->ExcludeFlags & 1) != 0)
             continue;
         if (find_smokeable_info(sp->SmokeableInfoHash) == NULL)

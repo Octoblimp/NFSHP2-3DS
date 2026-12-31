@@ -106,16 +106,20 @@ struct Player *player_init(struct Player *p, JoystickPort port,
     p->LastCrossingTime.PackedTime = 0;
     p->tScoreAnimation.PackedTime = 0;
 
-    // Retail indexes both tables unchecked; a third player would write
-    // past them, so the port stops at two.
-    if (PlayerNumPlayers < 2)
+    // Retail indexes both tables, of two, unchecked.
+    if (PlayerNumPlayers < PLAYER_MAX)
         PlayerPlayersByIndex[PlayerNumPlayers] = p;
     PlayerNumPlayers++;
-    if (number >= 0 && number < 2) {
+    if (number >= 0 && number < PLAYER_MAX) {
         PlayerPlayersByNumber[number] = p;
-        p->PlayerSettings = RaceParametersPlayerSettings[number];
+        p->PlayerSettings = *race_player_settings(number);
     }
+    // The other of two alone: with a third there is no one other.
     p->pOtherPlayer = NULL;
+    if (PlayerNumPlayers == 3) {
+        PlayerPlayersByIndex[0]->pOtherPlayer = NULL;
+        PlayerPlayersByIndex[1]->pOtherPlayer = NULL;
+    }
     if (PlayerNumPlayers == 2) {
         PlayerPlayersByIndex[0]->pOtherPlayer = PlayerPlayersByIndex[1];
         PlayerPlayersByIndex[1]->pOtherPlayer = PlayerPlayersByIndex[0];
@@ -141,11 +145,11 @@ struct Player *player_init(struct Player *p, JoystickPort port,
     }
 
     // A wireless race's (player.h, PlayerNetLocal): this console's player
-    // has a race of one's view and mirror, and the other the second view,
+    // has a race of one's view and mirror, and every other the second view,
     // which nothing shows, and no mirror.
-    remote = PlayerNetLocal >= 0 && RaceParametersNumPlayerCars == 2
+    remote = PlayerNetLocal >= 0 && RaceParametersNumPlayerCars >= 2
           && number != PlayerNetLocal;
-    if (PlayerNetLocal >= 0 && RaceParametersNumPlayerCars == 2) {
+    if (PlayerNetLocal >= 0 && RaceParametersNumPlayerCars >= 2) {
         p->ViewID = remote ? 2 : 1;
         p->RearViewMirrorViewID = remote ? 0 : 3;
     } else if (RaceParametersNumPlayerCars != 2) {
@@ -168,7 +172,7 @@ struct Player *player_init(struct Player *p, JoystickPort port,
     p->CurrentHudFeatures = 0;
     p->HudScreenHash = 0;
     p->NisOverlayHash = 0;
-    // And this console's player a race of one's HUD; the other none.
+    // And this console's player a race of one's HUD; the others none.
     if (!RaceParametersAIDemoMode && !RaceParametersReplayDemoMode
         && !remote) {
         if (RaceParametersNumPlayerCars != 2 || PlayerNetLocal >= 0) {
@@ -383,10 +387,10 @@ void player_destroy(struct Player *p, int32_t flags)
     p->LastSpeed = 0;
     p->PrevPursuitLevel = 0;
     p->PrevTicketLevel = 0;
-    if (PlayerNumPlayers >= 0 && PlayerNumPlayers < 2)
+    if (PlayerNumPlayers >= 0 && PlayerNumPlayers < PLAYER_MAX)
         PlayerPlayersByIndex[PlayerNumPlayers] = NULL;
     p->LastSpeedSet = 0.0f;
-    if (p->PlayerNumber >= 0 && p->PlayerNumber < 2)
+    if (p->PlayerNumber >= 0 && p->PlayerNumber < PLAYER_MAX)
         PlayerPlayersByNumber[p->PlayerNumber] = NULL;
     bResetGlare = 1;
     nisoverlay_destroy(&p->mFlailerNIS, 2);

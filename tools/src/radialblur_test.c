@@ -27,6 +27,7 @@ static uint8_t         blur_ti[164];
 static uint8_t         other_ti[164];
 
 RaceCoordinator *pRaceCoordinator;
+int32_t          PlayerNetLocal = -1;   // player.c's: no wireless race
 void            *pTextureInfoRadialBlur = blur_ti;
 
 eView *eGetView(int32_t id)

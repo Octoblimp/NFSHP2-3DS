@@ -10,7 +10,8 @@
 #include "raceparams.h"
 #include "track.h"
 
-FrontendDatabase Fred;                          // retail 0x002fc050
+FrontendDatabase Fred;
+FrontendPlayerInfo FredSeats[RACE_MAX_PLAYERS - 2];                          // retail 0x002fc050
 
 void (*gFredAudioOptionsDefaultsFn)(uint8_t *ao);
 const char *(*gFredTranslateFn)(int32_t id);

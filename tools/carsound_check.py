@@ -1634,23 +1634,27 @@ MUTATIONS = [
     _m("ma-act", "    s3d_activate(s, found);", "    s3d_activate(s, !found);"),
     _m("ucs-world", "    if (pCurrentWorld == NULL)\n        return;\n"
        "    MaxActiveCarSounds", "    MaxActiveCarSounds"),
-    _m("ucs-max", "NumPlayerCars > 1 ? 3 : 6;", "NumPlayerCars > 2 ? 3 : 6;"),
-    _m("ucs-max3", "NumPlayerCars > 1 ? 3 : 6;", "NumPlayerCars > 1 ? 2 : 6;"),
-    _m("ucs-max6", "NumPlayerCars > 1 ? 3 : 6;", "NumPlayerCars > 1 ? 3 : 5;"),
+    _m("ucs-max", "NumPlayerCars) > 1 ? 3 : 6;",
+      "NumPlayerCars > 2 ? 3 : 6;"),
+    _m("ucs-max3", "NumPlayerCars) > 1 ? 3 : 6;",
+      "NumPlayerCars > 1 ? 2 : 6;"),
+    _m("ucs-max6", "NumPlayerCars) > 1 ? 3 : 6;",
+      "NumPlayerCars > 1 ? 3 : 5;"),
     _m("ucs-update", "        car_update_sound(c);", "        (void)c;"),
     _m("ucs-clear", "    for (i = 0; i < MaxActiveCarSounds; i++)\n"
        "        ClosestCarSounds[i] = NULL;",
        "    for (i = 0; i < 1; i++)\n        ClosestCarSounds[i] = NULL;"),
     _m("ucs-num", "    NumClosestCarSounds = 0;\n", ""),
-    _m("ucs-ins-player", "        if (c->MyDriver->TheDriverType != "
-       "DRIVER_TYPE_PLAYER\n            && c->pBaseCarSound != NULL)\n"
-       "            carsound_maybe_insert",
-       "        if (c->pBaseCarSound != NULL)\n            carsound_maybe_insert"),
-    _m("ucs-act-player", "        if (c->MyDriver->TheDriverType != "
-       "DRIVER_TYPE_PLAYER\n            && c->pBaseCarSound != NULL)\n"
-       "            carsound_maybe_activate",
-       "        if (c->pBaseCarSound != NULL)\n"
-       "            carsound_maybe_activate"),
+    _m("ucs-ins-player", "        if (heard_by_distance(c) && c->pBaseCarSound != "
+      "NULL)\n"
+      "            carsound_maybe_insert",
+      "        if (c->pBaseCarSound != NULL)\n"
+      "            carsound_maybe_insert"),
+    _m("ucs-act-player", "        if (heard_by_distance(c) && c->pBaseCarSound != "
+      "NULL)\n"
+      "            carsound_maybe_activate",
+      "        if (c->pBaseCarSound != NULL)\n"
+      "            carsound_maybe_activate"),
 
     # ---- BaseCarSound
     _m("bc-splashL", "    s->SplashLeft = 0;\n", "    s->SplashLeft = 1;\n"),
@@ -1833,12 +1837,14 @@ MUTATIONS = [
        "? gCreateAIEngineFn(c) : NULL;"),
     _m("pc-tire0", "? gCreatePlayerTireFn(c, 0) : NULL;",
        "? gCreatePlayerTireFn(c, 1) : NULL;"),
-    _m("pc-tire1-test", "    if (TheRaceParameters.NumPlayerCars == 1)\n",
-       "    if (TheRaceParameters.NumPlayerCars >= 1)\n"),
+    _m("pc-tire1-test", "    if (PLAYER_SHOWN_COUNT(TheRaceParameters.NumPlayerCars)"
+      " == 1)\n",
+      "    if (TheRaceParameters.NumPlayerCars >= 1)\n"),
     _m("pc-tire1", "? gCreatePlayerTireFn(c, 1) : NULL;",
        "? gCreatePlayerTireFn(c, 0) : NULL;"),
     _m("pc-az0", "    s->PlayerAzimuth = 0;\n", "    s->PlayerAzimuth = 1;\n"),
-    _m("pc-az-test", "NumPlayerCars >= 2) {", "NumPlayerCars >= 3) {"),
+    _m("pc-az-test", "NumPlayerCars) >= 2) {",
+      "NumPlayerCars >= 3) {"),
     _m("pc-az-left", "s->PlayerAzimuth = (uint16_t)-CarSoundMultiPlayerAzimuth;",
        "s->PlayerAzimuth = CarSoundMultiPlayerAzimuth;"),
     _m("pc-az-d0", "        if (c->DriverNumber == 0)",

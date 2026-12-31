@@ -54,7 +54,7 @@ FrontendDatabase Fred;
 RaceParameters TheRaceParameters;
 RaceEvent TheRaceEvent;
 Race *pCurrentRace;
-struct Player *PlayerPlayersByNumber[2];
+struct Player *PlayerPlayersByNumber[PLAYER_MAX];
 int32_t (*gCurrLanguageFn)(void);
 float (*gFlailerTextScaledHeightFn)(struct FlailerTextChunk *t);
 

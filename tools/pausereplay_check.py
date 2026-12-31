@@ -365,7 +365,8 @@ def M(name, before, after):
 
 MUTATIONS = [
     # -- the players
-    M("players-1", "n >= 0 && n < 2", "n >= 0 && n < 1"),
+    M("players-1", "n >= 0 && n < PLAYER_MAX",
+      "n >= 0 && n < 1"),
     M("players-other", "PlayerPlayersByNumber[n]",
       "PlayerPlayersByNumber[n ^ 1]"),
     # -- 0, the forced finish

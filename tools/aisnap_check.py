@@ -73,6 +73,7 @@ PORT = [_S + f for f in (
     "average.c", "drivetarget.c", "cardriver.c", "psychodriver.c",
     "realdriver.c", "drivinglocation.c", "drivingchoice.c", "airoute.c",
     "nearbycar.c", "aiaction.c", "aiactions.c", "aicarcontroller.c",
+    "playersplit.c",
     "aidriver.c", "trafficdriver.c", "realcontroller.c", "copdriver.c",
     "beltmover.c", "mellowmover.c", "spline.c", "quickspline.c",
     "carcontroller.c", "world.c", "trackroute.c", "copmanager.c",

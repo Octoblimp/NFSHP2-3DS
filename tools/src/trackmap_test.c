@@ -118,8 +118,9 @@ RaceParameters TheRaceParameters;
 Race          *pCurrentRace;
 World         *pCurrentWorld;
 int32_t        PlayerNumPlayers;
-struct Player *PlayerPlayersByNumber[2];
-struct Player *PlayerPlayersByIndex[2];
+int32_t PlayerNetLocal = -1;
+struct Player *PlayerPlayersByNumber[PLAYER_MAX];
+struct Player *PlayerPlayersByIndex[PLAYER_MAX];
 
 static TrackMap         map;
 static TrackInfo        track;

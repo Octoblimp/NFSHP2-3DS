@@ -16,10 +16,13 @@ together, frame by frame, is 37d's (`docs/formats/netstep.md`).
   and the debug menu share (`hookCarSelStartRace`: `netrace_host_start`,
   or `netrace_car_chosen` for a client), and each frame after the link's
   pump (`netrace_frame`). The lobby's Start calls `netrace_begin`.
-- Two hooks in retail's code, NULL unless a race is being set up:
-  `gFredNetRideFn` in StartRace's AI racers (`fredrace.c`: the ride and
-  the starting position, 0 by performance as retail's) and
+- One hook in retail's code, NULL unless a race is being set up:
   `gTrackFlowHoldRaceFn` at the end of the load (`trackflow.c` Part6).
+- Retail's records hold two players and their layouts are fixed, so what
+  the third to eighth have of their own is beside them: `TheRaceSeats`
+  (`race.h`: settings, boost, starting position), `FredSeats` (`fred.h`)
+  and `TheWorldSeats` (`world.h`). `race_player_settings(n)`,
+  `fred_player(f, n)` and the like take a player's number and find either.
 - `portlang.c` has the host's new line, "Waiting for a car from:", in
   retail's six languages.
 
@@ -70,31 +73,32 @@ The load's flow leaves it the same frame as the build or the setup.
 
 The host runs retail's StartRace (`fred_start_race`) with:
 
-- its own car and settings as player 0's;
-- the first client's car and settings as player 1's, in place of the
-  frontend's second player, which is put back after;
-- every other client's car in an AI racer's place, in place order
-  (`gFredNetRideFn`), at instance 0 and not vertex-damageable, as
-  retail's AI racers are;
+- a player for each console still on, in the order of their places: the
+  host is player 0, the first client still on player 1, and so on to
+  player 7, each with its own car and settings;
+- the frontend's second player put back after;
 - the host's CPU racers from the lobby (`LobbyRace.cpu`, TASKS 37c-2,
   `docs/formats/lobby.md`) after them, StartRace's own, drawn as
   retail's.
 
-NumAICars is the CPU racers and the clients in AI racers' places.
-`netrace_begin` sets it to the CPU racers and the consoles less two, so
-track select already counts them (a Lap Knockout's laps are one fewer
-than the cars). The build sets it again to the clients still on, and a
-Lap Knockout's laps with it.
+NumAICars is the CPU racers and NumPlayerCars the consoles racing.
+`netrace_begin` sets NumAICars to the CPU racers and the consoles less
+two, as the frontend knows two players, so track select already counts
+every car (a Lap Knockout's laps are one fewer than the cars). The build
+sets both, and a Lap Knockout's laps with them; back in the frontend the
+players are two again (`frontendPlayers`).
+
+Each console's own car dents, and with three or more players no other's
+does (`ownDents`): a dented car keeps its own copy of its mesh. It is what
+is drawn alone, no part of the race the consoles share.
 
 The grid: the CPU racers take the front, places 1 to n, by performance,
 as retail's AI racers do (a starting position of 0). The host starts
-at n + 1 and the first client at n + 2 (`PlayerStartPosition`), and the
-client in AI racer k's place at n + 3 + k, the hook's starting position.
-With no CPU racers that is the consoles in place order.
+at n + 1 and player k at n + 1 + k (`race_player_start`). With no CPU
+racers that is the consoles in place order.
 
-Each place's driver (its UniqueDriverNumber) is 0 for the host, 1 for
-the first client, and 100 + k for the client in AI racer k's place; the
-CPU racers are the AI racers after them.
+Each place's driver (its UniqueDriverNumber) is its player's number, 0 to
+7; the CPU racers' are 100 on, as retail's.
 
 What StartRace made goes to every client racing as `NETRACE_MSG_SETUP`,
 in pieces of `WL_MSG_MAX - 4` bytes, each with its offset and the total
@@ -102,8 +106,9 @@ in pieces of `WL_MSG_MAX - 4` bytes, each with its offset and the total
 
 | Part | Bytes | What |
 |---|---|---|
-| Header | `sizeof(SetupHeader)` | "NR", version 1, the consoles; Fred's GameType and NumPlayerCars; `bDefaultSeed` as built; the driver of each place; the sizes of the three records; the drivers in the table; whether the event's state is in the event (`aOldState`, a knockout's); each racing place's `cPlayerSettings` |
+| Header | `sizeof(SetupHeader)` | "NR", version 3 (`SETUP_VERSION`), the consoles; Fred's GameType and NumPlayerCars; `bDefaultSeed` as built; the driver of each place; the sizes of the four records; the drivers in the table; whether the event's state is in the event (`aOldState`, a knockout's); each racing place's `cPlayerSettings` |
 | Race parameters | `sizeof(RaceParameters)` | `TheRaceParameters` |
+| Seats | `sizeof(RaceSeats)` | `TheRaceSeats`, the third to eighth players' |
 | Drivers | n × `sizeof(DriverInfo)` | `DriverInfoTable`'s first n |
 | Event | `sizeof(RaceEvent)` | `TheRaceEvent` |
 
@@ -271,13 +276,14 @@ differ, and `main.c` keeps them the same:
   `fedSetupNextRace` keeps the settings as raced.
 - `raceevent_restart` (Restart Event) puts the event's first grid back
   in retail's order for one player; `netRaceGrid` puts netrace's back:
-  the CPU racers first, the two players behind them, then the consoles
-  in AI racers' places, and `fred_calculate_starting_positions`.
+  the CPU racers first, the players behind them by number, and
+  `fred_calculate_starting_positions`.
 
 A Knockout puts the last racer out between races, and racecoord makes
-no car for a player put out. That console then shows the other player
-(`netShownPlayer`, `PlayerNetLocal`) and runs on in lockstep, its pad
-driving nothing.
+no car for a player put out. That console then shows the first player
+still in (`netShownPlayer`, `PlayerNetLocal`) and runs on in lockstep, its
+pad driving nothing but still heard by the screens: the Starting Grid of
+the next race waits for any console's press.
 
 The next race's load ends in the hold as the first did: `netrace_hold`
 takes `NR_ENDED` as it takes `NR_LOADING`, counts the race ("netrace:
@@ -307,20 +313,27 @@ For Azahar, where the gas alone never finishes a race,
 `WirelessTestFinish n` in `nfshp2_config.txt` finishes a wireless race
 on lockstep frame n, or the first racing frame after it, on every
 console (`lockTestFinish`, `racecoordinator_the_race_has_finished`).
-It is off by default.
+It is off by default. A race ended so has no player's finish in it, which
+the game takes as an aborted one: a knockout puts no car out and stays on
+its track. `WirelessTestFinishApart n` with it has the players' cars cross
+the line one by one, the last player's first, n frames apart, and the race
+then ends by itself. `run_azahar_lobby.ps1 -Apart n` writes it.
+
+With the debug log on, the race's end logs the event's race number and
+every driver's points ("race over: row ..."), which must be the same on
+every console; the script compares them.
 
 ## The check
 
 `tools/netrace_check.py` builds `tools/src/netrace_test.c` with
 `netrace.c`, `portlang.c` and the real flow and popups (`gameflow.c`,
-`bpopup.c`, `memcard.c`, `banim.c`); the lobby's two calls are faked,
-the notice recorded. It runs up to eight
+`bpopup.c`, `memcard.c`, `banim.c`); the lobby's two calls and
+`netstep_delay_for` are faked, the notice recorded. It runs up to eight
 consoles in one process, each with its own flow, its own `NetRace` and
 its own copy of the globals netrace reaches, swapped in for its turn.
 Between them is a fake link: reliable, in order, each message a few
 frames on the way. The game is a fake too: a StartRace that builds the
-two players and the AI racers (asking `gFredNetRideFn` first, and else
-drawing a ride from `bDefaultSeed`), and a load of the scenario's
+players and the AI racers (each drawing a ride from `bDefaultSeed`), and a load of the scenario's
 frames, the loop stalled for most of them, that draws a different count
 of randoms on each console.
 
@@ -390,10 +403,11 @@ At the end
 it checks each console's screen, stage and log lines, and that each
 racing client's race is the host's at the last GO: the parameters, the driver
 table, the event, Fred's game type and players, the drivers, and the
-seed. The host's table must have the first client as the second player
-and the rest in AI racers' places, and the frontend's second player put
-back; exactly as many AI racers as CPU racers and clients in them; each
-driver's starting position (the CPU racers 0, the players behind them in
+seed. The host's table must have each console racing as a player, in its
+car with its settings, and the frontend's second player put back; as many
+AI racers as CPU racers; with three players or more, only the console's
+own car denting; the input delay the longest trip's, and the same on every
+console; each driver's starting position (the CPU racers 0, the players behind them in
 place order); and the laps (a Lap Knockout's one fewer than the cars,
 any other race's as track select left them).
 

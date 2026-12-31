@@ -355,7 +355,7 @@ int32_t player_request_zone(struct Player *p, int32_t zone, int32_t force,
     }
     if (race_get_race_stage(pCurrentRace) != RACE_STAGE_RACING)
         return 0;
-    if ((uint32_t)zone >= PLAYER_ZONE_COUNT || PlayerNumPlayers == 2)
+    if ((uint32_t)zone >= PLAYER_ZONE_COUNT || PlayerNumPlayers >= 2)
         return 0;
     if ((uint32_t)(zone - PLAYER_ZONE_JUMP_CAM) < 2
         && !TheRaceParameters.GlobalDisplaySettings.JumpCams)

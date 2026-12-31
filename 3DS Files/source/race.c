@@ -13,6 +13,7 @@ RaceParameters TheRaceParameters = {      // retail 0x0031a898
     .NumAICars     = 7,
     .NFSRaceMode   = 1,
 };
+RaceSeats        TheRaceSeats;
 RaceCoordinator *pRaceCoordinator;      // retail 0x00330228
 
 DriverInfo *race_parameters_get_driver_info(int32_t i)

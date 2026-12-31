@@ -31,6 +31,7 @@
 
 #include "bmatrix.h"
 #include "bvector.h"
+#include "player.h"
 
 struct Car;
 
@@ -118,7 +119,7 @@ void tshaker_do_snapshot(tShaker *sh, struct ReplaySnapshot *s);
 
 // The two players' shakers, 0x002fa820 (the demo's CameraShakers,
 // 0x002f2830).
-extern tShaker CameraShakers[2];
+extern tShaker CameraShakers[PLAYER_MAX];
 
 // bShakeTest, gp-21912: a debug switch. When set, the next
 // UpdateCameraShakers clears it and starts player 1's shaker along

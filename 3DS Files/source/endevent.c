@@ -194,9 +194,11 @@ static const TransientStatsElement *driver_row(int32_t driver)
 
 // PlayerTextColors by player number. Retail indexes it unchecked, and 2
 // lands on DefaultTextColor; the port is DefaultTextColor for anything
-// but 0 and 1.
+// but 0 and 1, and a wireless race's players up to 7.
 static const bVector4 *player_color(int32_t n)
 {
+    if (PlayerNetLocal >= 0 && (uint32_t)n < PLAYER_MAX)
+        return &PlayerTextColors[n];
     return n == 0 || n == 1 ? &PlayerTextColors[n] : &DefaultTextColor;
 }
 

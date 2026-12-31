@@ -13,6 +13,7 @@
 #include "gameflow.h"
 #include "nfsrewards.h"
 #include "pausemenu.h"
+#include "player.h"
 #include "race.h"
 #include "racecoord.h"
 #include "rcpost.h"
@@ -907,6 +908,7 @@ static void select_item(EndGameMenu *m, const EndGameMenuItem *it)
         break;
     case END_GAME_ITEM_LAP_TIMES:
         change_to_screen(TheRaceParameters.NumPlayerCars == 1
+                         || (PlayerNetLocal >= 0 && !players_are_two())
                              ? kEndGameLapTimes1PScreen
                              : kEndGameLapTimes2PScreen,
                          1);

@@ -52,6 +52,7 @@
 
 const int *gPlayerCamSkipFE;
 RaceParameters TheRaceParameters;
+RaceSeats TheRaceSeats;
 
 #define SPAN      0x40000
 #define NSLOTS    4

@@ -870,6 +870,18 @@ void race_results_show_points(RaceResultsScreen *s)
             flailer_set_visibility(hash, RACE_RESULTS_OBJ_TOTAL,
                                    FLAILER_OBJECT_INVISIBLE);
         }
+    } else if (np > 2) {
+        // A wireless race's: this console's own player's, for this race.
+        const struct Player *own = player_shown(0);
+        const TransientStatsElement *r =
+            own != NULL ? transient_stats_get_driver(ts, own->PlayerNumber)
+                        : NULL;
+
+        if (r != NULL) {
+            add_line(&s->Points, RR_LANG_POINTS_EARNED, r->PointsThisRace);
+            print_points(hash, RACE_RESULTS_OBJ_TOTAL, r->PointsThisRace);
+        }
+        points_results_start(&s->Points);
     }
 }
 

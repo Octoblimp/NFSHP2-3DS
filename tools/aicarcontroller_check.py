@@ -132,7 +132,7 @@ CAR_C = "3DS Files/source/car.c"
 TIMER_C = "3DS Files/source/timer.c"
 RACE_C = "3DS Files/source/race.c"
 SOURCES = [HARNESS] + dcc.SOURCES[1:] + ["3DS Files/source/" + f for f in (
-    "aicarcontroller.c", "carcontroller.c", "average.c", "timer.c",
+    "aicarcontroller.c", "playersplit.c", "carcontroller.c", "average.c", "timer.c",
     "difficultyinfo.c", "configitems.c")]
 
 # ================================================================ the image
@@ -4399,20 +4399,51 @@ MUTATIONS = [
     M("dbf-dist1", "            float dist = 0.0f, pos = 0.0f, scale = 1.0f;",
       "            float dist = 1.0f, pos = 0.0f, scale = 1.0f;"),
     M("dbf-np1", "            if (PlayerNumPlayers == 1) {", "            if (PlayerNumPlayers <= 1) {"),
-    M("dbf-np2", "            } else if (PlayerNumPlayers == 2) {", "            } else if (PlayerNumPlayers >= 2) {"),
-    M("dbf-cp1", "                c->pCatchupPlayer = p;\n                scale = TheRaceParameters.BoostScale[p->PlayerNumber];\n                aicarcontroller",
-      "                scale = TheRaceParameters.BoostScale[p->PlayerNumber];\n                aicarcontroller"),
-    M("dbf-scale1", "                scale = TheRaceParameters.BoostScale[p->PlayerNumber];\n                aicarcontroller",
-      "                scale = TheRaceParameters.BoostScale[0];\n                aicarcontroller"),
-    M("dbf-args1", "                    c, rc, p->MyCar->pRacingCar, &dist, &pos);",
-      "                    c, rc, p->MyCar->pRacingCar, &pos, &dist);"),
-    M("dbf-me1", "                    c, rc, p->MyCar->pRacingCar, &dist, &pos);",
-      "                    c, p->MyCar->pRacingCar, rc, &dist, &pos);"),
+    M("dbf-np2", "            } else if (players_are_two()) {",
+      "            } else if (PlayerNumPlayers >= 2) {"),
+    M("dbf-cp1", "                c->pCatchupPlayer = p;\n"
+      "                scale = "
+      "*race_player_boost(p->PlayerNumber);\n"
+      "                aicarcontroller",
+      "                scale = "
+      "*race_player_boost(p->PlayerNumber);\n"
+      "                aicarcontroller"),
+    M("dbf-scale1", "                scale = "
+      "*race_player_boost(p->PlayerNumber);\n"
+      "                aicarcontroller",
+      "                scale = TheRaceParameters.BoostScale[0];\n"
+      "                aicarcontroller"),
+    M("dbf-args1", "scale = *race_player_boost(p->PlayerNumber);\n"
+      "                aicarcontroller_calculate_distance_and_posi"
+      "tion_boost(\n"
+      "                    c, rc, p->MyCar->pRacingCar, &dist, "
+      "&pos);",
+      "scale = *race_player_boost(p->PlayerNumber);\n"
+      "                aicarcontroller_calculate_distance_and_posi"
+      "tion_boost(\n"
+      "                    c, rc, p->MyCar->pRacingCar, &pos, "
+      "&dist);"),
+    M("dbf-me1", "scale = *race_player_boost(p->PlayerNumber);\n"
+      "                aicarcontroller_calculate_distance_and_posi"
+      "tion_boost(\n"
+      "                    c, rc, p->MyCar->pRacingCar, &dist, "
+      "&pos);",
+      "scale = *race_player_boost(p->PlayerNumber);\n"
+      "                aicarcontroller_calculate_distance_and_posi"
+      "tion_boost(\n"
+      "                    c, p->MyCar->pRacingCar, rc, &dist, "
+      "&pos);"),
     M("dbf-args2", "                    c, rc, target, &dist, &pos);", "                    c, target, rc, &dist, &pos);"),
-    M("dbf-cp2", "                c->pCatchupPlayer = p;\n                scale = TheRaceParameters.BoostScale[p->PlayerNumber];\n            }",
-      "                scale = TheRaceParameters.BoostScale[p->PlayerNumber];\n            }"),
-    M("dbf-scale2", "                scale = TheRaceParameters.BoostScale[p->PlayerNumber];\n            }",
-      "                scale = TheRaceParameters.BoostScale[1];\n            }"),
+    M("dbf-cp2", "target, &dist, &pos);\n"
+      "                c->pCatchupPlayer = p;\n",
+      "target, &dist, &pos);\n"),
+    M("dbf-scale2", "target, &dist, &pos);\n"
+      "                c->pCatchupPlayer = p;\n"
+      "                scale = "
+      "*race_player_boost(p->PlayerNumber);\n",
+      "target, &dist, &pos);\n"
+      "                c->pCatchupPlayer = p;\n"
+      "                scale = *race_player_boost(1);\n"),
     M("dbf-formula", "            boost = (dist + 1.0f) + pos * scale;", "            boost = (dist + 1.0f) + pos;"),
     M("dbf-formula-d", "            boost = (dist + 1.0f) + pos * scale;", "            boost = 1.0f + pos * scale;"),
     M("dbf-ratio-allowed", "    if (allowed && cp != NULL) {", "    if (cp != NULL) {"),

@@ -1924,8 +1924,9 @@ MUTATIONS = [
      "        if (h == NULL)\n            break;\n"
      "        inst = &h->pSceneryInstance[sp->SceneryInstanceNumber];\n"
      "        if (TheRaceParameters"),
-    ("spawn-2p", S, "        if (TheRaceParameters.NumPlayerCars == 2",
-     "        if (TheRaceParameters.NumPlayerCars == 1"),
+    ("spawn-2p", S,
+      "        if (TheRaceParameters.NumPlayerCars >= 2",
+      "        if (TheRaceParameters.NumPlayerCars == 1"),
     ("spawn-excl", S, "            && (inst->ExcludeFlags & 1) != 0)",
      "            && (inst->ExcludeFlags & 2) != 0)"),
     ("spawn-info", S, "        if (find_smokeable_info(sp->SmokeableInfoHash) == NULL)\n            continue;\n", ""),

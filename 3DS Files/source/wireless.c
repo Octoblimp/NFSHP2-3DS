@@ -557,6 +557,8 @@ void wireless_pump(uint32_t nowMs)
     W.now = nowMs;
     if (!W.network)
         return;
+    for (i = 0; i < W.numPeers; i++)
+        wl_link_clock(&W.peers[i].link, nowMs);
     read_status();
     // What came, each packet to its sender's link; anything from a node
     // with none, or one that has gone, is let go.
@@ -593,6 +595,23 @@ void wireless_pump(uint32_t nowMs)
             peer_lost(p, p->link.heard ? "timed out" : "was never heard",
                       1);
     }
+}
+
+void wireless_flush(uint32_t nowMs)
+{
+    int i;
+
+    if (!W.network)
+        return;
+    W.now = nowMs;
+    for (i = 0; i < W.numPeers; i++)
+        if (W.peers[i].alive && W.peers[i].link.numUnrel > 0)
+            wl_link_tick(&W.peers[i].link, nowMs);
+}
+
+int wireless_peer_rtt(int i)
+{
+    return wireless_peer_alive(i) ? (int)wl_link_rtt(&W.peers[i].link) : -1;
 }
 
 WirelessState wireless_state(void)

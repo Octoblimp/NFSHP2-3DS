@@ -84,10 +84,12 @@ int32_t race_get_countdown_number_to_display(const Race *r)
 
 // Nor are player.c and configitems.c, whose players and
 // TunePreRaceSequence the pre-race coordinator reads.
+enum { PLAYER_MAX = 8 };        // player.h's
 struct Player;
 int32_t        PlayerNumPlayers;
-struct Player *PlayerPlayersByNumber[2];
-struct Player *PlayerPlayersByIndex[2];
+int32_t PlayerNetLocal = -1;
+struct Player *PlayerPlayersByNumber[PLAYER_MAX];
+struct Player *PlayerPlayersByIndex[PLAYER_MAX];
 int32_t        TunePreRaceSequence;
 
 enum {

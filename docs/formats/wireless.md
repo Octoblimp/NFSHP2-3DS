@@ -109,11 +109,24 @@ up to 1478. All numbers are little-endian.
 | Offset | Size | What |
 |---|---|---|
 | 0 | 1 | magic, 0x48 (`H`) |
-| 1 | 1 | version, 3 (`WL_VERSION`; 2 up to v1.0.6, 1 before 37g-3; consoles of different versions do not meet) |
+| 1 | 1 | version, 4 (`WL_VERSION`; 3 up to v1.0.8, 2 up to v1.0.6, 1 before 37g-3; consoles of different versions do not meet) |
 | 2 | 2 | ack: the next reliable number the sender has yet to deliver. Its top bit is 0. |
 | 4 | 1 | count: how many messages follow |
 | 5 | 2 | CRC |
-| 7 | | the messages, one after another |
+| 7 | 2 | the sender's clock, its low 16 bits in ms |
+| 9 | 2 | the last clock it had from the other side |
+| 11 | 1 | how long it has held that clock, in ms; 255 for none, or too long ago |
+| 12 | | the messages, one after another |
+
+The clocks give each side the trip there and back (`wl_link_rtt`): its own
+clock now, less the one that came back, less the time it was held. The
+shortest of the last 4 to 8 s counts, so a packet that waited for a frame
+does not. `netrace.c` turns the longest trip into the race's delay
+(`netstep.md`, "The delay").
+
+A packet goes out as soon as a race's frame has something to say:
+`lockFrame` calls `wireless_flush` right after `netstep_poll`, and does not
+leave it for the next frame's pump.
 
 Each message:
 
@@ -322,9 +335,8 @@ What its source (v1.1.5) and Luma3DS's say, none of it tried on a console:
   3DS, where `heapcfg.c` steps its heaps down to what is left, and of the
   system's on an Old 3DS. In the 80 MB mode that region is smaller. If the
   5 MB are not there, Luma stops with an error and the console restarts.
-- **Delay.** A pad is used `NETSTEP_DELAY` (3) frames after it is read,
-  100 ms at 30 FPS. A client's pad goes to the host through the room and
-  comes back in a record, so the two consoles' pings to the room together
-  have to stay under that. Past it the race slows down on every console; it
-  does not fall out of step. A longer delay would change the protocol
-  (`WL_VERSION`).
+- **Delay.** The host sets how many frames after it is read a pad is used
+  from the longest trip it measured, 3 to 8 frames (`netstep.md`, "The
+  delay"). Past that the race slows down on every console; it does not fall
+  out of step. `tools/run_azahar_lobby.ps1 -Ping 80` tries it, with
+  `tools/udp_delay.py` between the room and the joining copies.

@@ -42,6 +42,7 @@
 
 FrontendDatabase Fred;
 RaceParameters   TheRaceParameters;
+RaceSeats TheRaceSeats;
 tCopManager     *pCopManager;
 uint32_t         bDefaultSeed;
 int32_t          bVersionE3;

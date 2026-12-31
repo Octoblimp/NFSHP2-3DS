@@ -406,7 +406,13 @@ again. Two runs, both passed.
 pause and Restart, or a Knockout finished on `-Finish`'s lockstep frame
 (`WirelessTestFinish` on every card) and the results' Next Race. One at
 a time with `-Quit`. Their results are in `netstep.md`, "On Azahar":
-Restart passed in Session 107; Next Race was never run through.
+Restart passed in Session 107, and Next Race has since.
+
+`-Ping ms`, `-Jitter ms` and `-Loss percent` put `tools/udp_delay.py`
+between the clients and the room, so a race runs with an internet's delay.
+With it two copies that join at the same moment can be given one node
+number by Azahar, and one of them is dropped: more than five need several
+tries.
 
 ## The check
 

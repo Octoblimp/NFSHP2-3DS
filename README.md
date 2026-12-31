@@ -150,9 +150,15 @@ instead of B, as the PS2's Triangle does there.
 Local Wireless on the main menu races two to eight consoles, New and Old
 3DS together. A race runs at the frame rate of the slowest of them. Each
 needs the disc's files on its own SD card and the same version of the
-game, 1.0.7 or newer: older ones don't see it. One console hosts and
+game: 1.0.8 and older don't see newer ones. One console hosts and
 picks the race; the others join it. The host can fill the grid with CPU
-racers.
+racers. All eight players drive the car they picked, each with their own
+view, map and dash.
+
+The host measures the connection as the race starts. On a slow one, such as
+an emulator's room over the internet, every player's buttons take a little
+longer to act (up to about a quarter of a second), the same for all. On a
+connection slower than that, the race slows down for everyone.
 
 ## Cheat codes
 
@@ -298,10 +304,10 @@ want:
 - Attract mode doesn't play the disc's demo replays: on the 3DS they
   leave the PS2's path after one frame, so it plays its AI race demo
   instead. `DemoReplays 1` in the config file turns them back on.
-- In Local Wireless, the consoles can fall out of step just after a
-  player finishes (two races in eight in testing): that car, driven by
-  the CPU from the finish on, can end up in a different place on each
-  console.
+- In Local Wireless, the consoles used to fall out of step now and then
+  just after a player finished. It has not happened in testing since a
+  likely cause was closed, but it was never caught in the act, so it may
+  not be gone.
 
 ## Building from source
 

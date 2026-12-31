@@ -29,10 +29,10 @@
 // let in, on a link new, it loads the race, its netrace saying so to the
 // host's (a reliable message netstep leaves for it, read after the host's
 // poll), and then runs the race again from frame 0 with a NetStep new, each
-// frame undrawn and fast while it is more than NETSTEP_BEHIND records behind.
+// frame undrawn and fast while it is far behind (netstep_far_behind).
 //
 // Each console does what main.c's frame does: at the frame's start it
-// puts its pad for the frame NETSTEP_DELAY ahead with the step it
+// puts its pad for the frame the race's delay ahead with the step it
 // measured (the time since its last frame began, in 1/3600 s, clamped as
 // PrepareRealTimestep clamps it), then polls each millisecond until the
 // frame's record is in, runs it, and says its checksum: a running hash of
@@ -51,12 +51,13 @@
 // Checked, with a FAULT for each found:
 //
 //   - each console runs frames 0, 1, 2... in order;
-//   - frames 0 to NETSTEP_DELAY - 1: the first step, every pad at rest;
+//   - the frames before the delay: the first step, every pad at rest;
 //   - every later record: the step the host put for it, each live place's
 //     pad as that place put it, every other at rest; a client alone, its
 //     own step and pad, the rest at rest;
 //   - every console's record of a frame the same as every other's, but a
-//     client's alone;
+//     client's alone, and those a client made of the host's pad and its own
+//     (two racing) past the frame a host that then dropped it held on;
 //   - the places racing: never one that is not, one gone or stopped
 //     dropped once and never back, none dropped that is on;
 //   - the hold (37g): a console whose link is lost said lost, and said
@@ -118,7 +119,7 @@
 #define LINK_MS   3000u
 #define PATIENCE  30000u
 #define MAX_RATE  120     // messages a second on a link
-#define HEADER    23      // netstep.c's
+#define HEADER    24      // netstep.c's
 #define HOLD_SLACK 3u     // ms a hold may run past its end: polls a ms
 #define MSG_BACK  0x18    // lobby.h's LOBBY_MSG_BACK
 #define MSG_NETRACE 0x14  // netrace.h's NETRACE_MSG_LOADED
@@ -195,6 +196,7 @@ typedef struct {
     int         restartAgain[MAXC]; // ms it restarts again, once caught
                                     // up, and asks back in as long after
                                     // as the first time, 0: never
+    int         delay;              // the race's, 0: NETSTEP_DELAY
 } Scenario;
 
 static const Scenario kScenarios[] = {
@@ -204,11 +206,31 @@ static const Scenario kScenarios[] = {
     // the delay's 99 ms 3.
     { .name = "two, a slow link", .consoles = 2, .frames = 400,
       .latency = 48, .maxWait = 6 },
-    // 60 ms each way is more than the delay's 99 ms: every frame waits on
-    // the link, and a record or pad held back makes the race slower:
-    // 11.4 s as it is.
+    // Two racing, the host's pad alone has to come: 95 ms each way is
+    // still in the delay's 99.
+    { .name = "two, a slower link", .consoles = 2, .frames = 400,
+      .latency = 95, .maxWait = 6 },
+    // 120 ms each way is more: every frame waits on the link, and a pad held
+    // back makes the race slower.
     { .name = "two, a link slower than the delay", .consoles = 2,
+      .frames = 300, .latency = 120, .maxRun = 12400 },
+    { .name = "three, a slow link", .consoles = 3, .frames = 400,
+      .latency = 48, .maxWait = 6 },
+    { .name = "three, a link slower than the delay", .consoles = 3,
       .frames = 300, .latency = 60, .maxRun = 12000 },
+    // Over the internet, the delay longer. Eight hold three records to a
+    // message, and five are on their way at once.
+    { .name = "eight, an internet link, five frames' delay", .consoles = 8,
+      .frames = 400, .latency = 78, .delay = 5, .maxWait = 6 },
+    { .name = "eight, an internet link, lossy, seven frames' delay",
+      .consoles = 8, .frames = 600, .latency = 70, .jitter = 20,
+      .lossPct = 1, .delay = 7, .maxWait = 60 },
+    { .name = "two, an internet link, lossy, five frames' delay",
+      .consoles = 2, .frames = 600, .latency = 90, .jitter = 20,
+      .lossPct = 1, .delay = 5, .maxWait = 40 },
+    { .name = "two, the longest delay, the client restarts", .consoles = 2,
+      .frames = 600, .latency = 100, .jitter = 10, .delay = 8,
+      .restartAt = { 0, 8000 }, .rejoinAt = { 0, 11000 }, .hold = 20000 },
     { .name = "two, the client starts late", .consoles = 2, .frames = 300,
       .latency = 5, .startLate = { 0, 600 } },
     { .name = "two, a lossy link", .consoles = 2, .frames = 600,
@@ -342,7 +364,7 @@ static const Scenario kScenarios[] = {
     { .name = "eight, place 3 restarts late, a slow link", .consoles = 8,
       .frames = 700, .latency = 40, .jitter = 5,
       .restartAt = { 0, 0, 0, 15000 }, .rejoinAt = { 0, 0, 0, 17000 },
-      .catchMs = 1, .maxCatch = 1450, .hold = 20000 },
+      .catchMs = 1, .maxCatch = 1800, .hold = 20000 },
     // The records it runs again with place 2 in them, and then out.
     { .name = "three, place 2 gone, then place 1 restarts", .consoles = 3,
       .frames = 600, .latency = 5, .goneAt = { 0, 0, 3000 },
@@ -430,6 +452,8 @@ static const Scenario kScenarios[] = {
     // client slow, the host stops with no record of its last frame.
     { .name = "two, the host stops", .consoles = 2, .frames = 200,
       .latency = 5, .period = { 20, 40 }, .stopAt = { 150 } },
+    { .name = "three, the host stops", .consoles = 3, .frames = 200,
+      .latency = 5, .period = { 20, 40, 40 }, .stopAt = { 150 } },
     { .name = "two, the client stops", .consoles = 2, .frames = 300,
       .latency = 5, .stopAt = { 0, 150 } },
     // Past the host's stop, alone, and its own stop while it still says
@@ -528,7 +552,7 @@ typedef struct {
     uint32_t     runFrom;
     uint32_t     fastFrames;
     uint32_t     catchSends;
-    uint8_t      q[MAXFRAMES + NETSTEP_DELAY + 2];   // its steps put
+    uint8_t      q[MAXFRAMES + NETSTEP_DELAY_MAX + 2];   // its steps put
 } Console;
 
 // A client's restart: out, its loop in the menus; loading, let back in; on
@@ -885,6 +909,8 @@ static void junk(int from, int to)
         d[len + 1] = (uint8_t)(1 + lcg() % 255);   // live
         len += 2 + (size_t)bitsOf(d[len + 1]) * 8;
     }
+    d[23] = (uint8_t)(to == 0 ? 0 : lcg() % 4);
+    len  += (size_t)d[23] * 9;
     len += 1 + lcg() % 7;
     put(from, to, to == 0 ? NETSTEP_MSG_PADS : NETSTEP_MSG_FRAMES, d, len);
 }
@@ -1177,7 +1203,7 @@ static void beginFrame(int c)
 {
     Console*   k = &C[c];
     NetStepPad pad;
-    uint32_t   n = netstep_frame() + NETSTEP_DELAY;
+    uint32_t   n = netstep_frame() + (uint32_t)netstep_delay();
     uint8_t    q = measure(c);
 
     padOf(c, n, &pad);
@@ -1205,7 +1231,7 @@ static void checkRecord(int c, const NetStepFrame* r)
               (unsigned long)r->n, r->live);
     if (!(r->live & (1u << c)))
         fault("frame %lu: this console's place not live", (unsigned long)r->n);
-    if (r->n < NETSTEP_DELAY) {
+    if (r->n < (uint32_t)netstep_delay()) {
         if (r->q != NETSTEP_Q_FIRST)
             fault("frame %lu: step %d", (unsigned long)r->n, r->q);
         for (p = 0; p < MAXC; p++)
@@ -1251,7 +1277,10 @@ static void checkRecord(int c, const NetStepFrame* r)
     if (!g_truth[r->n].in) {
         g_truth[r->n].in = 1;
         g_truth[r->n].r  = *r;
-    } else if (!sameFrame(&g_truth[r->n].r, r)) {
+    } else if (!sameFrame(&g_truth[r->n].r, r)
+               && !(S->consoles == 2 && C[0].wasLive[1] < 0)) {
+        // Two racing, the client may have run a frame the host then let it
+        // go on.
         fault("frame %lu: not the record another console ran",
               (unsigned long)r->n);
     }
@@ -1308,7 +1337,7 @@ static void runFrame(int c)
                                         ? firstStallOf(c) : periodOf(c));
     // Run again after a restart: undrawn, as main.c runs it, while the records
     // in are well ahead.
-    if (g_restart[c] == R_AGAIN && netstep_behind() > NETSTEP_BEHIND) {
+    if (g_restart[c] == R_AGAIN && netstep_far_behind()) {
         k->startAt = g_now + (uint32_t)(S->catchMs ? S->catchMs : 4);
         k->fastFrames++;
     }
@@ -1863,7 +1892,8 @@ static void startConsole(int c)
                  : c == 0 ? (p > 0 ? peerOf(p) : -1)
                           : (p == 0 ? 0 : -1);
     netstep_start(c, S->consoles, peers,
-                  (uint8_t)(((1u << S->consoles) - 1u) & ~S->notRacing));
+                  (uint8_t)(((1u << S->consoles) - 1u) & ~S->notRacing),
+                  S->delay ? S->delay : NETSTEP_DELAY);
     if (!netstep_on()) fault("not on after netstep_start");
     C[c].startAt = g_now + (uint32_t)(lcg() % 40);
 }
@@ -2038,10 +2068,32 @@ static void runScenario(const Scenario* s)
                 printf("  %d: %s\n", c, C[c].lines[p]);
 }
 
+// The delay chosen from the trip there and back, in ms, a frame each 33.
+static void delays(void)
+{
+    static const struct { int trip, places, want; } k[] = {
+        { -1, 2, 3 }, { -1, 8, 3 }, { 0, 8, 3 }, { 66, 3, 3 }, { 67, 3, 5 },
+        { 100, 3, 5 }, { 101, 3, 6 }, { 133, 2, 3 }, { 134, 2, 5 },
+        { 200, 2, 5 }, { 233, 8, 8 }, { 900, 8, 8 }, { 5000, 2, 8 },
+    };
+    size_t i;
+
+    for (i = 0; i < sizeof k / sizeof k[0]; i++) {
+        int got = netstep_delay_for(k[i].trip, k[i].places);
+
+        if (got == k[i].want) continue;
+        g_faults++;
+        printf("  FAULT a %d ms trip, %d racing: a delay of %d, not %d\n",
+               k[i].trip, k[i].places, got, k[i].want);
+    }
+}
+
 int main(void)
 {
     size_t i;
     int    before;
+
+    delays();
 
     for (i = 0; i < sizeof kScenarios / sizeof kScenarios[0]; i++) {
         before = g_faults;

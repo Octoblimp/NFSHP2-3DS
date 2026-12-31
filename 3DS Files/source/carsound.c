@@ -213,6 +213,15 @@ void carsound_maybe_activate(BaseCarSound *s)
     s3d_activate(s, found);
 }
 
+// The cars whose sounds compete for the few played: every one but a player's,
+// and in a wireless race the other consoles' players' too, which sound as any
+// other racer does here (carinit.c).
+static int heard_by_distance(const Car *c)
+{
+    return c->MyDriver->TheDriverType != DRIVER_TYPE_PLAYER
+        || (PlayerNetLocal >= 0 && c->DriverNumber != PlayerNetLocal);
+}
+
 void carsound_update_car_sounds(void)
 {
     Car *c;
@@ -220,7 +229,8 @@ void carsound_update_car_sounds(void)
 
     if (pCurrentWorld == NULL)
         return;
-    MaxActiveCarSounds = TheRaceParameters.NumPlayerCars > 1 ? 3 : 6;
+    MaxActiveCarSounds =
+        PLAYER_SHOWN_COUNT(TheRaceParameters.NumPlayerCars) > 1 ? 3 : 6;
 
     for (c = (Car *)pCurrentWorld->CarList.next;
          c != (Car *)&pCurrentWorld->CarList; c = (Car *)c->Link.next)
@@ -234,13 +244,11 @@ void carsound_update_car_sounds(void)
     // without sound has none.
     for (c = (Car *)pCurrentWorld->CarList.next;
          c != (Car *)&pCurrentWorld->CarList; c = (Car *)c->Link.next)
-        if (c->MyDriver->TheDriverType != DRIVER_TYPE_PLAYER
-            && c->pBaseCarSound != NULL)
+        if (heard_by_distance(c) && c->pBaseCarSound != NULL)
             carsound_maybe_insert(c->pBaseCarSound);
     for (c = (Car *)pCurrentWorld->CarList.next;
          c != (Car *)&pCurrentWorld->CarList; c = (Car *)c->Link.next)
-        if (c->MyDriver->TheDriverType != DRIVER_TYPE_PLAYER
-            && c->pBaseCarSound != NULL)
+        if (heard_by_distance(c) && c->pBaseCarSound != NULL)
             carsound_maybe_activate(c->pBaseCarSound);
 }
 
@@ -485,13 +493,13 @@ void baseplayercarsound_construct(BasePlayerCarSound *s, Car *c)
                           ? gCreatePlayerEngineFn(c) : NULL;
     s->Base.TireSound[0] = gCreatePlayerTireFn != NULL
                            ? gCreatePlayerTireFn(c, 0) : NULL;
-    if (TheRaceParameters.NumPlayerCars == 1)
+    if (PLAYER_SHOWN_COUNT(TheRaceParameters.NumPlayerCars) == 1)
         s->Base.TireSound[1] = gCreatePlayerTireFn != NULL
                                ? gCreatePlayerTireFn(c, 1) : NULL;
 
     // Split screen: the first player's car to the left, the second's right.
     s->PlayerAzimuth = 0;
-    if (TheRaceParameters.NumPlayerCars >= 2) {
+    if (PLAYER_SHOWN_COUNT(TheRaceParameters.NumPlayerCars) >= 2) {
         if (c->DriverNumber == 0)
             s->PlayerAzimuth = (uint16_t)-CarSoundMultiPlayerAzimuth;
         else if (c->DriverNumber == 1)

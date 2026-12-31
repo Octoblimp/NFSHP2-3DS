@@ -71,7 +71,7 @@ RaceCoordinator *pRaceCoordinator;
 Race *pCurrentRace;
 RaceParameters TheRaceParameters;
 int32_t PlayerNumPlayers;
-struct Player *PlayerPlayersByNumber[2];
+struct Player *PlayerPlayersByNumber[PLAYER_MAX];
 int32_t RealTimer, RealTimeFrames, RealLoopCounter, WorldTimer;
 int32_t WorldLoopCounter;
 void (*gSetFlailerScreenVisibilityFn)(uint32_t screen, int visibility);

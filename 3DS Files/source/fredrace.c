@@ -36,7 +36,6 @@ void (*gDemoModeReplayStartRaceFn)(void);
 int32_t (*gEventRewardCarsUnlockedFn)(void);
 int32_t (*gFredGameFlowStateFn)(void);
 void (*gFredChangeGameFlowFn)(int32_t state);
-int32_t (*gFredNetRideFn)(int32_t ai, RideInfo *ride, int32_t *startPos);
 
 // GameFlowState's two StartRace asks for, as the image writes them.
 #define FLOW_UNLOADING_FRONTEND   2
@@ -349,11 +348,11 @@ int32_t high_score_table_get_lap_times_index(int32_t track, int32_t carClass,
 void fred_set_record_times_to_beat(FrontendDatabase *f, int32_t player)
 {
     RaceParameters *rp = &TheRaceParameters;
-    cPlayerSettings *ps = &rp->PlayerSettings[player];
+    cPlayerSettings *ps = race_player_settings(player);
     int32_t track = rp->TrackNumber;
     // The player's ride is `f`'s, for the global Fred's game type.
     const RideInfo *ride =
-        fpi_get_selected_ride_info(&f->FrontendPlayers[player], Fred.GameType);
+        fpi_get_selected_ride_info(fred_player(f, player), Fred.GameType);
     int32_t laps = rp->NumLapsInRace;
     int32_t dir = rp->TrackDirection;
     int32_t cls = car_class(ride->Type);
@@ -587,7 +586,7 @@ void fred_setup_cars_for_race(FrontendDatabase *f)
 
         count = 0;
         for (i = 0; i < numPlayers; i++) {
-            FrontendPlayerInfo *p = &Fred.FrontendPlayers[i];
+            FrontendPlayerInfo *p = fred_player(&Fred, i);
             int32_t c = pick_character_number_that_isnt_racing(
                 list, 8, p->mPlayerSettings.PreferredGender);
             RideInfo *sel;
@@ -595,9 +594,11 @@ void fred_setup_cars_for_race(FrontendDatabase *f)
             if (rp->BeACop != 0 && i == 0)
                 c = pick_cop_character_number(rp->TrackNumber);
             sel = fpi_get_selected_ride_info(p, Fred.GameType);
-            sel->CanBeVertexDamaged = 1;
+            // The port's: a wireless race of three and up has the memory for
+            // one car that dents, each console's own (netrace.c).
+            sel->CanBeVertexDamaged = numPlayers <= 2;
             driver_info_init(&d, i, DRIVER_TYPE_PLAYER, sel, c, -2,
-                             rp->PlayerStartPosition[i]);
+                             *race_player_start(i));
             race_parameters_add_driver_info(rp, &d);
             count_driver(f, i, &count);
         }
@@ -610,13 +611,18 @@ void fred_setup_cars_for_race(FrontendDatabase *f)
         minClass = maxClass = car_class(fpi_get_selected_ride_info(
             &Fred.FrontendPlayers[0], f->GameType)->Type);
     } else {
-        int32_t c0 = car_class(fpi_get_selected_ride_info(
+        minClass = maxClass = car_class(fpi_get_selected_ride_info(
             &Fred.FrontendPlayers[0], f->GameType)->Type);
-        int32_t c1 = car_class(fpi_get_selected_ride_info(
-            &Fred.FrontendPlayers[1], f->GameType)->Type);
+        // Retail's two are always both read, whatever the count left.
+        for (i = 1; i < 2 || i < rp->NumPlayerCars; i++) {
+            int32_t c = car_class(fpi_get_selected_ride_info(
+                fred_player(&Fred, i), f->GameType)->Type);
 
-        minClass = c1 < c0 ? c1 : c0;
-        maxClass = c1 < c0 ? c0 : c1;
+            if (c < minClass)
+                minClass = c;
+            if (maxClass < c)
+                maxClass = c;
+        }
     }
 
     numAI = rp->NumAICars;
@@ -624,19 +630,16 @@ void fred_setup_cars_for_race(FrontendDatabase *f)
     for (i = 0; i < numAI; i++) {
         int32_t c = pick_character_number_that_isnt_racing(list, 8, -1);
         int32_t skill = -1;
-        int32_t start = 0;
 
         ride.Type = -1;
         ride.InstanceIndex = 0;
         ride.SkinNumber = 0;
         ride.HasDash = 0;
         ride.CanBeVertexDamaged = 0;
-        // The port's: a wireless player's car in this racer's place.
-        if (gFredNetRideFn == NULL || !gFredNetRideFn(i, &ride, &start))
-            choose_ai_ride(f, i, minClass, maxClass, &firstGen, &secondGen,
-                           &ride, &skill);
+        choose_ai_ride(f, i, minClass, maxClass, &firstGen, &secondGen,
+                       &ride, &skill);
         driver_info_init(&d, i + 100, DRIVER_TYPE_AI_RACER, &ride, c, skill,
-                         start);
+                         0);
         race_parameters_add_driver_info(rp, &d);
         count_driver(f, i + 100, &count);
     }
@@ -770,9 +773,9 @@ void fred_start_race(FrontendDatabase *f)
     if (fred_is_challenge_game(f) || f->GameType == 2) {
         for (p = 0; p < rp->NumPlayerCars; p++) {
             int32_t cls = car_class(fpi_get_selected_ride_info(
-                &Fred.FrontendPlayers[p], Fred.GameType)->Type);
+                fred_player(&Fred, p), Fred.GameType)->Type);
 
-            rp->BoostScale[p] = TheDifficultyInfo.AINonExplicitMode
+            *race_player_boost(p) = TheDifficultyInfo.AINonExplicitMode
                 .BoostScale[rp->OpponentStrength][cls];
         }
     } else if (!fred_is_event_game(f) && f->GameType == 1) {
@@ -796,6 +799,8 @@ void fred_start_race(FrontendDatabase *f)
     rp->GlobalDisplaySettings = f->DisplayOptionsData;
     rp->PlayerSettings[0] = Fred.FrontendPlayers[0].mPlayerSettings;
     rp->PlayerSettings[1] = Fred.FrontendPlayers[1].mPlayerSettings;
+    for (p = 2; p < rp->NumPlayerCars; p++)
+        *race_player_settings(p) = fred_player(&Fred, p)->mPlayerSettings;
 
     if (fred_is_event_game(f)) {
         const DriverInfo *d = race_parameters_find_driver(rp, 0);

@@ -33,7 +33,7 @@
 
 #define CARS 8
 
-struct Player *PlayerPlayersByNumber[2];
+struct Player *PlayerPlayersByNumber[PLAYER_MAX];
 World *pCurrentWorld;
 Race *pCurrentRace;
 RaceParameters TheRaceParameters;

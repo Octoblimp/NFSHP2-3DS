@@ -48,6 +48,7 @@ typedef char sizes_distinct[
 
 // What playerinit.c and nisoverlay.c reach outside themselves.
 RaceParameters TheRaceParameters;
+RaceSeats TheRaceSeats;
 int32_t WorldTimer;
 int32_t bResetGlare;
 const int *gPlayerCamSkipFE;

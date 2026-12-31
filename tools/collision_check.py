@@ -1212,10 +1212,24 @@ _m("smoke-car", "    return w->pBody2->Type == SMOKEABLE_COLLISION_BODY;",
    "    return w->pBody2->Type != CAR_COLLISION_BODY;")
 
 # World's two distances
-_m("w-min-swap", "    return min_s(d0, d1);" + NL + "}" + NL + NL + "float",
-   "    return min_s(d1, d0);" + NL + "}" + NL + NL + "float", WC)
-_m("w-max", "    return min_s(d0, d1);" + NL + "}" + NL + NL + "float",
-   "    return d0 < d1 ? d1 : d0;" + NL + "}" + NL + NL + "float", WC)
+_m("w-min-swap", "    int32_t i;\n"
+  "\n"
+  "    d0 = min_s(d0, d1);\n"
+  "    for (i = 0; i < TheWorldSeats.Num; i++)\n",
+  "    int32_t i;\n"
+  "\n"
+  "    d0 = min_s(d1, d0);\n"
+  "    for (i = 0; i < TheWorldSeats.Num; i++)\n",
+  WC)
+_m("w-max", "    int32_t i;\n"
+  "\n"
+  "    d0 = min_s(d0, d1);\n"
+  "    for (i = 0; i < TheWorldSeats.Num; i++)\n",
+  "    int32_t i;\n"
+  "\n"
+  "    d0 = d0 < d1 ? d1 : d0;\n"
+  "    for (i = 0; i < TheWorldSeats.Num; i++)\n",
+  WC)
 _m("w-player0", "    float d1 = distance3(p, &w->PlayerPositions[1]);",
    "    float d1 = distance3(p, &w->PlayerPositions[0]);", WC)
 _m("w-order", "    return sqrtf((dx * dx + dy * dy) + dz * dz);",
@@ -1224,10 +1238,15 @@ _m("w-no-z", "    return sqrtf((dx * dx + dy * dy) + dz * dz);",
    "    return sqrtf(dx * dx + dy * dy);", WC)
 _m("w-no-root", "    return sqrtf((dx * dx + dy * dy) + dz * dz);",
    "    return (dx * dx + dy * dy) + dz * dz;", WC)
-_m("w2-min-swap", "    float d1 = sqrtf(dx1 * dx1 + dy1 * dy1);" + NL + NL
-   + "    return min_s(d0, d1);",
-   "    float d1 = sqrtf(dx1 * dx1 + dy1 * dy1);" + NL + NL
-   + "    return min_s(d1, d0);", WC)
+_m("w2-min-swap", "    float d1 = sqrtf(dx1 * dx1 + dy1 * dy1);\n"
+  "    int32_t i;\n"
+  "\n"
+  "    d0 = min_s(d0, d1);",
+  "    float d1 = sqrtf(dx1 * dx1 + dy1 * dy1);\n"
+  "    int32_t i;\n"
+  "\n"
+  "    d0 = min_s(d1, d0);",
+  WC)
 _m("w2-y1", "    float dy1 = y - w->PlayerPositions[1].y;",
    "    float dy1 = y - w->PlayerPositions[0].y;", WC)
 _m("w2-x0", "    float dx0 = x - w->PlayerPositions[0].x;",

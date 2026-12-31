@@ -2607,8 +2607,8 @@ phases.
                   copy showed its own car, mirror and HUD, the same
                   places and minimap, at 28 FPS. Not tried: the
                   pause from either console, which goes to 37f.
-                - 37d-2: places past the two players' show player
-                  0's view, and their cars are AI for now.
+                - 37d-2: done 2026-12-30: every place is a player,
+                  with its own car, view, HUD and map (Session 162).
           - [x] 37e: determinism. The per-frame hashes (cars, cops,
                 traffic, seeds, the race coordinator) compared, each
                 part's hash logged at a mismatch, and every source of
@@ -2774,6 +2774,8 @@ phases.
                   run on the fix (seeds ca54f485, f20ce80b) passed,
                   every part the host's at all 27 frames logged to the
                   stop on 3033. Two splits in eight runs now.
+                  Not seen since 2026-12-30 (Session 162); the
+                  cause was never proven.
                   - Session 109, the second race on two Azahars (the
                   user's screenshot of race 2 with the HUD and no
                   track): B's view found no 3.1 MB whole for its

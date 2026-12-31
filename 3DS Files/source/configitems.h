@@ -134,6 +134,10 @@ extern int32_t ConfigWirelessOff;           // 0
 // crossed the line where it was (racecoordinator_the_race_has_finished): the
 // Azahar runs' way to the results and Next Race. Off by default.
 extern int32_t ConfigWirelessTestFinish;    // 0
+// "WirelessTestFinishApart n", with it: the players' cars cross the line one
+// by one from that frame on, n frames apart, in place of the race ending at
+// once.
+extern int32_t ConfigWirelessTestFinishApart; // 0
 
 // The port's own: a console lost mid-race is waited for this long, the race
 // held on every console, before its car is the CPU's (netstep's hold). 0 is

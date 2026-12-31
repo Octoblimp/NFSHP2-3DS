@@ -2052,8 +2052,9 @@ MUTATIONS = [
        "            return i;\n    return 0;"),
     _m("fgra-loop", "    for (i = 0; i < SoundScapeNumReverbAreas; i++)",
        "    for (i = 1; i < SoundScapeNumReverbAreas; i++)"),
-    _m("srv-two", "if (TheRaceParameters.NumPlayerCars < 2) {",
-       "if (TheRaceParameters.NumPlayerCars < 1) {"),
+    _m("srv-two", "if (PLAYER_SHOWN_COUNT(TheRaceParameters.NumPlayerCars) < "
+      "2) {",
+      "if (TheRaceParameters.NumPlayerCars < 1) {"),
     _m("srv-ret", "        SoundScapeTargetReverbVolume = v;\n        return;",
        "        SoundScapeTargetReverbVolume = v;"),
     _m("srv-car", "    if (car != NULL && car->pBaseCarSound != NULL)",

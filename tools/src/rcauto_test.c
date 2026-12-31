@@ -67,7 +67,7 @@
 RaceCoordinator *pRaceCoordinator;
 ReplayManager *pReplayManager;
 int32_t PlayerNumPlayers;
-struct Player *PlayerPlayersByIndex[2];
+struct Player *PlayerPlayersByIndex[PLAYER_MAX];
 int32_t WorldLoopCounter;
 RaceParameters TheRaceParameters;
 void (*gSetFlailerScreenVisibilityFn)(uint32_t screen, int visibility);

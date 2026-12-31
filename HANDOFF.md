@@ -29631,3 +29631,22 @@ you see. Only fix anything you notice that's an actual problem."
   goes (`tools/afxtextures_check.py`). Found from an Old 3DS XL's Luma dump,
   whose code is 1.0.7's. v1.0.8 was taken down 2026-12-28 for this and
   released again with it.
+
+## Session 162 -- eight players drivable, wireless over a slow link, v1.0.9
+
+From a comment on `gionko/3DS-Link` issue 16.
+
+- **Eight players**: places 3 to 8 are players, not AI cars, each with its
+  own car, view, HUD and map. `docs/formats/netrace.md`.
+- **Slow links**: packets go out at once, a full packet's rest goes in the
+  same packet's next message, and the host picks the input delay from the
+  longest trip. The wireless version went up: 1.0.8 and older do not see
+  this one.
+- **Two crashes fixed**, both found with the new `-Apart` finishes:
+  - the next race on another track ran out of one-piece heap; `bMalloc`
+    falls back to the linear heap (`bmem.c`);
+  - the post-race camera looked for the winner's car by player number,
+    which is wrong once a player is out (`rcpost.c`).
+- **Desync after a finish**: not seen in any run; cause never proven.
+- **Azahar**: 2 to 5 and 8 consoles raced in step, 3 at 80 ms and 5 at
+  40 ms of ping.

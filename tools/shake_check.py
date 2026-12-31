@@ -840,13 +840,21 @@ MUTATIONS = [
     M("sinit_env_n", SHKC, "    ShakeAmplitudeEnvelope.nPoints = 5;",
       "    ShakeAmplitudeEnvelope.nPoints = 4;"),
     M("sinit_no_shakers", SHKC,
-      "    ShakeAmplitudeEnvelope.nPoints = 5;\n    for (i = 0; i < 2; i++)\n"
+      "    ShakeAmplitudeEnvelope.nPoints = 5;\n"
+      "    for (i = 0; i < PLAYER_MAX; i++)\n"
       "        tshaker_init(&CameraShakers[i]);\n",
-      "    ShakeAmplitudeEnvelope.nPoints = 5;\n    (void)i;\n"),
+      "    ShakeAmplitudeEnvelope.nPoints = 5;\n"
+      "    (void)i;\n"),
     M("reset_one", SHKC,
-      "void reset_camera_shakers(void)\n{\n    int32_t i;\n\n"
-      "    for (i = 0; i < 2; i++)",
-      "void reset_camera_shakers(void)\n{\n    int32_t i;\n\n"
+      "void reset_camera_shakers(void)\n"
+      "{\n"
+      "    int32_t i;\n"
+      "\n"
+      "    for (i = 0; i < PLAYER_MAX; i++)",
+      "void reset_camera_shakers(void)\n"
+      "{\n"
+      "    int32_t i;\n"
+      "\n"
       "    for (i = 0; i < 1; i++)"),
     M("test_kept", SHKC, "        bShakeTest = 0;\n", ""),
     M("test_dur", SHKC, "#define SHAKE_TEST_DURATION   0.6f",
@@ -855,8 +863,10 @@ MUTATIONS = [
       "        tshaker_start_shaking(&CameraShakers[0], &vShakeTest,",
       "        tshaker_start_shaking(&CameraShakers[1], &vShakeTest,"),
     M("update_one", SHKC,
-      "    for (i = 0; i < 2; i++)\n        tshaker_update(&CameraShakers[i],",
-      "    for (i = 0; i < 1; i++)\n        tshaker_update(&CameraShakers[i],"),
+      "    for (i = 0; i < PLAYER_MAX; i++)\n"
+      "        tshaker_update(&CameraShakers[i],",
+      "    for (i = 0; i < 1; i++)\n"
+      "        tshaker_update(&CameraShakers[i],"),
     M("freq", SHKC, "#define SHAKE_FREQUENCY      17.0f",
       "#define SHAKE_FREQUENCY      16.0f"),
     M("active_time", SHKC, "    return CameraShakers[i].pAmplitude != NULL;",

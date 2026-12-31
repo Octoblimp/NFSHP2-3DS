@@ -37,12 +37,13 @@
 // ---------------------------------------------------- what the port reads
 
 RaceParameters   TheRaceParameters;
+int32_t PlayerNetLocal = -1;
 RaceEvent        TheRaceEvent;
 FrontendDatabase Fred;
 Race            *pCurrentRace;
 RaceCoordinator *pRaceCoordinator;
 tCopManager     *pCopManager;
-struct Player   *PlayerPlayersByNumber[2];
+struct Player   *PlayerPlayersByNumber[PLAYER_MAX];
 uint32_t         bDefaultSeed;
 uint32_t*        bViewSeed = &bDefaultSeed;
 int32_t        (*gRaceEventGetStatusFn)(void);

@@ -65,8 +65,9 @@ int32_t WorldLoopCounter;
 // What the linked sources read and the rest of the game defines.
 
 RaceParameters  TheRaceParameters;
+RaceSeats TheRaceSeats;
 int32_t         PlayerNumPlayers;
-struct Player  *PlayerPlayersByNumber[2];
+struct Player  *PlayerPlayersByNumber[PLAYER_MAX];
 int32_t         PlayerNetLocal = -1;
 Race           *pCurrentRace;
 RaceCoordinator *pRaceCoordinator;

@@ -70,6 +70,8 @@
 #include "track.h"
 #include "world.h"
 
+int32_t PlayerNetLocal = -1;
+
 #define MAX_TYPES   64
 #define MAX_BLOCKS  4096
 #define NUM_CARS    16
@@ -85,13 +87,13 @@ Race *pCurrentRace;
 TrackInfo *CurrentTrackInfo;
 const CarTypeInfo *CarTypeInfoArray;
 EndGameScreens *pEndGameScreens;
-struct Player *PlayerPlayersByNumber[2];
-struct Player *PlayerPlayersByIndex[2];
+struct Player *PlayerPlayersByNumber[PLAYER_MAX];
+struct Player *PlayerPlayersByIndex[PLAYER_MAX];
 const char *(*gStartRaceTranslateFn)(int32_t id);
 const char *(*gStartRaceTranslateStringFn)(const char *s);
 void (*gRenderTextIntoGroupFn)(uint32_t screen, uint32_t group,
                                const char *str);
-const bVector4 PlayerTextColors[2] = {
+const bVector4 PlayerTextColors[PLAYER_MAX] = {
     { 134.0f, 96.0f, 48.0f, 128.0f },
     { 0.0f, 128.0f, 0.0f, 128.0f },
 };

@@ -81,12 +81,27 @@ static void leave_for_none(RaceCoordinator *rc, RCMessage msg, int32_t param)
     racecoordinator_send_message(rc, msg, param);
 }
 
-// A new demo camera on the car of the player the post-race follows, from
-// the World's CarTable, at `line`. With no constructor nothing is
+// The car of the player the post-race follows. The CarTable holds the
+// players' cars first, so a player's number is its car's place in it, unless
+// a wireless race goes on without a player who is out: there the car is asked
+// of the player.
+static struct Car *post_race_car(const RaceCoordinator *rc)
+{
+    World *w = pCurrentWorld;
+    int32_t n = rc->PostRacePlayerNumber;
+
+    if (PlayerNetLocal >= 0 && PlayerPlayersByNumber[n] != NULL
+        && PlayerPlayersByNumber[n]->MyCar != NULL)
+        return PlayerPlayersByNumber[n]->MyCar;
+    if (w == NULL)
+        return NULL;
+    return w->CarTable[PlayerNetLocal >= 0 ? 0 : n];
+}
+
+// A new demo camera on the car of the player the post-race follows, at `line`. With no constructor nothing is
 // allocated and the field is NULL.
 static void post_race_demo_camera(RaceCoordinator *rc, int32_t line)
 {
-    World *w;
     void *mem;
 
     if (gDemoCameraCoordinatorCtorFn == NULL) {
@@ -94,9 +109,8 @@ static void post_race_demo_camera(RaceCoordinator *rc, int32_t line)
         return;
     }
     mem = bMalloc(DEMO_CAMERA_COORDINATOR_SIZE, kRCFile, line, RC_POOL);
-    w = pCurrentWorld;
     rc->pDemoCameraCoordinator = gDemoCameraCoordinatorCtorFn(
-        mem, 1, w != NULL ? w->CarTable[rc->PostRacePlayerNumber] : NULL);
+        mem, 1, post_race_car(rc));
 }
 
 // The demo camera deleted, as the TICK and SKIP_REPLAY do before they make

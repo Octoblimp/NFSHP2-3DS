@@ -51,6 +51,7 @@ int32_t ConfigWirelessTestSeconds = 120;    // the port's own
 int32_t ConfigWirelessTestConsoles = 2;     // the port's own
 int32_t ConfigWirelessOff;                  // the port's own
 int32_t ConfigWirelessTestFinish;           // the port's own
+int32_t ConfigWirelessTestFinishApart;      // the port's own
 int32_t ConfigWirelessHoldSeconds = 90;     // the port's own
 int32_t ConfigWirelessTestDropFrame;        // the port's own
 int32_t ConfigWirelessTestDropMs = 5000;    // the port's own
@@ -126,6 +127,7 @@ static const ConfigItem kConfigItems[] = {
     { "WirelessTestConsoles",       &ConfigWirelessTestConsoles, 0 },
     { "WirelessOff",                &ConfigWirelessOff,          0 },
     { "WirelessTestFinish",         &ConfigWirelessTestFinish,   0 },
+    { "WirelessTestFinishApart",    &ConfigWirelessTestFinishApart, 0 },
     { "WirelessHoldSeconds",        &ConfigWirelessHoldSeconds,  0 },
     { "WirelessTestDropFrame",      &ConfigWirelessTestDropFrame, 0 },
     { "WirelessTestDropMs",         &ConfigWirelessTestDropMs,   0 },

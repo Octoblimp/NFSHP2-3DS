@@ -1223,12 +1223,12 @@ MUTATIONS = [
     M("bk-name", "        line->CharacterName = driver_info_get_name(d);" + NL
       + "        if (d->TheDriverType",
       '        line->CharacterName = "";' + NL + "        if (d->TheDriverType"),
-    M("bk-player", "if (d->TheDriverType == DRIVER_TYPE_PLAYER)" + NL
-      + "            line->CharacterName = TheRaceParameters",
-      "if (d->TheDriverType != DRIVER_TYPE_PLAYER)" + NL
-      + "            line->CharacterName = TheRaceParameters"),
-    M("bk-pset", ".PlayerSettings[d->UniqueDriverNumber].PlayerName;",
-      ".PlayerSettings[0].PlayerName;"),
+    M("bk-player", "if (d->TheDriverType == DRIVER_TYPE_PLAYER)\n"
+      "            line->CharacterName =\n",
+      "if (d->TheDriverType != DRIVER_TYPE_PLAYER)\n"
+      "            line->CharacterName =\n"),
+    M("bk-pset", "race_player_settings(d->UniqueDriverNumber)->PlayerName",
+      "race_player_settings(0)->PlayerName"),
     M("bk-color", "line->Color = PreRaceKnockoutColor;",
       "line->Color = DefaultTextColor;"),
     M("bk-status", "line->KOStatus = STARTRACE_LANG_KO_ELIMINATED;",

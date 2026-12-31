@@ -28,7 +28,7 @@
 
 // ------------------------------------------------- what the two read
 
-struct Player     *PlayerPlayersByIndex[2];
+struct Player     *PlayerPlayersByIndex[PLAYER_MAX];
 RaceParameters     TheRaceParameters;
 RaceCoordinator   *pRaceCoordinator;
 tCopManager       *pCopManager;

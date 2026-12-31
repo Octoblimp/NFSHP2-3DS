@@ -23,6 +23,9 @@ BSlotPool           *EventNodeSlotPool;
 // waited 10; retail waits 32 (0x00153b00, `slti v1,v0,32`).
 #define TYPE_DETECTIONS 32
 
+// Retail's pool holds 96 nodes for its two pads.
+#define EVENT_NODES_PER_PORT 48
+
 // One bit, or one byte, of the pad buffer: `data[s >> 5] >> (s & 31)`.
 static uint32_t pad_word(const uint32_t *data, uint32_t shift)
 {
@@ -472,7 +475,8 @@ void InitJoystick(void)
 
     for (p = 0; p < JOYSTICK_PORTS; p++)
         JoystickArray[p].PortNumber = p;
-    EventNodeSlotPool = bNewSlotPool(sizeof(EventNode), 96,
+    EventNodeSlotPool = bNewSlotPool(sizeof(EventNode),
+                                     EVENT_NODES_PER_PORT * JOYSTICK_PORTS,
                                      "EventNodeSlotPool", 16);
     PlatformInitJoystick();
     InitJoystickTypeMonitoring();

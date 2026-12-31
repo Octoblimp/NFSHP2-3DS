@@ -3319,6 +3319,7 @@ static const NetRaceNet kNetRaceNet = {
     .rejoining   = netRaceRejoining,
     .drop        = wireless_drop,
     .setPeerPatience = wireless_set_peer_patience,
+    .peerRtt     = wireless_peer_rtt,
 };
 
 static void netRaceStartRace(void)
@@ -3329,7 +3330,7 @@ static void netRaceStartRace(void)
 
 static RideInfo* netRaceSelectedRide(int p)
 {
-    return fpi_get_selected_ride_info(&Fred.FrontendPlayers[p], Fred.GameType);
+    return fpi_get_selected_ride_info(fred_player(&Fred, p), Fred.GameType);
 }
 
 // StartRace's own change: from the frontend, unload it first.
@@ -3340,7 +3341,7 @@ static void netRaceStartLoading(void)
                               : BGF_LOADING_TRACK_COMMON, BGF_NONE);
 }
 
-// Port 1's pad is there only once a wireless race is in lockstep, and the
+// The other ports' pads are there only once a wireless race is in lockstep, and the
 // type detection takes 32 readings. Until it was done, a race in progress
 // paused for a missing controller (player_update_non_game_state): a player
 // who skipped the pre-race within those readings paused everyone's race. So
@@ -3363,8 +3364,8 @@ static void lockSettlePort(int port, const uint32_t* rest)
 // GO: the race runs in lockstep from its first frame (netstep.h), every
 // place with a car racing. The pad each console's port 0 last read, its
 // own, was this console's alone: the first frame's edges are read against
-// a pad at rest instead, the same on every console, and port 1's pad is
-// made known.
+// a pad at rest instead, the same on every console, and the other ports'
+// pads are made known, those of places not racing too, as on every console.
 static void netRaceGoRacing(void)
 {
     const LobbyRace* r = netrace_race();
@@ -3376,13 +3377,14 @@ static void netRaceGoRacing(void)
     for (int p = 0; p < r->consoles && p < NETSTEP_MAX; p++)
         if (netrace_driver(p) >= 0) racing |= (uint8_t)(1u << p);
     racing |= (uint8_t)(1u << r->place);
-    netstep_start(r->place, r->consoles, r->peer, racing);
+    netstep_start(r->place, r->consoles, r->peer, racing, netrace_delay());
     LockHashDeep = ConfigDebugLog != 0;
     lockhash_start(lobbyLog);
     netstep_rest(&rest);
     joyhid_from_wire(rest.ds2, last);
-    lockSettlePort(1, PadRingData[0][
-        (JoystickRingBufferBottom - 1) & (JOYPAD_RING - 1)].ThePadData);
+    for (int p = 1; p < JOYSTICK_PORTS; p++)
+        lockSettlePort(p, PadRingData[0][
+            (JoystickRingBufferBottom - 1) & (JOYPAD_RING - 1)].ThePadData);
     g_lockWaiting = false;
     g_lockRan = false;
     g_lockRaced = false;
@@ -3402,15 +3404,20 @@ static void netRaceGoRacing(void)
 }
 
 // The player a wireless race shows on this console (PlayerNetLocal): its own,
-// place 1's player 1 and every other place's player 0, or the other once a
-// knockout has put its own out of the event, which racecoord then never
-// makes: this console watches the other's race.
+// or the first still in once a knockout has put its own out of the event,
+// which racecoord then never makes: this console watches that one's race.
 static int netShownPlayer(void)
 {
-    int               own = netrace_place() == 1 ? 1 : 0;
-    const DriverInfo* d = race_parameters_get_driver_info_by_driver_number(own);
+    int own = netrace_driver(netrace_place());
 
-    return d != NULL && d->EliminatedRank > 0 ? 1 - own : own;
+    for (int i = -1; i < RACE_MAX_PLAYERS; i++) {
+        int               n = i < 0 ? own : i;
+        const DriverInfo* d =
+            race_parameters_get_driver_info_by_driver_number(n);
+
+        if (n >= 0 && d != NULL && d->EliminatedRank <= 0) return n;
+    }
+    return own < 0 ? 0 : own;
 }
 
 // WirelessTestFinish (configitems.h): the race finished on that lockstep
@@ -3424,6 +3431,39 @@ static void lockTestFinish(void)
         || pRaceCoordinator->CurrentRCState != RCSTATE_RACE_IN_PROGRESS
         || race_get_race_stage(pCurrentRace) != RACE_STAGE_RACING)
         return;
+    // WirelessTestFinishApart: each player's car crosses in turn, the last
+    // seat first, that many frames apart, with the rest still racing. The
+    // race then ends as it does for any players' finishes.
+    if (ConfigWirelessTestFinishApart > 0) {
+        Race*   r    = pCurrentRace;
+        int32_t last = -1, car = -1, left = 0, i;
+
+        if ((netstep_frame() - (uint32_t)ConfigWirelessTestFinish)
+                % (uint32_t)ConfigWirelessTestFinishApart != 0)
+            return;
+        for (i = 0; i < r->NumRacingCars; i++) {
+            struct RacingCar* rc = r->pRacingCars[i];
+            struct Player*    p  = racingcar_get_player(rc);
+
+            if (p == NULL || rc->FinishReason != RACING_CAR_NOT_FINISHED)
+                continue;
+            left++;
+            if (p->PlayerNumber > last) {
+                last = p->PlayerNumber;
+                car  = i;
+            }
+        }
+        if (car >= 0) {
+            logLine("lockstep: frame %lu, player %ld crosses the line",
+                    (unsigned long)netstep_frame(), (long)last);
+            race_finish_car(r, car, 0, 0, RACING_CAR_NORMAL_COMPLETION);
+        }
+        if (left > 1) return;
+        g_lockFinished = true;
+        logLine("lockstep: frame %lu, the test's finish",
+                (unsigned long)netstep_frame());
+        return;
+    }
     g_lockFinished = true;
     logLine("lockstep: frame %lu, the test's finish",
             (unsigned long)netstep_frame());
@@ -6798,7 +6838,14 @@ static void raceFrame(void)
 
 static int flowInput(u32 kDown, u32 kUp, int port);
 
-// gJoypadRead: in a lockstep frame each port reads its place's pad from
+// A wireless race's ports are its players' numbers: the port of a place's
+// pad, or -1 for a place that is not racing.
+static int lockPort(int place)
+{
+    return place >= 0 && place < NETSTEP_MAX ? netrace_driver(place) : -1;
+}
+
+// gJoypadRead: in a lockstep frame each port reads its player's pad from
 // the frame's record (netstep.h), as the DualShock joyhid builds; else the
 // console's own buttons on port 0.
 static int32_t joypadRead(int32_t port, uint8_t* buf)
@@ -6806,8 +6853,12 @@ static int32_t joypadRead(int32_t port, uint8_t* buf)
     const NetStepFrame* r = netstep_current();
 
     if (r == NULL) return joyhid_read(port, buf);
-    joyhid_from_wire(r->pad[port].ds2, buf);
-    return 1;
+    for (int p = 0; p < NETSTEP_MAX; p++) {
+        if (lockPort(p) != port) continue;
+        joyhid_from_wire(r->pad[p].ds2, buf);
+        return 1;
+    }
+    return 0;
 }
 
 // A pause whose port's place is dropped (37g) goes, with its popup, to the
@@ -6824,9 +6875,14 @@ static void lockPauseHandOver(uint8_t live)
         from = ThePauseMenu->Port;
     else if (rc->CurrentRCState == RCSTATE_PAUSE)
         from = rc->PausedJoystickPort;
-    if (from < 0 || from >= JOYSTICK_PORTS || ((live >> from) & 1)) return;
-    for (int p = 0; p < JOYSTICK_PORTS && to < 0; p++)
-        if ((live >> p) & 1) to = p;
+    if (from < 0) return;
+    for (int p = 0; p < NETSTEP_MAX; p++) {
+        int port = lockPort(p);
+
+        if (port < 0 || !((live >> p) & 1)) continue;
+        if (port == from) return;
+        if (to < 0) to = port;
+    }
     if (to < 0) return;
     rc->PausedJoystickPort = to;
     if (ThePauseMenu->State != PAUSE_MENU_STATE_NONE)
@@ -6846,11 +6902,11 @@ static void lockPauseHandOver(uint8_t live)
 // the race from GO on the host's records. It is from its GO, before its first
 // record says how far behind: it shows none of the race's start (the grid,
 // the fly-by, the countdown), and is straight back in the race once it has
-// caught up. The first NETSTEP_DELAY records are its own, made at GO, and say
+// caught up. The first records, the delay's, are its own, made at GO, and say
 // nothing of the host's.
 static bool lockCatchingUp(void)
 {
-    return g_lockBack || netstep_behind() > NETSTEP_BEHIND;
+    return g_lockBack || netstep_far_behind();
 }
 
 // The cars of the places dropped from the record (a console lost past its
@@ -6991,7 +7047,7 @@ static void lockCatchUpMute(bool on)
 // A wireless race's frame in lockstep (netstep.h), at the top of the loop
 // where the real step is measured. A frame begins by putting this
 // console's pad and its step -- from the last frame's begin to this one's
-// -- for the frame NETSTEP_DELAY on; it runs once its record is in, on the
+// -- for the frame the race's delay ahead; it runs once its record is in, on the
 // record's step. A record a few milliseconds late is waited for here; one
 // later than that, the loop draws and pumps the link without stepping, and
 // asks again on the next. 1 when the frame runs.
@@ -7020,12 +7076,15 @@ static bool lockFrame(uint32_t* ticker)
         uint32_t now = (uint32_t)osGetTime();
 
         if (wireless_state() != WIRELESS_OFF) wireless_pump(now);
-        if (netstep_poll(now)) break;
+        // What it made goes at once, not on the next frame's pump.
+        bool in = netstep_poll(now) != 0;
+        if (wireless_state() != WIRELESS_OFF) wireless_flush(now);
+        if (in) break;
         if (tries == LOCK_SPIN_MS) return false;
         svcSleepThread(1000000LL);
     }
     r = netstep_current();
-    if (netstep_frame() >= NETSTEP_DELAY) g_lockBack = false;
+    if (netstep_frame() >= (uint32_t)netstep_delay()) g_lockBack = false;
     RealTimeElapsedQuantized = r->q;
     RealTimeElapsed = GetRealTimeElapsedFromQuantized(r->q);
     g_lockWaiting = false;
@@ -7033,22 +7092,23 @@ static bool lockFrame(uint32_t* ticker)
     return true;
 }
 
-// The record's presses for the flow, each place's on its port: the two
-// players' (a third place's on). Each frame's presses are logged with the
+// The record's presses for the flow, each place's on its port. Each frame's presses are logged with the
 // screen they reach, as every console hears them.
 static int lockFlowInput(void)
 {
     const NetStepFrame* r = netstep_current();
     int                 redraw = 0;
 
-    for (int p = 0; r != NULL && p < JOYSTICK_PORTS; p++) {
-        if (!((r->live >> p) & 1)) continue;
+    for (int p = 0; r != NULL && p < NETSTEP_MAX; p++) {
+        int port = lockPort(p);
+
+        if (port < 0 || !((r->live >> p) & 1)) continue;
         if (r->pad[p].menu != 0)
             logLine("lockstep: frame %lu, port %d's presses %04x, screen %08lx",
-                    (unsigned long)netstep_frame(), p,
+                    (unsigned long)netstep_frame(), port,
                     (unsigned)r->pad[p].menu,
                     (unsigned long)(g_flow.screen ? g_flow.screen->hash : 0));
-        redraw |= flowInput(r->pad[p].menu, 0, p);
+        redraw |= flowInput(r->pad[p].menu, 0, port);
     }
     return redraw;
 }
@@ -7729,36 +7789,16 @@ static int32_t raceEventNumOpened(void)
     return events_opened_num_passed(&TheEventsOpened, &TheRaceEvent);
 }
 
-// Restart Event's grid in a wireless race: netrace's build's again (the
-// CPU racers in front by performance, then the two players, then the
-// rest of the consoles in the order of their places) where retail's reset
-// would sort the consoles in AI racers' places in among the CPU racers.
-// The same on every console: each runs it on the same driver table.
+// Restart Event's grid in a wireless race: netrace's build's again, the
+// CPU racers in front by performance, then the players by number. The same
+// on every console: each runs it on the same driver table.
 static void netRaceGrid(void)
 {
-    RaceParameters* rp = &TheRaceParameters;
-    int             humans = 0, cpu, i;
-
-    for (int p = 0; p < WIRELESS_MAX_CONSOLES; p++)
-        if (netrace_driver(p) >= 100) humans++;
-    cpu = rp->NumAICars - humans;
-    if (cpu < 0) cpu = 0;
-    rp->PlayerStartPosition[0] = (int8_t)(cpu + 1);
-    rp->PlayerStartPosition[1] = (int8_t)(cpu + 2);
-    for (i = 0; i < rp->NumDriverInfo; i++) {
-        DriverInfo* d = &rp->pDriverInfoTable[i];
-        int         n = d->UniqueDriverNumber;
-
-        if (n >= 0 && n < 2)
-            d->StartingPosition = rp->PlayerStartPosition[n];
-        else if (n >= 100 && n < 100 + humans)
-            d->StartingPosition = (int8_t)(cpu + 3 + (n - 100));
-        else
-            d->StartingPosition = 0;
-    }
+    race_parameters_reset_start_positions(&TheRaceParameters);
     fred_calculate_starting_positions(&Fred);
-    logLine("netrace: the event's grid again, %d CPU racers, %d players in "
-            "AI places", cpu, humans);
+    logLine("netrace: the event's grid again, %d CPU racers, %d players",
+            (int)TheRaceParameters.NumAICars,
+            (int)TheRaceParameters.NumPlayerCars);
 }
 
 static void raceEventRestart(void)
@@ -7836,6 +7876,13 @@ static void fedTheRaceIsOver(Race* r)
             "points %d", (int)ts->NumStats, (int)ts->TaskRewardEarned,
             (int)ts->PointsRewardEarned,
             (int)Fred.FrontendPlayers[0].AccumulatedPoints);
+    logLine("race over: the event's race %d of %d",
+            (int)raceEventGetRaceIndex(), (int)raceEventGetRaceCount());
+    // Every row's points: a wireless race's must be the same on every console.
+    for (int32_t i = 0; i < ts->NumStats; i++)
+        logLine("race over: row %d, driver %d, points %d", (int)i + 1,
+                (int)ts->Stats[i].UniqueDriveNumber,
+                (int)ts->Stats[i].PointsThisRace);
 }
 
 static void fedCheckForAbortion(void)
@@ -9987,12 +10034,15 @@ int main(int argc, char** argv)
                 wireless_pump((uint32_t)osGetTime());
             // A wireless race's end: the host's last frames served, a
             // client's stop said (netstep.h).
-            if (netstep_ending()) netstep_drain((uint32_t)osGetTime());
+            if (netstep_ending()) {
+                netstep_drain((uint32_t)osGetTime());
+                if (wireless_state() != WIRELESS_OFF)
+                    wireless_flush((uint32_t)osGetTime());
+            }
             // And a wireless race's setup, through the loads too.
             if (netrace_active()) netrace_frame(&g_flow);
             // A wireless race shows this console's player alone (player.h)
-            // from its load on, until the race is gone. A place past the two
-            // players' is player 0's view for now.
+            // from its load on, until the race is gone.
             if (netrace_active() && netrace_stage() >= NR_LOADING) {
                 PlayerNetLocal = netShownPlayer();
             } else if (pRaceCoordinator == NULL) {

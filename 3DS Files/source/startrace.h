@@ -74,6 +74,7 @@
 
 #include "bmenu.h"
 #include "bvector.h"
+#include "player.h"
 
 struct BGameFlow;
 struct TrackInfo;
@@ -178,7 +179,7 @@ typedef char startrace_layout_check[
 // The grid's colours. PlayerTextColors (0x00319fd0) and DefaultTextColor
 // (0x00319ff0) belong to the end-game screens' file, whose static init
 // (0x001e1ea0) makes them; the knockout's red (0x0031a2f0) is this file's.
-extern const bVector4 PlayerTextColors[2];
+extern const bVector4 PlayerTextColors[PLAYER_MAX];
 extern const bVector4 DefaultTextColor;
 extern const bVector4 PreRaceKnockoutColor;
 

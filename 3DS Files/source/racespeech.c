@@ -106,12 +106,21 @@ static int32_t flip_coin(void)
     return bRandomI(2, bViewSeed) == 0;
 }
 
+// Whether the race is between player one and player two. A wireless knockout
+// can come down to any two of its eight.
+static int two_players(void)
+{
+    return TheRaceParameters.NumPlayerCars == 2
+        && PlayerPlayersByNumber[0] != NULL
+        && PlayerPlayersByNumber[1] != NULL;
+}
+
 // SingleP1OrP2's two: `single` unless the race has two players, then
 // `one` for player one's car and `two` for any other.
 static uint32_t single_p1_or_p2(const struct Car *car, uint32_t single,
                                 uint32_t one, uint32_t two)
 {
-    if (TheRaceParameters.NumPlayerCars != 2)
+    if (!two_players())
         return single;
     return car == PlayerPlayersByNumber[0]->MyCar ? one : two;
 }
@@ -121,7 +130,7 @@ static const uint32_t *single_p1_or_p2_table(const struct Car *car,
                                              const uint32_t *one,
                                              const uint32_t *two)
 {
-    if (TheRaceParameters.NumPlayerCars != 2)
+    if (!two_players())
         return single;
     return car == PlayerPlayersByNumber[0]->MyCar ? one : two;
 }
@@ -130,7 +139,7 @@ static const uint32_t *single_p1_or_p2_table(const struct Car *car,
 static uint32_t player_single_p1_or_p2(int32_t player, uint32_t single,
                                        uint32_t one, uint32_t two)
 {
-    if (TheRaceParameters.NumPlayerCars != 2)
+    if (!two_players())
         return single;
     return player == 0 ? one : two;
 }
@@ -159,12 +168,15 @@ static int32_t race_event_status(void)
 // WeDontWantToSayAnything: not a player's car, no players, fewer than two
 // cars, a replay, a time trial, the AI or replay demo, or no race type.
 // Retail reads the coordinator's state unchecked for the demos; the port
-// takes no coordinator as neither.
+// takes no coordinator as neither. In a wireless race of other than those
+// two, only this console's own player is spoken of.
 static int32_t we_dont_want_to_say_anything(const struct Car *car)
 {
     const RaceCoordinator *rc;
 
     if (car->pPlayer == NULL || TheRaceParameters.NumPlayerCars == 0
+        || (PlayerNetLocal >= 0 && !two_players()
+            && car->pPlayer != player_shown(0))
         || pCurrentRace->NumRacingCars < 2)
         return 1;
     if (replaying())
@@ -374,7 +386,7 @@ void lap_finished_speech(struct Car *car, int32_t laps)
     if (TheRaceParameters.RaceType == RACE_TYPE_LAP_KNOCKOUT
         && lap_knockout_speech(car, laps))
         return;
-    if (TheRaceParameters.NumPlayerCars == 2)
+    if (two_players())
         two_player_lap_speech(&d, car, laps);
     else
         one_player_lap_speech(&d, car, laps);

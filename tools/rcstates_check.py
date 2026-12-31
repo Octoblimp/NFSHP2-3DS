@@ -83,7 +83,8 @@ RPC = "3DS Files/source/rcpost.c"
 JOYC = "3DS Files/source/joystick.c"
 RSH = "3DS Files/source/rcstates.h"
 RCE = "3DS Files/source/race.c"
-SOURCES = [HARNESS, RCS, RFC, RPC, RCE, JOYC]
+SOURCES = [HARNESS, RCS, RFC, RPC, RCE, JOYC,
+           "3DS Files/source/playersplit.c"]
 
 # racecoord.c with InitForRace and CleanupAfterRace renamed out of the
 # way, built fresh each time: hostbuild keys a source's object on its own

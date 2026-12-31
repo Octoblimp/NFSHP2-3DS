@@ -23,6 +23,7 @@
 #include "bvector.h"
 #include "drivetarget.h"
 #include "obb.h"
+#include "player.h"
 
 struct Car;
 struct Chopper;
@@ -130,6 +131,16 @@ typedef char world_tail_check[
      && offsetof(World, CollisionPredictionMaxLoopCounter) == 5920
      && sizeof(World) == 5936) ? 1 : -1];
 #endif
+
+// The players past World's two, a wireless race's, for the distances to the
+// closest player: how many there are, and where, as PlayerPositions and
+// PlayerDATs are for the two. World's layout is retail's, so they are here.
+typedef struct {
+    int32_t  Num;
+    bVector3 Positions[PLAYER_MAX - WORLD_MAX_PLAYERS];
+    float    DATs[PLAYER_MAX - WORLD_MAX_PLAYERS];
+} WorldSeats;
+extern WorldSeats TheWorldSeats;
 
 // gp-22624, 0x00323390. NULL until a World is built.
 extern World *pCurrentWorld;

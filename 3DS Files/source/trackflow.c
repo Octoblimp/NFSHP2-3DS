@@ -237,15 +237,18 @@ void LoadHudTextures(void (*done)(intptr_t))
     // for the call.
     uint32_t speedo, shadow, third, tach, gauge;
 
-    // A wireless race has two player cars and each console shows its own
-    // (player.h, PlayerNetLocal), so it loads that one's, as a race of one.
+    // In a wireless race each console shows its own player's car (player.h,
+    // PlayerNetLocal), so it loads that one's, as a race of one.
     if (PLAYER_SHOWN_COUNT(RaceParametersNumPlayerCars) == 1) {
-        int32_t own = PlayerNetLocal == 1 ? 1 : 0;
+        int32_t own = PlayerNetLocal > 0 ? PlayerNetLocal : 0;
+        int32_t i;
         DriverInfo *di = race_parameters_get_driver_info_by_driver_number(own);
 
-        // Driver 0 knocked out of the event: driver 1's gauges.
-        if (di == NULL || di->EliminatedRank > 0)
-            di = race_parameters_get_driver_info_by_driver_number(1 - own);
+        // Knocked out of the event: the gauges of the first player still in.
+        for (i = 0; i < (PlayerNetLocal >= 0 ? PLAYER_MAX : 2)
+                    && (di == NULL || di->EliminatedRank > 0); i++)
+            if (i != own)
+                di = race_parameters_get_driver_info_by_driver_number(i);
         if (di != NULL && di->EliminatedRank <= 0) {
             tLoadableHudTextures t;
 

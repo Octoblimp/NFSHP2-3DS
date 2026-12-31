@@ -1225,17 +1225,27 @@ void aicarcontroller_decide_boost_factor(AICarController *c)
                 Player *p = PlayerPlayersByIndex[0];
 
                 c->pCatchupPlayer = p;
-                scale = TheRaceParameters.BoostScale[p->PlayerNumber];
+                scale = *race_player_boost(p->PlayerNumber);
                 aicarcontroller_calculate_distance_and_position_boost(
                     c, rc, p->MyCar->pRacingCar, &dist, &pos);
-            } else if (PlayerNumPlayers == 2) {
+            } else if (players_are_two()) {
                 RacingCar *target;
                 Player *p = catchup_target(rc, &target);
 
                 aicarcontroller_calculate_distance_and_position_boost(
                     c, rc, target, &dist, &pos);
                 c->pCatchupPlayer = p;
-                scale = TheRaceParameters.BoostScale[p->PlayerNumber];
+                scale = *race_player_boost(p->PlayerNumber);
+            } else if (players_are_net()) {
+                Player *p, *last;
+
+                if (players_split_ai(TheRaceParameters.NumAICars, &p, &last)
+                    < rc->RacePosition)
+                    p = last;
+                aicarcontroller_calculate_distance_and_position_boost(
+                    c, rc, p->MyCar->pRacingCar, &dist, &pos);
+                c->pCatchupPlayer = p;
+                scale = *race_player_boost(p->PlayerNumber);
             }
             boost = (dist + 1.0f) + pos * scale;
         }

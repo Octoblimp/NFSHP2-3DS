@@ -785,21 +785,23 @@ MUTATIONS = [
     # EnterPause.
     M("en-clear", "    m->PausingPlayer = NULL;" + NL + "    m->Port = port;",
       "    m->Port = port;"),
-    M("en-port", "    m->Port = port;" + NL + "    p0",
-      "    m->Port = port + 1;" + NL + "    p0"),
-    M("en-p0", "if (p0 != NULL && p0->JoyPort == port)",
-      "if (p0 != NULL && p0->JoyPort != port)"),
-    M("en-p0set", "        m->PausingPlayer = p0;",
-      "        m->PausingPlayer = p1;"),
-    M("en-else", "    else if (p1 != NULL && p1->JoyPort == m->Port)",
-      "    if (p1 != NULL && p1->JoyPort == m->Port)"),
-    M("en-p1", "p1->JoyPort == m->Port)", "p1->JoyPort != m->Port)"),
-    M("en-p1set", "        m->PausingPlayer = p1;" + NL + "    if (p0",
-      "        m->PausingPlayer = p0;" + NL + "    if (p0"),
-    M("en-sf0", "port_stop_force(p0->JoyPort);", "port_stop_force(port);"),
-    M("en-sf1", "port_stop_force(p1->JoyPort);", "port_stop_force(port);"),
-    M("en-sf1nul", "    if (p1 != NULL)" + NL + "        port_stop_force",
-      "    if (p0 != NULL)" + NL + "        port_stop_force"),
+    M("en-port", "    m->Port = port;\n"
+      "    for",
+      "    m->Port = port + 1;\n"
+      "    for"),
+    M("en-p0", "p->JoyPort == port)",
+      "p->JoyPort != port)"),
+    M("en-p0set", "m->PausingPlayer = p;",
+      "m->PausingPlayer = PlayerPlayersByNumber[1];"),
+    M("en-else", "if (m->PausingPlayer == NULL && p->JoyPort",
+      "if (p->JoyPort"),
+    M("en-p1set", "m->PausingPlayer = p;",
+      "m->PausingPlayer = PlayerPlayersByNumber[0];"),
+    M("en-sf0", "port_stop_force(p->JoyPort);",
+      "port_stop_force(port);"),
+    M("en-sf1", "        port_stop_force(p->JoyPort);",
+      "        if (i == 0)\n"
+      "            port_stop_force(p->JoyPort);"),
     M("en-f-drop", "    set_screen_filter_port(kPauseDebugMenuScreen, m->Port);"
       + NL, ""),
     M("en-f-port", "set_screen_filter_port(kPauseMenuScreen, m->Port);",
@@ -998,8 +1000,10 @@ MUTATIONS = [
       "        gRestoreTypeChangedHandlersFn();" + NL + "    return 2;"),
 
     # ChooseWhoSelectedMenuItem.
-    M("wh-n", "if (PlayerNumPlayers == 2)" + NL + "        return data->port;",
-      "if (PlayerNumPlayers >= 1)" + NL + "        return data->port;"),
+    M("wh-n", "if (PlayerNumPlayers >= 2)\n"
+      "        return data->port;",
+      "if (PlayerNumPlayers >= 1)\n"
+      "        return data->port;"),
     M("wh-port", "return data->port;", "return data->port + 1;"),
     M("wh-idx", "return PlayerPlayersByIndex[0]->JoyPort;",
       "return PlayerPlayersByIndex[1]->JoyPort;"),
@@ -1049,7 +1053,7 @@ MUTATIONS = [
       "for (i = 0; i < 1; i++) {"),
     M("pd-idx", "struct Player *p = PlayerPlayersByIndex[i];",
       "struct Player *p = PlayerPlayersByIndex[0];"),
-    M("pd-num", "TheRaceParameters.PlayerSettings[p->PlayerNumber] =",
+    M("pd-num", "*race_player_settings(p->PlayerNumber) =",
       "TheRaceParameters.PlayerSettings[i] ="),
     M("pd-reason", "request_unpause(UNPAUSE_REASON_RESTART_RACE);",
       "request_unpause(UNPAUSE_REASON_RESUME_RACE);"),

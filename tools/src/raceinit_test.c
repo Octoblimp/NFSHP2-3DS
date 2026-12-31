@@ -89,7 +89,7 @@ typedef char car_fits[(sizeof(Car) <= OBJ_BYTES) ? 1 : -1];
 World *pCurrentWorld;
 TrackRouteManager TheTrackRouteManager;
 int32_t        PlayerNumPlayers;
-struct Player *PlayerPlayersByIndex[2];
+struct Player *PlayerPlayersByIndex[PLAYER_MAX];
 
 static World world;
 static struct Player players[NPLAYER];

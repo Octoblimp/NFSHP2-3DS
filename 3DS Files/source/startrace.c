@@ -50,9 +50,16 @@ PreRaceBlurb *PreRaceBlurbInstance;
 PreRace2PBeACop *PreRace2PBeACopInstance;
 int32_t PreRaceBlurbButtonChar = 0x89;
 
-const bVector4 PlayerTextColors[2] = {
+// Retail's two, then the port's for a wireless race's other players.
+const bVector4 PlayerTextColors[PLAYER_MAX] = {
     { 134.0f, 96.0f, 48.0f, 128.0f },
     { 0.0f, 128.0f, 0.0f, 128.0f },
+    { 48.0f, 88.0f, 134.0f, 128.0f },
+    { 128.0f, 128.0f, 0.0f, 128.0f },
+    { 112.0f, 56.0f, 134.0f, 128.0f },
+    { 0.0f, 116.0f, 116.0f, 128.0f },
+    { 134.0f, 72.0f, 100.0f, 128.0f },
+    { 100.0f, 128.0f, 72.0f, 128.0f },
 };
 const bVector4 DefaultTextColor = { 128.0f, 128.0f, 128.0f, 128.0f };
 const bVector4 PreRaceKnockoutColor = { 128.0f, 0.0f, 0.0f, 128.0f };
@@ -331,8 +338,8 @@ void pre_race_stats_build_stats_race_knockout(PreRaceStats *s)
         line->CarTypeNumber = d->CurrentRideInfo.Type;
         line->CharacterName = driver_info_get_name(d);
         if (d->TheDriverType == DRIVER_TYPE_PLAYER)
-            line->CharacterName = TheRaceParameters
-                .PlayerSettings[d->UniqueDriverNumber].PlayerName;
+            line->CharacterName =
+                race_player_settings(d->UniqueDriverNumber)->PlayerName;
         line->Color = PreRaceKnockoutColor;
         line->KOStatus = STARTRACE_LANG_KO_ELIMINATED;
         line->Points = 0;

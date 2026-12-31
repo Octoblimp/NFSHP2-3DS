@@ -53,6 +53,7 @@
 #include "fredrace.h"
 #include "gameflow.h"
 #include "pausemenu.h"
+#include "player.h"
 #include "race.h"
 #include "racecoord.h"
 #include "rcpost.h"
@@ -65,6 +66,9 @@
 // fredrace_check checks it.
 FrontendDatabase Fred;
 RaceParameters TheRaceParameters;
+int32_t        PlayerNetLocal = -1;      // player.c's: no wireless race
+int32_t        PlayerNumPlayers;
+struct Player *PlayerPlayersByNumber[PLAYER_MAX];
 RaceEvent TheRaceEvent;
 int32_t (*gIsCarUnlockedFn)(int32_t carType, int32_t gameType);
 int32_t (*gRaceEventGetStatusFn)(void);

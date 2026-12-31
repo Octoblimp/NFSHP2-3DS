@@ -44,7 +44,7 @@
 
 ReplayManager *pReplayManager;
 int32_t PlayerNumPlayers;
-struct Player *PlayerPlayersByIndex[2];
+struct Player *PlayerPlayersByIndex[PLAYER_MAX];
 struct PauseMenu *ThePauseMenu;
 void (*gSoundMuteFn)(int32_t on);
 const TransientStatsElement *(*gTransientStatsGetDriverFn)(

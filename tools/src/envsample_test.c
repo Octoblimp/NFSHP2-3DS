@@ -36,8 +36,8 @@ float             RealTimeElapsed;
 int               CameraStopUpdating;
 BGameFlow        *gTrackFlowGameFlow;
 World            *pCurrentWorld;
-struct Player    *PlayerPlayersByIndex[2];
-struct Player    *PlayerPlayersByNumber[2];
+struct Player    *PlayerPlayersByIndex[PLAYER_MAX];
+struct Player    *PlayerPlayersByNumber[PLAYER_MAX];
 int32_t           PlayerNetLocal = -1;
 
 void camera_init(Camera *c)

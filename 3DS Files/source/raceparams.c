@@ -138,14 +138,14 @@ void race_parameters_reset_start_positions(RaceParameters *rp)
 {
     int32_t i;
 
-    rp->PlayerStartPosition[0] = (int8_t)(rp->NumAICars + 1);
-    rp->PlayerStartPosition[1] = (int8_t)(rp->NumAICars + 2);
+    for (i = 0; i < 2 || (i < rp->NumPlayerCars && i < RACE_MAX_PLAYERS); i++)
+        *race_player_start(i) = (int8_t)(rp->NumAICars + 1 + i);
     for (i = 0; i < rp->NumDriverInfo; i++) {
         DriverInfo *d = &rp->pDriverInfoTable[i];
         int32_t n = d->UniqueDriverNumber;
 
-        d->StartingPosition = n >= 0 && n < 2 ? rp->PlayerStartPosition[n]
-                                              : 0;
+        d->StartingPosition = n >= 0 && n < RACE_MAX_PLAYERS
+                            ? *race_player_start(n) : 0;
     }
 }
 

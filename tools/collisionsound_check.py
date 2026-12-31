@@ -1229,7 +1229,8 @@ MUTATIONS = [
     _m("unreg-null", "        CollisionSamplePool = NULL;\n", ""),
 
     # The distance and the volumes.
-    _m("dist-npc", "NumPlayerCars >= 2", "NumPlayerCars > 2"),
+    _m("dist-npc", "NumPlayerCars) >= 2",
+      "NumPlayerCars > 2"),
     _m("dist-min", "        if (d2 < d)", "        if (d2 > d)"),
     _m("dist-view2", "dist_to(pos, eGetView(2)->pCamera)", "dist_to(pos, eGetView(1)->pCamera)"),
     _m("dist-view1", "dist_to(pos, eGetView(1)->pCamera)", "dist_to(pos, eGetView(2)->pCamera)"),

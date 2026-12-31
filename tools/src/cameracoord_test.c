@@ -97,8 +97,9 @@ static int32_t bumper_finished;
 Race *pCurrentRace;
 RaceParameters TheRaceParameters;
 int32_t        PlayerNumPlayers;
-struct Player *PlayerPlayersByNumber[2];
-struct Player *PlayerPlayersByIndex[2];
+int32_t PlayerNetLocal = -1;
+struct Player *PlayerPlayersByNumber[PLAYER_MAX];
+struct Player *PlayerPlayersByIndex[PLAYER_MAX];
 int32_t        TunePreRaceSequence;
 
 // ---------------------------------------------------------------- input

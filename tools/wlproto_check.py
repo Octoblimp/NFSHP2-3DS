@@ -144,7 +144,8 @@ MUTATIONS = [
       "return (uint16_t)(s + 1u);"),
     M("wl-rd16", "return (uint16_t)(p[0] | p[1] << 8);",
       "return (uint16_t)(p[0] << 8 | p[1]);"),
-    M("wl-crc-ack", "crc16(buf, 5, 0xffffu));", "crc16(buf + 4, 1, 0xffffu));"),
+    M("wl-crc-ack", "crc16(buf, 5, 0xffffu));",
+      "crc16(buf + 4, 1, 0xffffu));"),
     # -- sending
     M("wl-send-window", "if (seq_diff(l->next, l->base) >= WL_WINDOW)",
       "if (seq_diff(l->next, l->base) > WL_WINDOW)"),
@@ -162,8 +163,8 @@ MUTATIONS = [
       "if (p->n + need > WL_PACKET_MAX + 200 || p->count == 255)"),
     M("wl-put-count", "p->buf[4] = (uint8_t)p->count;",
       "p->buf[4] = (uint8_t)(p->count - 1);"),
-    M("wl-put-reset", "    p->n     = WL_HEADER;\n    p->count = 0;\n}\n\n"
-      "static void packet_put", "}\n\nstatic void packet_put"),
+    M("wl-put-reset", "    p->n     = WL_HEADER;\n    p->count = 0;\n}\n\n// Adds a "
+      "message", "}\n\n// Adds a message"),
     M("wl-last-sent", "    l->lastSent = l->now;\n", ""),
     M("wl-tick-now", "    l->now = now;\n    packet_begin", "    packet_begin"),
     M("wl-due-late", "if ((int32_t)(now - l->dueAt[k]) < 0)",
@@ -232,6 +233,14 @@ MUTATIONS = [
     M("wl-alive-heard", "return l->heard && (int32_t)", "return (int32_t)"),
     M("wl-alive-timeout", "< (int32_t)l->timeout;",
       "< 10 * (int32_t)l->timeout;"),
+    # -- the trip there and back
+    M("wl-rtt-held", "rd16(buf + 9) - buf[11]);", "rd16(buf + 9));"),
+    M("wl-rtt-own", "    l->echo   = rd16(buf + 7);\n", ""),
+    M("wl-rtt-at", "    l->echoAt = l->now;\n", ""),
+    M("wl-rtt-none", "l->echoIn && heldFor < WL_NO_ECHO ? (uint8_t)heldFor\n",
+      "l->echoIn ? (uint8_t)heldFor\n"),
+    M("wl-rtt-window", "    l->rttLast = l->rtt;\n", "    l->rttLast = 0;\n"),
+    M("wl-rtt-short", "trip < l->rtt))", "trip > l->rtt))"),
     M("wl-init-timeout", "    l->timeout   = WL_TIMEOUT_MS;\n",
       "    l->timeout   = 10 * WL_TIMEOUT_MS;\n"),
 ]

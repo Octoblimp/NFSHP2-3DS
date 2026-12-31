@@ -144,6 +144,10 @@
 # be the host's, the restarted copy's both before its close and from its new
 # start.
 #
+# With -Ping N every datagram between the copies and the room goes through
+# udp_delay.py, which makes the way there and back between two copies N ms,
+# with -Jitter and -Loss as said there.
+#
 # With -Old3DS "1,2" those copies (0 the host) are Old 3DS consoles running
 # the Old 3DS edition, the rest New 3DS ones: the two editions in one race.
 # An edition's memory comes from its header, so they boot a .cxi made here
@@ -170,6 +174,7 @@
 #   powershell -File tools/run_azahar_lobby.ps1 -Consoles 2 -Race -Drop 1
 #   powershell -File tools/run_azahar_lobby.ps1 -Consoles 2 -Race -Rejoin 1
 #   powershell -File tools/run_azahar_lobby.ps1 -Consoles 2 -Race -Blind 1 -Drive 40
+#   powershell -File tools/run_azahar_lobby.ps1 -Consoles 3 -Race -Ping 80 -Jitter 5 -Loss 1
 #
 # Screenshots of each copy go to %TEMP%\nfshp2_lobby. Exit code 0 when
 # every copy reached Select Car from the lobby (with -Race: racing, every
@@ -211,6 +216,7 @@ param(
     [ValidateRange(-1, 7)]
     [int]$Cpu = 2,                # the host's CPU racers; -1 as shown
     [int]$Drive = 30,             # -Race: seconds of gas once all race
+    [int]$Apart = 0,              # -NextRace: the players finish one by one, this many frames apart
     [int]$Finish = 1800,          # -NextRace: the lockstep frame every copy finishes the race on
     [int]$RunSeconds = 0,         # the walk's ceiling; 0 is 240 + 30 a console, + 300 with -Race
     [string]$Old3DS = "",         # the copies that are Old 3DS consoles, "0,2"
@@ -220,7 +226,10 @@ param(
     [string]$Target3dsx = "",
     [string]$WorkDir = "",
     [string]$OutDir = "",
-    [int]$Port = 24873
+    [int]$Port = 24873,
+    [double]$Ping = 0,            # ms there and back between two copies (udp_delay.py)
+    [double]$Jitter = 0,          # -Ping: ms either way on each pass
+    [double]$Loss = 0             # -Ping: percent of datagrams lost on each pass
 )
 
 $ErrorActionPreference = "Stop"
@@ -258,6 +267,9 @@ if ($OutDir -eq "") { $OutDir = Join-Path $env:TEMP "nfshp2_lobby" }
 if ($RunSeconds -le 0) { $RunSeconds = 240 + 30 * $Consoles + $(if ($Race) { 300 } else { 0 }) }
 $azahar = Join-Path $AzaharDir "azahar.exe"
 $roomExe = Join-Path $AzaharDir "azahar-room.exe"
+# The port the copies connect to: the room's, or the one that adds the ping.
+$joinPort = if ($Ping -gt 0) { $Port + 1 } else { $Port }
+$slow = $null
 $dataRoot = Join-Path $env:APPDATA "Azahar\sdmc\NFSHP2"
 $oldOnes = @($Old3DS -split "[, ]+" | Where-Object { $_ -ne "" } | ForEach-Object { [int]$_ })
 foreach ($o in $oldOnes) {
@@ -444,7 +456,7 @@ function Prepare([string]$name, [string]$nick, [bool]$isHost) {
         New-Item -ItemType Directory -Force -Path (Join-Path $user $d) | Out-Null
     }
     $set = @{ "Multiplayer\nickname" = $nick; "Multiplayer\ip" = "127.0.0.1";
-              "Multiplayer\port" = "$Port" }
+              "Multiplayer\port" = "$joinPort" }
     $isOld = $oldOnes -contains $letters.IndexOf($name)
     if ($isOld) {
         $set["is_new_3ds"] = "false"
@@ -475,6 +487,7 @@ function Prepare([string]$name, [string]$nick, [bool]$isHost) {
     $lines = @("DebugLog 1")
     if ($WirelessOff) { $lines += "WirelessOff 1" }
     if ($NextRace) { $lines += "WirelessTestFinish $Finish" }
+    if ($NextRace -and $Apart -gt 0) { $lines += "WirelessTestFinishApart $Apart" }
     if ($Lose -ge 0 -or $Drop -ge 0 -or $Rejoin -ge 0) { $lines += "WirelessHoldSeconds $HoldSeconds" }
     if ($Drop -ge 0 -and $name -eq $letters[$Drop]) {
         $lines += "WirelessTestDropFrame $DropFrame"
@@ -563,7 +576,7 @@ function JoinRoom($side) {
         $dlg = Find (MainWindow $side) "id" "QApplication.DirectConnect"
     }
     if ($null -eq $dlg) { throw "$($side.Name): no Direct Connect dialog" }
-    $fields = @{ "ip_container.ip" = "127.0.0.1"; "ip_container.port" = "$Port" }
+    $fields = @{ "ip_container.ip" = "127.0.0.1"; "ip_container.port" = "$joinPort" }
     foreach ($k in $fields.Keys) {
         $e = Find $dlg "id" "QApplication.DirectConnect.$k"
         $e.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($fields[$k])
@@ -941,7 +954,9 @@ $nextAll = @(
     Step "save yes" @{ Key = $VK_A; Pattern = "memcard: saved"; Wait = 20; Tries = 2 }
     Step "race 2" @{ Pattern = "netrace: race 2 loaded"; Wait = 240 }
     Step "go again" @{ Pattern = "netrace: go, seed"; Wait = 240 }
-    Step "racing again" @{ Pattern = "race: rc \d+, stage 4, "; Wait = 180; Settle = 2000; Shot = "race-2" }
+    # The Starting Grid stays up until a console presses on.
+    Step "racing again" @{ Key = $VK_A; Pattern = "race: rc \d+, stage 4, "; Wait = 45; Tries = 4;
+                          Settle = 2000; Shot = "race-2" }
 )
 $finished = Step "finished" @{ Pattern = "lockstep: frame \d+, the test's finish"; Wait = 300 }
 $nextHost = @(
@@ -1046,6 +1061,18 @@ $room = Start-Process -FilePath $roomExe -WindowStyle Hidden -PassThru `
 Start-Sleep -Seconds 2
 $room.Refresh()
 if ($room.HasExited) { throw "the room server exited: see $WorkDir\room_out.txt" }
+if ($Ping -gt 0) {
+    $ic = [Globalization.CultureInfo]::InvariantCulture
+    $slow = Start-Process -FilePath python -WindowStyle Hidden -PassThru `
+        -RedirectStandardOutput (Join-Path $WorkDir "delay_out.txt") `
+        -RedirectStandardError (Join-Path $WorkDir "delay_err.txt") `
+        -ArgumentList ("`"{0}`" --listen {1} --to {2} --ping {3} --jitter {4} --loss {5}" -f `
+            (Join-Path $PSScriptRoot "udp_delay.py"), $joinPort, $Port,
+            $Ping.ToString($ic), $Jitter.ToString($ic), $Loss.ToString($ic))
+    Start-Sleep -Milliseconds 700
+    if ($slow.HasExited) { throw "udp_delay.py exited: see $WorkDir\delay_err.txt" }
+    Write-Host "Ping $Ping ms, jitter $Jitter, loss $Loss percent, through port $joinPort"
+}
 
 # The gas on every copy at once for -Drive seconds (or $seconds), a shot
 # of each every 10 s (or $every) named for the tag.
@@ -1238,6 +1265,13 @@ try {
 } finally {
     foreach ($s in $sides) {
         if ($s.Proc -and -not $s.Lost -and (Alive $s)) { $s.Proc | Stop-Process -Force }
+    }
+    if ($slow) {
+        # By its port: "python" may be a launcher with the script in a child.
+        Get-NetUDPEndpoint -LocalPort $joinPort -ErrorAction SilentlyContinue | ForEach-Object {
+            $q = Get-CimInstance Win32_Process -Filter "ProcessId=$($_.OwningProcess)"
+            if ($q.CommandLine -match "udp_delay\.py") { Stop-Process -Id $q.ProcessId -Force }
+        }
     }
     if (-not $room.HasExited) { $room | Stop-Process -Force }
 }
@@ -1626,14 +1660,29 @@ if ($Race) {
             LogLines $s "lockstep: frame \d+, the test's finish|flow enter (Points Rewards|Race Results|Tourney Standings|Best Lap Times|Best Total Times|End Game Menu|Autosave)|memcard: saved|netrace: (race \d+ loaded|loaded, holding|place \d+ loaded|go, seed)" |
                 ForEach-Object { Write-Host "  $_" }
             $fin = @(LogLines $s "lockstep: frame \d+, the test's finish")
-            if ($fin.Count -ne 1) {
+            # One finish a race: the second race has its own when the
+            # driving reaches it.
+            if ($fin.Count -lt 1 -or $fin.Count -gt 2) {
                 if (-not $s.Failed) { $s.Failed = "$($fin.Count) finishes" }
                 continue
             }
-            $f = [int]([regex]::Match($fin[0], "frame (\d+)")).Groups[1].Value
+            $f = ($fin | ForEach-Object { [regex]::Match($_, "frame (\d+)").Groups[1].Value }) -join ", "
             if ($null -eq $hostFinish) { $hostFinish = $f }
             elseif ($f -ne $hostFinish -and -not $s.Failed) {
                 $s.Failed = "finished on frame $f, the host on $hostFinish"
+            }
+        }
+    }
+    # Every player's points at the race's end, the same on every copy.
+    if ($NextRace) {
+        $hostPoints = $null
+        foreach ($s in $sides) {
+            $pts = @(LogLines $s "race over: (row|the event)" |
+                ForEach-Object { $_ -replace "^.*race over: ", "" }) -join "; "
+            if ($null -eq $hostPoints) { $hostPoints = $pts; Write-Host "Points: $pts" }
+            elseif ($pts -ne $hostPoints) {
+                Write-Host "$($s.Name)'s points: $pts"
+                if (-not $s.Failed) { $s.Failed = "points not the host's" }
             }
         }
     }

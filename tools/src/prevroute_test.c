@@ -220,7 +220,7 @@ void player_clean_up_jump_cam(struct Player *p)
 // What the rest of playerzone.c reaches, the zones and the jump cam's
 // movers, which tools/playerzone_check.py checks. Never called here.
 int32_t PlayerNumPlayers;
-struct Player *PlayerPlayersByIndex[2];
+struct Player *PlayerPlayersByIndex[PLAYER_MAX];
 int32_t SoundEnabled;
 int32_t WorldTimer;
 int32_t WorldLoopCounter;   // realtime.c's too; ReplaySnapshot_Init reads it

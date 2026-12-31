@@ -20,7 +20,7 @@ CollisionBodyNode        CollisionBodyList;
 CollisionBodyWitnessNode CollisionBodyWitnessList;
 BSlotPool *CollisionBodyWitnessSlotPool;
 int32_t        PlayerNumPlayers;
-struct Player *PlayerPlayersByIndex[2];
+struct Player *PlayerPlayersByIndex[PLAYER_MAX];
 CollisionStats TheCollisionStats;
 TopologyTree TheTopologyTree;
 tTrackGraph *TheTrackGraph;

@@ -44,6 +44,7 @@ void drivetarget_do_snapshot(DriveTarget *t, struct ReplaySnapshot *s)
 }
 
 int32_t WorldTimer;
+int32_t PlayerNetLocal = -1;     // player.c's: no wireless race
 int32_t WorldLoopCounter;   // realtime.c's too; ReplaySnapshot_Init reads it
 
 #define PATTERN 0xa5

@@ -1074,8 +1074,8 @@ MUTATIONS = [
     # ---- IsThereAnotherRace
     _m("an-loop", "for (i = 0; i < Fred.NumPlayerCars; i++) {",
        "for (i = 0; i <= Fred.NumPlayerCars; i++) {"),
-    _m("an-u1", "ev, raceevent_get_last_place(ev)) <= 1u)",
-       "ev, raceevent_get_last_place(ev)) < 1u)"),
+    _m("an-u1", "(uint32_t)Fred.NumPlayerCars - 1u : 1u))",
+      "(uint32_t)Fred.NumPlayerCars - 1u : 0u))"),
     _m("an-n", "        if (n <= 0)\n            return 0;",
        "        if (n < 0)\n            return 0;"),
     _m("an-3", "               >= 3;\n    }", "               >= 2;\n    }"),
@@ -1167,16 +1167,14 @@ MUTATIONS = [
        "        return tournament_state_user_rank(s) == 1;\n"
        "    default:\n        return 1;"),
     # ---- raceparams.c's ResetStartPositions
-    _m("rsp-1", "rp->PlayerStartPosition[0] = (int8_t)(rp->NumAICars + 1);",
-       "rp->PlayerStartPosition[0] = (int8_t)(rp->NumAICars + 2);", RPC),
-    _m("rsp-2", "rp->PlayerStartPosition[1] = (int8_t)(rp->NumAICars + 2);",
-       "rp->PlayerStartPosition[1] = (int8_t)(rp->NumAICars + 1);", RPC),
-    _m("rsp-range", "d->StartingPosition = n >= 0 && n < 2 ? "
-       "rp->PlayerStartPosition[n]", "d->StartingPosition = n >= 0 && n < 1 ? "
-       "rp->PlayerStartPosition[n]", RPC),
-    _m("rsp-else", "                                              : 0;",
-       "                                              : d->StartingPosition;",
-       RPC),
+    _m("rsp-1", "= (int8_t)(rp->NumAICars + 1 + i);",
+       "= (int8_t)(rp->NumAICars + 2 + i);", RPC),
+    _m("rsp-2", "= (int8_t)(rp->NumAICars + 1 + i);",
+       "= (int8_t)(rp->NumAICars + 1);", RPC),
+    _m("rsp-range", "d->StartingPosition = n >= 0 && n < RACE_MAX_PLAYERS",
+       "d->StartingPosition = n >= 0 && n < 1", RPC),
+    _m("rsp-else", "? *race_player_start(n) : 0;",
+       "? *race_player_start(n) : d->StartingPosition;", RPC),
 ]
 
 EQUIVALENT = {

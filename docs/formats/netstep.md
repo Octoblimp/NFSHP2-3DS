@@ -21,10 +21,11 @@ From GO on, each loop of `main.c` (`lockFrame`):
    retail's MainLoop does (`prepare_real_timestep_from_ticker`).
 2. Reads its own pad (`joyhid_read`, port 0, with this console's
    layout: the race's, a cop's, the menus') and puts it, with the step
-   and the flow's presses since the last begin, for the frame
-   `NETSTEP_DELAY` (3) ahead (`netstep_put`).
+   and the flow's presses since the last begin, for the frame the race's
+   delay ahead (`netstep_put`; "The delay", below).
 3. Waits up to 8 ms for the frame's record, pumping the link
-   (`netstep_poll`). A record later than that leaves the loop drawing
+   (`netstep_poll`) and sending what that made at once
+   (`wireless_flush`). A record later than that leaves the loop drawing
    without stepping; the next loop asks again and puts nothing new.
 4. Runs the frame on the record alone: its step for the world's
    (`RealTimeElapsedQuantized`), place p's pad on port p
@@ -36,8 +37,32 @@ From GO on, each loop of `main.c` (`lockFrame`):
    the fold of seven parts, retail's debug checksum among them; see
    `lockhash.md`).
 
-Frames 0 to 2 need no wait: no pad is in for them, and each console
-makes them as the host would, every pad at rest, each step 120 (1/30 s).
+The frames before the delay need no wait: no pad is in for them, and each
+console makes them as the host would, every pad at rest, each step 120
+(1/30 s).
+
+### The delay
+
+One number for the whole race and every console, the host's, sent with GO
+(`netstep_delay_for`): the longest trip to a client and back, in frames of
+1/30 s rounded up, and one more; and one more again when that comes to over
+3, for the trip's ups and downs. It is never under `NETSTEP_DELAY` (3) nor
+over `NETSTEP_DELAY_MAX` (8). Over local wireless it is 3.
+
+| Longest trip there and back | Two consoles | Three or more |
+|---|---|---|
+| up to 66 ms | 3 | 3 |
+| 80 ms | 3 | 5 |
+| 120 ms | 3 | 6 |
+| 200 ms | 5 | 8 |
+
+### Two places
+
+With two places racing only half the trip counts. The host sends its pad
+and its step for a frame before the client's pad for it is in, and the
+client, which has its own pad, makes the record itself, the same as the
+host's. With three or more a client also needs the others' pads, which come
+through the host, so the whole trip counts.
 
 At GO (`netRaceGoRacing`, netrace's `goRacing`) the places racing are
 those netrace gave a driver, and this console's. The pad port 0 last
@@ -106,11 +131,10 @@ then gives the pause's screens that port. The other console's presses
 still reach the flow on their own port, and the screens do not hear
 them, as retail's split screen ignores the other pad. So one player's
 Quit Race ends the race on every console, and Restart restarts it on
-every console. Only ports 0 and 1, the two players', reach the flow
-(`JOYSTICK_PORTS`): a place past them races as the AI for now (37d-2),
-and its pad pauses nothing. A console lost while the others race on
-hands the pause it held to the lowest port still racing (37g, "A
-console lost").
+every console. A place's port is its player's number (`lockPort`), 0 to 7
+(`JOYSTICK_PORTS`), so any of up to eight consoles pauses. A console
+lost while the others race on hands the pause it held to the lowest port
+still racing (37g, "A console lost").
 
 ## The messages
 
@@ -122,7 +146,7 @@ other side still needs, sent again every 16 ms:
 | 0x16 | `NETSTEP_MSG_PADS` | a client | header, then its pads from `first` |
 | 0x17 | `NETSTEP_MSG_FRAMES` | the host | header, then the records from `first` |
 
-The header, 23 bytes, little-endian:
+The header, 24 bytes, little-endian:
 
 | Offset | Size | |
 |---|---|---|
@@ -136,11 +160,14 @@ The header, 23 bytes, little-endian:
 | 20 | 1 | the hold's seconds left, rounded up (a client's: 0) |
 | 21 | 1 | the places loading or catching up after a restart, a bit each (a client's: 0; 37g-3) |
 | 22 | 1 | how far the furthest behind of them has got, in percent (a client's: 0) |
+| 23 | 1 | how many of the host's own pads follow the records, each its step and its pad, 9 bytes, with two places racing (a client's: 0) |
 
 A pad is the 8 bytes above. A record is its step `q` (1/3600 s), the
 live places' mask, then the pad of each live place in place order. A
 message whose lengths do not add up is dropped. With two places a
-FRAMES message holds 12 records and a PADS message 28 pads.
+FRAMES message holds 12 records and a PADS message 28 pads. What does not
+fit in one goes on in the next, in the same packet: with eight places a
+message holds only three records, less than a slow link can be behind.
 
 The host builds record n once every live place's pad for n is in, puts
 its own step in it, and sends each client the records from the first it

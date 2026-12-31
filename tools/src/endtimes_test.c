@@ -76,12 +76,21 @@ TrackInfo *CurrentTrackInfo;
 const CarTypeInfo *CarTypeInfoArray;
 EndGameScreens *pEndGameScreens;
 int32_t PlayerNumPlayers;
-struct Player *PlayerPlayersByIndex[2];
+struct Player *PlayerPlayersByNumber[PLAYER_MAX];
+int32_t PlayerNetLocal = -1;
+struct Player *PlayerPlayersByIndex[PLAYER_MAX];
 const char *(*gStartRaceTranslateFn)(int32_t id);
 const char *(*gStartRaceTranslateStringFn)(const char *s);
-const bVector4 PlayerTextColors[2] = {
+const bVector4 PlayerTextColors[PLAYER_MAX] = {
     { 134.0f, 96.0f, 48.0f, 128.0f },
     { 0.0f, 128.0f, 0.0f, 128.0f },
+    // Retail's table has two, and a third player reads DefaultTextColor.
+    { 128.0f, 128.0f, 128.0f, 128.0f },
+    { 128.0f, 128.0f, 128.0f, 128.0f },
+    { 128.0f, 128.0f, 128.0f, 128.0f },
+    { 128.0f, 128.0f, 128.0f, 128.0f },
+    { 128.0f, 128.0f, 128.0f, 128.0f },
+    { 128.0f, 128.0f, 128.0f, 128.0f },
 };
 const bVector4 DefaultTextColor = { 128.0f, 128.0f, 128.0f, 128.0f };
 

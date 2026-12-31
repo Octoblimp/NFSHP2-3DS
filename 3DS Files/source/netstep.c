@@ -8,11 +8,12 @@
 #include <string.h>
 
 #define MASK     (NETSTEP_RING - 1)
-#define HEADER   23   // need (4), first (4), count, checksum's frame (4), it
+#define HEADER   24   // need (4), first (4), count, checksum's frame (4), it
                       // (2), the stop (4), the hold: its places, its
-                      // seconds left; the places rejoining, how far (the
-                      // host's; a client's 0)
+                      // seconds left; the places rejoining, how far; the
+                      // host's pads ahead (the host's; a client's 0)
 #define PAD_WIRE 8    // the DualShock's six bytes, the presses (2)
+#define AHEAD_WIRE (1 + PAD_WIRE)   // the host's step and its pad
 
 static NetStep  s_own;
 static NetStep* S = &s_own;
@@ -255,7 +256,16 @@ static const NetStepFrame* recAt(uint32_t n)
     return recIn(n) ? &S->recs[n & MASK] : histGet(n);
 }
 
-// The host's: each record whose pads are all in, in order.
+// The host's: whether its pads go to client `p` ahead of their records: the
+// two alone still racing, and the client with it and in step.
+static int pairedWith(int p)
+{
+    return bits(S->live) == 2 && ((S->live >> p) & 1) && !S->lost[p]
+        && !S->rejoin[p];
+}
+
+// The host's: each record whose pads are all in, in order. A client paired
+// has it already from the host's pad, or will by the next send.
 static void hostBuild(void)
 {
     while (S->built < S->put) {
@@ -267,7 +277,21 @@ static void hostBuild(void)
         buildRecord(n, S->live, S->q[n & MASK]);
         histPut(&S->recs[n & MASK]);
         S->built++;
-        for (p = 0; p < NETSTEP_MAX; p++) S->fresh[p] = 1;
+        for (p = 0; p < NETSTEP_MAX; p++)
+            if (!pairedWith(p)) S->fresh[p] = 1;
+    }
+}
+
+// A client's: the records in, and those it can make itself, the two alone
+// racing: the host's pad and step ahead of the record, and its own pad.
+static void clientBuild(void)
+{
+    for (;; S->built++) {
+        uint32_t n = S->built;
+
+        if (recIn(n)) continue;
+        if (!padIn(0, n) || !padIn(S->place, n)) return;
+        buildRecord(n, (uint8_t)(1u | 1u << S->place), S->hostQ[n & MASK]);
     }
 }
 
@@ -344,7 +368,7 @@ static uint8_t hostHeld(uint32_t now, uint32_t* msLeft)
 
 // The places loading or catching up after a restart, and how far the furthest
 // behind has got, in percent: one loading, none, its need 0 until its pads
-// come. The host has built NETSTEP_DELAY records at least.
+// come. The host has built the delay's records at least.
 static uint8_t hostRejoining(uint8_t* pct)
 {
     uint8_t  mask = 0;
@@ -398,9 +422,8 @@ static int takePads(int p, const WlMsg* m)
 }
 
 // To client `p`: its pads from the next record on, and the records from
-// `first` to before `end`, as many as fit. It has said it has no more than
-// the host built, and the host can build no further than its pads. The
-// next not sent.
+// `first` to before `end`, as many as fit; to one paired, the host's pads
+// past them too. The next record not sent.
 static uint32_t sendFrames(int p, uint32_t first, uint32_t end, uint32_t now)
 {
     uint8_t  b[WL_MSG_MAX];
@@ -433,10 +456,35 @@ static uint32_t sendFrames(int p, uint32_t first, uint32_t end, uint32_t now)
     b[19] = hostHeld(now, &left);
     b[20] = (uint8_t)((left + 999) / 1000);
     b[21] = hostRejoining(&b[22]);
+    b[23] = 0;
+    if (pairedWith(p) && n >= S->built) {
+        uint32_t m;
+
+        for (m = n; m < S->put && o + AHEAD_WIRE <= WL_MSG_MAX; m++) {
+            b[o] = S->q[m & MASK];
+            encodePad(b + o + 1, &S->pads[S->place][m & MASK]);
+            o += AHEAD_WIRE;
+            b[23]++;
+        }
+    }
     if (!S->net.send(S->peer[p], NETSTEP_MSG_FRAMES, b, o)) S->sendFails++;
     S->lastSend[p] = now;
     S->fresh[p]    = 0;
     return n;
+}
+
+// To client `p`, every record it needs: what does not fit in one message goes
+// in the next, up to NETSTEP_BURST of them in the same packet. With eight
+// racing a message holds three.
+static void sendNeeded(int p, uint32_t now)
+{
+    uint32_t n = S->need[p], from;
+    int      k = 0;
+
+    do {
+        from = n;
+        n    = sendFrames(p, from, S->built, now);
+    } while (++k < NETSTEP_BURST && n > from && n < S->built);
 }
 
 // Each racing client's pads. Not those of one gone or stopped, nor any past a
@@ -555,7 +603,7 @@ static void hostPoll(uint32_t now)
                 n = sendFrames(p, n, end, now);
             S->burstTo[p] = n;
         } else if (S->fresh[p] || now - S->lastSend[p] >= NETSTEP_RESEND_MS) {
-            sendFrames(p, S->need[p], S->built, now);
+            sendNeeded(p, now);
         }
     }
 }
@@ -571,7 +619,7 @@ static void hostDrain(uint32_t now)
         if (!serving(p)) continue;
         waiting = p;
         if (S->fresh[p] || now - S->lastSend[p] >= NETSTEP_RESEND_MS)
-            sendFrames(p, S->need[p], S->built, now);
+            sendNeeded(p, now);
     }
     if (waiting < 0) {
         S->ending = 0;
@@ -598,7 +646,7 @@ static int takeFrames(const WlMsg* m)
     count = d[8];
     for (i = 0, o = HEADER; i < count && o + 2 <= m->len; i++)
         o += 2 + (size_t)bits(d[o + 1]) * PAD_WIRE;
-    if (i < count || o != m->len) return 0;
+    if (i < count || o + (size_t)d[23] * AHEAD_WIRE != m->len) return 0;
     need  = get32(d);
     first = get32(d + 4);
     if (need > S->padNeed) S->padNeed = need;
@@ -633,13 +681,21 @@ static int takeFrames(const WlMsg* m)
         if (n - S->frame >= NETSTEP_RING) continue;
         S->recs[n & MASK] = r;
     }
-    while (recIn(S->built)) S->built++;
+    // The host's pads past them.
+    for (i = 0; i < d[23]; i++, o += AHEAD_WIRE) {
+        uint32_t n = first + (uint32_t)(count + i);
+
+        if (n - S->built >= NETSTEP_RING) continue;
+        S->hostQ[n & MASK] = d[o];
+        decodePad(&S->pads[0][n & MASK], d + o + 1);
+        S->padFor[0][n & MASK] = n;
+    }
     return 1;
 }
 
 // To the host: the records still wanted, and this console's pads from the
 // first it still needs, as many as fit. The host built no further than
-// them, and they run no further than NETSTEP_DELAY past its records.
+// them, and they run no further than the delay past its records.
 // Stopped, none: the host builds no more with them.
 static void sendPads(uint32_t now)
 {
@@ -663,8 +719,10 @@ static void sendPads(uint32_t now)
     b[20] = 0;
     b[21] = 0;
     b[22] = 0;
+    b[23] = 0;
     if (!S->net.send(S->peer[0], NETSTEP_MSG_PADS, b, o)) S->sendFails++;
     S->lastSend[S->place] = now;
+    S->fresh[S->place]    = 0;
 }
 
 // A client's stop said, each NETSTEP_RESEND_MS, until it has been said
@@ -699,6 +757,7 @@ static void clientPoll(uint32_t now)
             S->net.recv(S->peer[0], &m);
             got |= takeFrames(&m);
         }
+        clientBuild();
         // The host's records again, its link re-peered: it has this place
         // back, and the race goes on.
         if (S->lost[0] && got) {
@@ -747,9 +806,9 @@ static void clientPoll(uint32_t now)
         return;
     }
     if (S->lost[0]) return;
-    // A new pad goes at once with no more: it is put at the frame's
-    // start, a frame past the last poll's send.
-    if (now - S->lastSend[S->place] >= NETSTEP_RESEND_MS) sendPads(now);
+    if (S->fresh[S->place]
+        || now - S->lastSend[S->place] >= NETSTEP_RESEND_MS)
+        sendPads(now);
 }
 
 // ------------------------------------------------------------ the race's
@@ -778,7 +837,7 @@ void netstep_set_hold(uint32_t ms)
 }
 
 void netstep_start(int place, int consoles, const int peer[NETSTEP_MAX],
-                   uint8_t racing)
+                   uint8_t racing, int delay)
 {
     NetStepNet      net    = S->net;
     NetStepLogFn    log    = S->log;
@@ -797,6 +856,8 @@ void netstep_start(int place, int consoles, const int peer[NETSTEP_MAX],
     S->on     = 1;
     S->host   = place == 0;
     S->place  = place;
+    S->delay  = delay < NETSTEP_DELAY ? NETSTEP_DELAY
+              : delay > NETSTEP_DELAY_MAX ? NETSTEP_DELAY_MAX : delay;
     for (p = 0; p < NETSTEP_MAX; p++) {
         S->peer[p] = p < consoles ? peer[p] : -1;
         for (i = 0; i < NETSTEP_RING; i++) {
@@ -810,16 +871,32 @@ void netstep_start(int place, int consoles, const int peer[NETSTEP_MAX],
     // A place already gone is dropped at the host's first poll.
     S->live = racing;
     // The first frames, every console's own: no pad is in for them.
-    for (n = 0; n < NETSTEP_DELAY; n++) {
+    for (n = 0; n < (uint32_t)S->delay; n++) {
         buildRecord(n, S->live, NETSTEP_Q_FIRST);
         if (S->host) histPut(&S->recs[n]);
     }
-    S->built = NETSTEP_DELAY;
-    S->put   = NETSTEP_DELAY;
+    S->built = (uint32_t)S->delay;
+    S->put   = (uint32_t)S->delay;
     S->stopAt   = NETSTEP_NONE;
     S->hostStop = NETSTEP_NONE;
     say("netstep: start, place %d, racing %02x, delay %d", place,
-        (unsigned)S->live, NETSTEP_DELAY);
+        (unsigned)S->live, S->delay);
+}
+
+int netstep_delay_for(int32_t tripMs, int places)
+{
+    int32_t frames;
+
+    if (places <= 2) tripMs /= 2;
+    frames = 1 + (tripMs * 30 + 999) / 1000;
+    if (frames > NETSTEP_DELAY) frames++;
+    return frames < NETSTEP_DELAY ? NETSTEP_DELAY
+         : frames > NETSTEP_DELAY_MAX ? NETSTEP_DELAY_MAX : (int)frames;
+}
+
+int netstep_delay(void)
+{
+    return S->delay;
 }
 
 int netstep_on(void)
@@ -866,12 +943,18 @@ int netstep_ending(void)
 void netstep_put(const NetStepPad* pad, uint8_t q)
 {
     uint32_t i = S->put & MASK;
+    int      p;
 
     if (!S->on) return;
     S->pads[S->place][i]   = *pad;
     S->padFor[S->place][i] = S->put;
     S->q[i]                = q;
     S->put++;
+    // Out at the next poll: a client's to the host, the host's to the one
+    // client it is paired with.
+    if (!S->host) S->fresh[S->place] = 1;
+    for (p = 0; S->host && p < NETSTEP_MAX; p++)
+        if (p != S->place && pairedWith(p)) S->fresh[p] = 1;
 }
 
 int netstep_poll(uint32_t now)
@@ -880,7 +963,7 @@ int netstep_poll(uint32_t now)
     if (S->host) hostPoll(now);
     else clientPoll(now);
     S->polled = 1;
-    if (!S->settled && S->built >= NETSTEP_DELAY + NETSTEP_SETTLE) {
+    if (!S->settled && S->built >= (uint32_t)S->delay + NETSTEP_SETTLE) {
         S->settled = 1;
         S->net.setPatience(0);
         say("netstep: frames flow, the link's own timeout back at frame %lu",
@@ -982,4 +1065,9 @@ uint32_t netstep_behind(void)
 {
     if (!S->on || S->host || S->alone || S->padNeed <= S->frame) return 0;
     return S->padNeed - S->frame;
+}
+
+int netstep_far_behind(void)
+{
+    return netstep_behind() > (uint32_t)(S->delay + NETSTEP_BEHIND);
 }

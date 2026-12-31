@@ -157,20 +157,19 @@ void pause_menu_destroy(PauseMenu *m, int32_t flags)
 
 void pause_menu_enter_pause(PauseMenu *m, JoystickPort port)
 {
-    struct Player *p0, *p1;
+    int32_t i;
 
     m->PausingPlayer = NULL;
     m->Port = port;
-    p0 = PlayerPlayersByNumber[0];
-    p1 = PlayerPlayersByNumber[1];
-    if (p0 != NULL && p0->JoyPort == port)
-        m->PausingPlayer = p0;
-    else if (p1 != NULL && p1->JoyPort == m->Port)
-        m->PausingPlayer = p1;
-    if (p0 != NULL)
-        port_stop_force(p0->JoyPort);
-    if (p1 != NULL)
-        port_stop_force(p1->JoyPort);
+    for (i = 0; i < PLAYER_MAX; i++) {
+        struct Player *p = PlayerPlayersByNumber[i];
+
+        if (p == NULL)
+            continue;
+        if (m->PausingPlayer == NULL && p->JoyPort == port)
+            m->PausingPlayer = p;
+        port_stop_force(p->JoyPort);
+    }
     set_screen_filter_port(kPauseMenuScreen, m->Port);
     set_screen_filter_port(kPauseOptionsScreen, m->Port);
     set_screen_filter_port(kPauseAudioScreen, m->Port);
@@ -348,7 +347,7 @@ int32_t pause_menu_maybe_resume(PauseMenu *m, int32_t port)
 
 int32_t pause_choose_who_selected_menu_item(const BScreenCallbackData *data)
 {
-    if (PlayerNumPlayers == 2)
+    if (PlayerNumPlayers >= 2)
         return data->port;
     return PlayerPlayersByIndex[0]->JoyPort;
 }
@@ -406,8 +405,7 @@ static void popup_dismissed(PauseMenu *m, BScreenCallbackData *data)
             for (i = 0; i < PlayerNumPlayers; i++) {
                 struct Player *p = PlayerPlayersByIndex[i];
 
-                TheRaceParameters.PlayerSettings[p->PlayerNumber] =
-                    p->PlayerSettings;
+                *race_player_settings(p->PlayerNumber) = p->PlayerSettings;
             }
             request_unpause(UNPAUSE_REASON_RESTART_RACE);
             return;

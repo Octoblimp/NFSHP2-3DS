@@ -105,7 +105,7 @@ int32_t        WorldTimer;
 int32_t WorldLoopCounter;   // realtime.c's too; ReplaySnapshot_Init reads it
 World         *pCurrentWorld;
 int32_t        PlayerNumPlayers;
-struct Player *PlayerPlayersByIndex[2];
+struct Player *PlayerPlayersByIndex[PLAYER_MAX];
 
 static uint32_t vals[K_COUNT];
 static uint32_t qi[NQUEUE], qf[NQUEUE];

@@ -20,6 +20,7 @@
 #include "eefpu.h"
 #include "espresso.h"
 #include "physicscar.h"
+#include "player.h"
 #include "realtime.h"
 #include "topology.h"
 #include "trackpath.h"
@@ -128,9 +129,11 @@ Car *car_construct(Car *c, DriverInfo *driver, const bVector3 *pos,
     if (SoundEnabled != 0) {
         CarCreateSoundFn create = NULL;
 
-        // Drivers 0 and 1 are the players. Any other car sounds by its
-        // usage, and a usage outside the three gets no sound.
-        if (c->DriverNumber == 0 || c->DriverNumber == 1)
+        // Drivers 0 and 1 are the players; in a wireless race only this
+        // console's own is (player.h, PlayerNetLocal). Any other car sounds
+        // by its usage, and a usage outside the three gets no sound.
+        if (PlayerNetLocal >= 0 ? c->DriverNumber == PlayerNetLocal
+                                : c->DriverNumber == 0 || c->DriverNumber == 1)
             create = gCreatePlayerCarSoundFn;
         else if (c->pCarTypeInfo->UsageType == CAR_USAGE_TYPE_COP)
             create = gCreateAICopCarSoundFn;

@@ -12,20 +12,23 @@
 //   - The host picks the track. Its start waits on the same screen, the
 //     line naming whoever has not sent a car, until all still on have.
 //   - The host builds the race: retail's StartRace (fred_start_race), with
-//     the first client's car and settings as the second player's and the
-//     rest of the clients' cars in AI racers' places (gFredNetRideFn), as
-//     many CPU racers as the host chose in the lobby on top.
+//     a player for each console, numbered in the order of their places: the
+//     host player 0, the first client player 1, and the third on in the
+//     seats past retail's two (race.h's RaceSeats, fred.h's FredSeats). As
+//     many CPU racers as the host chose in the lobby come on top.
 //     The CPU racers take the front of the grid by performance, as
 //     retail's AI racers do; the players start behind them in the order
 //     of their places.
-//     What it made -- the race's parameters, the driver table, the race
-//     event, Fred's game type and player count, the random seed, and the
+//     What it made -- the race's parameters and seats, the driver table, the
+//     race event, Fred's game type and player count, the random seed, and the
 //     driver each place drives -- goes to every client (NETRACE_MSG_SETUP,
 //     in pieces). A client takes it all in place of its own and loads.
 //   - Each console holds at the end of its load (gTrackFlowHoldRaceFn),
 //     the loading screen up; a client says so (NETRACE_MSG_LOADED). Once
 //     all still on have, the host sends NETRACE_MSG_GO with the seed as
-//     it is then, and every console starts the race on that seed.
+//     it is then and the frames of input delay the race runs with, from
+//     the longest trip to a client (netstep_delay_for), and every console
+//     starts the race on them.
 //
 // From the lobby's start on, a silent console is waited for
 // NETRACE_PATIENCE_MS, since the load and then the race's first frame
@@ -87,7 +90,6 @@ typedef struct BGameFlow BGameFlow;
 #define NETRACE_PATIENCE_MS 90000u
 #define NETRACE_PIECE       (WL_MSG_MAX - 4)   // a SETUP piece's bytes
 #define NETRACE_SETUP_MAX   4096
-#define NETRACE_MAX_HUMAN_AI 6                 // AI racers' places taken
 
 // The race's reliable messages, after the lobby's.
 enum {
@@ -95,7 +97,7 @@ enum {
     NETRACE_MSG_UNCAR,        // a client's: place; its car taken back
     NETRACE_MSG_SETUP,        // the host's: offset (2), total (2), bytes
     NETRACE_MSG_LOADED,       // a client's: place; loaded and held
-    NETRACE_MSG_GO,           // the host's: the seed (4)
+    NETRACE_MSG_GO,           // the host's: the seed (4), the delay
 };
 
 // The link, as wireless.h has it.
@@ -123,6 +125,9 @@ typedef struct NetRaceNet {
     // load and its first frame's long preparation; 0 the link's own. NULL:
     // none.
     void          (*setPeerPatience)(int i, uint32_t ms);
+    // The time a message takes to peer i and back in ms, -1 when not known
+    // (wireless_peer_rtt). NULL: never known.
+    int           (*peerRtt)(int i);
 } NetRaceNet;
 
 // The game's, where a global will not do.
@@ -174,11 +179,10 @@ typedef struct NetRace {
     int          saidLoaded;                       // a client's LOADED sent
     int          round;                            // races run, from 0
     int8_t       driver[WIRELESS_MAX_CONSOLES];    // by place, or -1
-    int          humanAI;                          // the host's build
-    int          aiPlace[NETRACE_MAX_HUMAN_AI];    // AI racer k's place
     uint8_t      setup[NETRACE_SETUP_MAX];         // sent, or coming
     size_t       setupLen, setupGot;
     uint32_t     seed;                             // GO's
+    int          delay;                            // GO's, in frames
     int          lastGone;                  // the place, or -1
     // Back after a restart: a client's, its race taken from its lobby; the
     // host's, by place, the setup sent again and GO not yet, and its link on
@@ -214,6 +218,9 @@ NetRaceStage netrace_stage(void);
 // drives once the race is built, or -1.
 int netrace_place(void);
 int netrace_driver(int p);
+
+// The frames of input delay the race runs with, from GO on.
+int netrace_delay(void);
 
 // The race as the lobby's Start handed it on: the consoles, their peers
 // and this console's place.

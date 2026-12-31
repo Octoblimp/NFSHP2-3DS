@@ -1196,12 +1196,20 @@ MUTATIONS = [
     M("da-to-7", "    for (i = 2; i <= 8; i++)", "    for (i = 2; i <= 7; i++)"),
     M("da-to-9", "    for (i = 2; i <= 8; i++)", "    for (i = 2; i <= 9; i++)"),
     M("da-real-timer", "    now.PackedTime = (uint32_t)WorldTimer;", "    now.PackedTime = (uint32_t)RealTimer;"),
-    M("da-10-no-total", "        && hudanim_do_scored(p->pHudAnimations[10], &now, p->strEventScore))\n        player_add_to_total_score(p, p->strEventScore);",
-      "        && hudanim_do_scored(p->pHudAnimations[10], &now, p->strEventScore))\n        ;"),
+    M("da-10-no-total", "        && hudanim_do_scored(p->pHudAnimations[10], &now, "
+      "p->strEventScore)\n"
+      "        && PlayerNetLocal < 0)\n"
+      "        player_add_to_total_score(p, p->strEventScore);",
+      "        && hudanim_do_scored(p->pHudAnimations[10], &now, "
+      "p->strEventScore)\n"
+      "        && PlayerNetLocal < 0)\n"
+      "        ;"),
     M("da-10-adds-prev", "        player_add_to_total_score(p, p->strEventScore);",
       "        player_add_to_total_score(p, p->strPrevScore);"),
-    M("da-10-shows-title", "        && hudanim_do_scored(p->pHudAnimations[10], &now, p->strEventScore))",
-      "        && hudanim_do_scored(p->pHudAnimations[10], &now, p->strEventTitle))"),
+    M("da-10-shows-title", "&now, p->strEventScore)\n"
+      "        && PlayerNetLocal",
+      "&now, p->strEventTitle)\n"
+      "        && PlayerNetLocal"),
     M("da-11-shows-score", "        hudanim_do_scored(p->pHudAnimations[11], &now, p->strEventTitle);",
       "        hudanim_do_scored(p->pHudAnimations[11], &now, p->strEventScore);"),
     M("da-12-empty", '        hudanim_do_scored(p->pHudAnimations[12], &now, "SCORE");',

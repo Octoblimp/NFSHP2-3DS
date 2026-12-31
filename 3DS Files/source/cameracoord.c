@@ -658,7 +658,7 @@ PreRaceCameraCoordinator *prerace_camera_coordinator_init(
     c->FinishedFlag = 0;
     c->Base._vtable = PRERACECAMERACOORDINATOR_VTABLE;
     if (RaceParametersBeACop) {
-        if (PlayerNumPlayers == 2) {
+        if (players_are_two()) {
             cars[0] = PlayerPlayersByNumber[0]->MyCar;
             cars[1] = PlayerPlayersByNumber[1]->MyCar;
             n = 2;
@@ -670,7 +670,7 @@ PreRaceCameraCoordinator *prerace_camera_coordinator_init(
                                      i % pCurrentRace->NumRacingCars)->pCar;
             n = 4;
         }
-    } else if (PlayerNumPlayers == 2) {
+    } else if (players_are_two()) {
         cars[0] = racing_car(pCurrentRace, 0)->pCar;
         cars[1] = PlayerPlayersByNumber[0]->MyCar;
         cars[2] = PlayerPlayersByNumber[1]->MyCar;
@@ -678,9 +678,9 @@ PreRaceCameraCoordinator *prerace_camera_coordinator_init(
         n = 4;
     } else {
         cars[0] = racing_car(pCurrentRace, 0)->pCar;
-        cars[1] = PlayerPlayersByIndex[0]->MyCar;
-        cars[2] = PlayerPlayersByIndex[0]->MyCar;
-        cars[3] = PlayerPlayersByIndex[0]->MyCar;
+        cars[1] = player_shown(0)->MyCar;
+        cars[2] = player_shown(0)->MyCar;
+        cars[3] = player_shown(0)->MyCar;
         n = 4;
     }
     c->PreRaceNumCarsToCycle = n;

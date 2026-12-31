@@ -43,7 +43,7 @@ static uint16_t crc16(const uint8_t *p, size_t n, uint16_t c)
 // A packet's CRC: of all of it but the CRC's own two bytes (5 and 6).
 static uint16_t packet_crc(const uint8_t *buf, size_t n)
 {
-    return crc16(buf + WL_HEADER, n - WL_HEADER, crc16(buf, 5, 0xffffu));
+    return crc16(buf + 7, n - 7, crc16(buf, 5, 0xffffu));
 }
 
 void wl_link_init(WlLink *l, WlSendFn send, void *ctx, uint32_t now)
@@ -55,6 +55,41 @@ void wl_link_init(WlLink *l, WlSendFn send, void *ctx, uint32_t now)
     l->lastHeard = now;
     l->lastSent  = now;
     l->timeout   = WL_TIMEOUT_MS;
+    l->rtt       = -1;
+    l->rttLast   = -1;
+    l->rttFrom   = now;
+}
+
+void wl_link_clock(WlLink *l, uint32_t now)
+{
+    l->now = now;
+}
+
+int32_t wl_link_rtt(const WlLink *l)
+{
+    if (l->rtt < 0)
+        return l->rttLast;
+    return l->rttLast >= 0 && l->rttLast < l->rtt ? l->rttLast : l->rtt;
+}
+
+// The clocks of a packet that came: the other's kept to say back, and this
+// console's own, back with the time the other held it, for the trip.
+static void take_clocks(WlLink *l, const uint8_t *buf)
+{
+    l->echoIn = 1;
+    l->echo   = rd16(buf + 7);
+    l->echoAt = l->now;
+    if ((int32_t)(l->now - l->rttFrom) >= WL_RTT_WINDOW) {
+        l->rttLast = l->rtt;
+        l->rtt     = -1;
+        l->rttFrom = l->now;
+    }
+    if (buf[11] != WL_NO_ECHO) {
+        uint16_t trip = (uint16_t)(l->now - rd16(buf + 9) - buf[11]);
+
+        if (trip <= WL_RTT_MAX && (l->rtt < 0 || trip < l->rtt))
+            l->rtt = trip;
+    }
 }
 
 int wl_link_send(WlLink *l, uint8_t type, const void *data, size_t n,
@@ -107,7 +142,13 @@ static void packet_begin(WlLink *l, Packet *p)
 
 static void packet_send(WlLink *l, Packet *p)
 {
+    uint32_t heldFor = l->now - l->echoAt;
+
     p->buf[4] = (uint8_t)p->count;
+    wr16(p->buf + 7, (uint16_t)l->now);
+    wr16(p->buf + 9, l->echo);
+    p->buf[11] = l->echoIn && heldFor < WL_NO_ECHO ? (uint8_t)heldFor
+                                                   : WL_NO_ECHO;
     wr16(p->buf + 5, packet_crc(p->buf, p->n));
     l->send(l->ctx, p->buf, p->n);
     l->packetsOut++;
@@ -253,6 +294,7 @@ void wl_link_packet_in(WlLink *l, const uint8_t *buf, size_t n)
     l->packetsIn++;
     l->heard     = 1;
     l->lastHeard = l->now;
+    take_clocks(l, buf);
     // Every number below the ack is delivered: forget them. An ack from
     // before the last (a packet overtaken) or past what was sent says
     // nothing new.

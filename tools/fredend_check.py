@@ -1253,7 +1253,7 @@ MUTATIONS = [
       "if (p != NULL && p->PlayerNumber == 0)"),
     M("tse-points", "e->PointsThisRace = p->TotalScore;",
       "e->PointsThisRace = p->TotalScore + 1;"),
-    M("tse-total", "Fred.FrontendPlayers[p->PlayerNumber].AccumulatedPoints;",
+    M("tse-total", "fred_player(&Fred, p->PlayerNumber)->AccumulatedPoints;",
       "Fred.FrontendPlayers[0].AccumulatedPoints;"),
     M("tse-mode", "e->HandlingMode = p->PlayerSettings.DrivingStyle;",
       "e->HandlingMode = p->PlayerSettings.TransmissionType;"),
@@ -1289,19 +1289,25 @@ MUTATIONS = [
       "            return &ts->Stats[i];" + NL + "    return ts->Stats;"),
 
     # GetOptionsSetFromRace.
-    M("opts-loop", "for (i = 0; i < PlayerNumPlayers; i++) {" + NL
-      + "        struct Player *p = PlayerPlayersByIndex[i];" + NL + NL
-      + "        f->",
-      "for (i = 0; i < PlayerNumPlayers && i < 1; i++) {" + NL
-      + "        struct Player *p = PlayerPlayersByIndex[i];" + NL + NL
-      + "        f->"),
-    M("opts-by", "        struct Player *p = PlayerPlayersByIndex[i];" + NL
-      + NL + "        f->",
-      "        struct Player *p = PlayerPlayersByNumber[i];" + NL
-      + NL + "        f->"),
-    M("opts-fpi", "f->FrontendPlayers[p->PlayerNumber].mPlayerSettings =",
+    M("opts-loop", "for (i = 0; i < PlayerNumPlayers; i++) {\n"
+      "        struct Player *p = PlayerPlayersByIndex[i];\n"
+      "\n"
+      "        fred_player",
+      "for (i = 0; i < PlayerNumPlayers && i < 1; i++) {\n"
+      "        struct Player *p = PlayerPlayersByIndex[i];\n"
+      "\n"
+      "        fred_player"),
+    M("opts-by", "for (i = 0; i < PlayerNumPlayers; i++) {\n"
+      "        struct Player *p = PlayerPlayersByIndex[i];\n"
+      "\n"
+      "        fred_player",
+      "for (i = 0; i < PlayerNumPlayers; i++) {\n"
+      "        struct Player *p = PlayerPlayersByNumber[i];\n"
+      "\n"
+      "        fred_player"),
+    M("opts-fpi", "fred_player(f, p->PlayerNumber)->mPlayerSettings =",
       "f->FrontendPlayers[0].mPlayerSettings ="),
-    M("opts-rp", "TheRaceParameters.PlayerSettings[p->PlayerNumber] = ",
+    M("opts-rp", "*race_player_settings(p->PlayerNumber) = ",
       "TheRaceParameters.PlayerSettings[0] = "),
     M("opts-case", "    case 3:" + NL + "        f->SingleRaceSetupData",
       "    case 2:" + NL + "        f->SingleRaceSetupData"),
@@ -1327,8 +1333,8 @@ MUTATIONS = [
     M("bonus-beacop", "    if (TheRaceParameters.BeACop)" + NL
       + "        return 0;",
       "    if (0)" + NL + "        return 0;"),
-    M("bonus-num", "if (p == NULL || p->PlayerNumber != 0)",
-      "if (p == NULL || p->PlayerNumber > 1)"),
+    M("bonus-num", "p->PlayerNumber != 0 &&",
+      "p->PlayerNumber > 1 &&"),
     M("bonus-n1", "    if (n == 1)" + NL + "        earns = 0;",
       "    if (n == 1)" + NL + "        earns = 1;"),
     M("bonus-n2", "earns = place == 1;", "earns = place <= 1;"),
@@ -1358,14 +1364,17 @@ MUTATIONS = [
       "fpi->AccumulatedPoints = p->TotalScore;"),
     M("award-no-cop", "fred_figure_out_bonus_points(f, r, rc) + cop;",
       "fred_figure_out_bonus_points(f, r, rc);"),
-    M("award-fred", "fpi = &f->FrontendPlayers[p->PlayerNumber];",
+    M("award-fred", "fpi = fred_player(f, p->PlayerNumber);",
       "fpi = &Fred.FrontendPlayers[p->PlayerNumber];"),
-    M("award-first", "fpi = &f->FrontendPlayers[p->PlayerNumber];",
+    M("award-first", "fpi = fred_player(f, p->PlayerNumber);",
       "fpi = &f->FrontendPlayers[0];"),
 
     # Abortion, leaving, restarting.
     M("abort-clear", "f->bRaceWasAborted = 0;", "(void)0;"),
-    M("abort-loop", "for (i = 0; i < 2; i++) {", "for (i = 0; i < 1; i++) {"),
+    M("abort-loop", "f->bRaceWasAborted = 0;\n"
+      "    for (i = 0; i < PLAYER_MAX; i++) {",
+      "f->bRaceWasAborted = 0;\n"
+      "    for (i = 0; i < 1; i++) {"),
     M("abort-by", "        struct Player *p = PlayerPlayersByIndex[i];" + NL
       + NL + "        if (p != NULL",
       "        struct Player *p = PlayerPlayersByNumber[i];" + NL
@@ -1395,31 +1404,28 @@ MUTATIONS = [
       "if (f->GameType != GAME_TYPE_BE_A_COP) {"),
     M("over-gt-six", "if (Fred.GameType != GAME_TYPE_BE_A_COP) {",
       "if (Fred.GameType != 6) {"),
-    M("over-p0", "            if (p->PlayerNumber == 0)" + NL
-      + "                p0 = p;",
-      "            if (p->PlayerNumber != 1)" + NL
-      + "                p0 = p;"),
-    M("over-p1", "                p1 = p;", "                p1 = p0;"),
+    M("over-p0", "if ((uint32_t)p->PlayerNumber < PLAYER_MAX)\n"
+      "                in",
+      "if (p->PlayerNumber == 1)\n"
+      "                in"),
+    M("over-p1", "if ((uint32_t)p->PlayerNumber < PLAYER_MAX)\n"
+      "                in",
+      "if (p->PlayerNumber == 0)\n"
+      "                in"),
     M("over-npc", "if (f->NumPlayerCars == 1)",
       "if (Fred.NumPlayerCars == 1)"),
     M("over-npc-ge", "if (f->NumPlayerCars == 1)",
       "if (f->NumPlayerCars >= 1)"),
-    M("over-one", "if (p0 != NULL && p1 == NULL)", "if (p0 != NULL)"),
-    M("over-only-p1", "maybe_record(f, r, race_get_racing_car(r, p1->MyCar));",
-      "(void)0;"),
-    M("over-cmp-le", "if (t0 < t1) {", "if (t0 <= t1) {"),
-    M("over-cmp-unsigned", "if (t0 < t1) {",
-      "if ((uint32_t)t0 < (uint32_t)t1) {"),
-    M("over-order", "            maybe_record(f, r, rc0);" + NL
-      + "            maybe_record(f, r, rc1);" + NL + "        } else",
-      "            maybe_record(f, r, rc1);" + NL
-      + "            maybe_record(f, r, rc0);" + NL + "        } else"),
-    M("over-else-order", "            maybe_record(f, r, rc1);" + NL
-      + "            maybe_record(f, r, rc0);" + NL + "        }" + NL
-      + "    }",
-      "            maybe_record(f, r, rc0);" + NL
-      + "            maybe_record(f, r, rc1);" + NL + "        }" + NL
-      + "    }"),
+    M("over-cmp-le", "->PackedTime < t)",
+      "->PackedTime <= t)"),
+    M("over-cmp-unsigned", "if ((int32_t)racingcar_get_last_best_lap_time(best[k - "
+      "1])\n"
+      "                    ->PackedTime < t)",
+      "if ((uint32_t)racingcar_get_last_best_lap_time(best[k - "
+      "1])\n"
+      "                    ->PackedTime < (uint32_t)t)"),
+    M("over-order", "best[k] = best[k - 1];",
+      "best[k] = rc;"),
     M("over-ts", "transient_stats_construct(&f->TransientStatsTable, r);",
       "transient_stats_construct(&Fred.TransientStatsTable, r);"),
     M("over-post", "    if (fred_use_the_race_event(f) && "

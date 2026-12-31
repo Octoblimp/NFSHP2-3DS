@@ -87,7 +87,7 @@ static int32_t    sample_answer;
 int32_t        WorldTimer;
 int32_t        WorldTimeFrames;
 int32_t        PlayerNumPlayers;
-struct Player *PlayerPlayersByIndex[2];
+struct Player *PlayerPlayersByIndex[PLAYER_MAX];
 tCopManager   *pCopManager;
 ReplayManager *pReplayManager;
 float          AIActionPullOverCrossFinishLineTimeout;

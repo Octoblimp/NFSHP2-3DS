@@ -83,7 +83,7 @@ RaceCoordinator *pRaceCoordinator;
 Race            *pCurrentRace;
 tCopManager     *pCopManager;
 RaceParameters   TheRaceParameters;
-struct Player   *PlayerPlayersByIndex[2];
+struct Player   *PlayerPlayersByIndex[PLAYER_MAX];
 int32_t          PlayerNumPlayers;
 int32_t          WorldTimer;
 int32_t          WorldTimeFrames;

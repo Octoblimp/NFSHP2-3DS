@@ -11,6 +11,7 @@
 #include "edition.h"
 #include "eefpu.h"
 #include "eview.h"
+#include "player.h"
 #include "race.h"
 #include "realtime.h"
 #include "smokeable.h"
@@ -260,7 +261,7 @@ float collisionsounds_get_distance_to_camera(const bVector3 *pos)
 {
     float d = dist_to(pos, eGetView(1)->pCamera);
 
-    if (TheRaceParameters.NumPlayerCars >= 2) {
+    if (PLAYER_SHOWN_COUNT(TheRaceParameters.NumPlayerCars) >= 2) {
         float d2 = dist_to(pos, eGetView(2)->pCamera);
 
         if (d2 < d)

@@ -64,7 +64,7 @@ void transient_stats_element_construct(TransientStatsElement *e,
     if (p != NULL) {
         e->PointsThisRace = p->TotalScore;
         e->PointsTotal =
-            Fred.FrontendPlayers[p->PlayerNumber].AccumulatedPoints;
+            fred_player(&Fred, p->PlayerNumber)->AccumulatedPoints;
         e->FinishBonus = fred_figure_out_bonus_points(&Fred, pCurrentRace,
                                                       rc);
         e->HandlingMode = p->PlayerSettings.DrivingStyle;
@@ -112,9 +112,8 @@ void fred_get_options_set_from_race(FrontendDatabase *f)
     for (i = 0; i < PlayerNumPlayers; i++) {
         struct Player *p = PlayerPlayersByIndex[i];
 
-        f->FrontendPlayers[p->PlayerNumber].mPlayerSettings =
-            p->PlayerSettings;
-        TheRaceParameters.PlayerSettings[p->PlayerNumber] = p->PlayerSettings;
+        fred_player(f, p->PlayerNumber)->mPlayerSettings = p->PlayerSettings;
+        *race_player_settings(p->PlayerNumber) = p->PlayerSettings;
     }
     switch (f->GameType) {
     case 3:
@@ -149,7 +148,9 @@ int32_t fred_figure_out_bonus_points(FrontendDatabase *f, Race *r,
     if (TheRaceParameters.BeACop)
         return 0;
     p = racingcar_get_player(rc);
-    if (p == NULL || p->PlayerNumber != 0)
+    // Retail's is player one's alone. In a wireless race each player earns
+    // their own.
+    if (p == NULL || (p->PlayerNumber != 0 && PlayerNetLocal < 0))
         return 0;
     n = r->NumRacingCars;
     place = rc->FinishingOrder;
@@ -183,7 +184,7 @@ void fred_award_points_to_player(FrontendDatabase *f, Race *r,
         cop = ee_trunc_w(t) * 100;
     }
     // Retail tests the player's record for NULL; it is never.
-    fpi = &f->FrontendPlayers[p->PlayerNumber];
+    fpi = fred_player(f, p->PlayerNumber);
     fpi->AccumulatedPoints += p->TotalScore;
     fpi->AccumulatedPoints += fred_figure_out_bonus_points(f, r, rc) + cop;
 }
@@ -194,7 +195,7 @@ void fred_check_for_abortion(FrontendDatabase *f)
     int32_t i;
 
     f->bRaceWasAborted = 0;
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < PLAYER_MAX; i++) {
         struct Player *p = PlayerPlayersByIndex[i];
 
         if (p != NULL && p->TimeFinishedRacing == 0)
@@ -221,8 +222,9 @@ static void maybe_record(FrontendDatabase *f, Race *r, struct RacingCar *rc)
 
 void fred_the_race_is_over(FrontendDatabase *f, Race *r)
 {
-    struct Player *p0 = NULL, *p1 = NULL;
-    int32_t i;
+    struct Player *in[PLAYER_MAX] = { NULL };
+    struct RacingCar *best[PLAYER_MAX];
+    int32_t i, k, n = 0;
 
     fred_get_options_set_from_race(f);
     for (i = 0; i < r->NumRacingCars; i++) {
@@ -234,32 +236,32 @@ void fred_the_race_is_over(FrontendDatabase *f, Race *r)
         // Fred's own GameType, as the image reads it, but f's
         // NumPlayerCars.
         if (Fred.GameType != GAME_TYPE_BE_A_COP) {
-            if (p->PlayerNumber == 0)
-                p0 = p;
-            if (p->PlayerNumber == 1)
-                p1 = p;
+            if ((uint32_t)p->PlayerNumber < PLAYER_MAX)
+                in[p->PlayerNumber] = p;
         }
         if (f->NumPlayerCars == 1)
             fred_award_points_to_player(f, r, rc);
     }
-    if (p0 != NULL && p1 == NULL)
-        maybe_record(f, r, race_get_racing_car(r, p0->MyCar));
-    else if (p0 == NULL && p1 != NULL)
-        maybe_record(f, r, race_get_racing_car(r, p1->MyCar));
-    else if (p0 != NULL && p1 != NULL) {
-        struct RacingCar *rc1 = race_get_racing_car(r, p1->MyCar);
-        struct RacingCar *rc0 = race_get_racing_car(r, p0->MyCar);
-        int32_t t0 = (int32_t)racingcar_get_last_best_lap_time(rc0)->PackedTime;
-        int32_t t1 = (int32_t)racingcar_get_last_best_lap_time(rc1)->PackedTime;
+    // The best lap first; of two equal, the later player's.
+    for (i = 0; i < PLAYER_MAX; i++) {
+        struct RacingCar *rc;
+        int32_t t;
 
-        if (t0 < t1) {
-            maybe_record(f, r, rc0);
-            maybe_record(f, r, rc1);
-        } else {
-            maybe_record(f, r, rc1);
-            maybe_record(f, r, rc0);
+        if (in[i] == NULL)
+            continue;
+        rc = race_get_racing_car(r, in[i]->MyCar);
+        t = (int32_t)racingcar_get_last_best_lap_time(rc)->PackedTime;
+        for (k = n; k > 0; k--) {
+            if ((int32_t)racingcar_get_last_best_lap_time(best[k - 1])
+                    ->PackedTime < t)
+                break;
+            best[k] = best[k - 1];
         }
+        best[k] = rc;
+        n++;
     }
+    for (i = 0; i < n; i++)
+        maybe_record(f, r, best[i]);
     transient_stats_construct(&f->TransientStatsTable, r);
     if (fred_use_the_race_event(f) && gRaceEventPostResultsFn != NULL)
         gRaceEventPostResultsFn();

@@ -23,7 +23,7 @@
 
 int32_t        SoundEnabled = 1;
 int32_t        PlayerNumPlayers;
-struct Player *PlayerPlayersByIndex[2];
+struct Player *PlayerPlayersByIndex[PLAYER_MAX];
 int32_t        PlayerNetLocal = -1;
 float          WorldTimeElapsed;
 
